@@ -22,7 +22,7 @@
       ids.forEach((id) => { this.values[id] = 50; this.holds[id] = new Set(); this.releasedAt[id] = -Infinity; });
     }
     on(evt, fn) { this.listeners[evt].push(fn); }
-    emit(evt, a, b) { this.listeners[evt].forEach((fn) => fn(a, b)); }
+    emit(evt, ...args) { this.listeners[evt].forEach((fn) => fn(...args)); }
 
     manovrabile(id) { return !this.bloccati.has(id); }
 
@@ -42,7 +42,7 @@
       this.touch();
       this.emit('set', id, source);
     }
-    /* Rilascio: lo slider torna alla dinamica, con inerzia. */
+    /* Rilascio: lo slider resta dove è stato lasciato. */
     release(id, source) {
       if (!this.holds[id].delete(source)) return;
       if (this.holds[id].size === 0) {

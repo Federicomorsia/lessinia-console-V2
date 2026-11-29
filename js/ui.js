@@ -257,8 +257,8 @@
     }
 
     /* ---------------------------------------------------------------
-       Verbale: per ogni slider che si muove da solo, la spinta principale
-       e la sua frase (DN.config.W). Si mostrano le due più recenti.
+       Verbale: per ogni slider spinto da un gesto, il legame principale
+       e la sua frase (DN.config.W). Si mostrano le più recenti.
        --------------------------------------------------------------- */
     _scriviVerbale(fonte, html, chiave) {
       const now = performance.now();
@@ -272,18 +272,19 @@
 
     _risposte(now) {
       const sim = this.app.sim, bus = this.bus, T = this.cfg.TEMPO;
+      // i contributi cambiano solo durante un gesto (sim.versione): si leggono lì
       if (this._regT && now - this._regT < 400) return;
+      if (this._verVista === sim.versione) return;
       this._regT = now;
-      const targets = sim.targets;
+      this._verVista = sim.versione;
       for (const j of bus.ids) {
         if (bus.isHeld(j)) continue;
-        const d = (targets[j] !== undefined ? targets[j] : bus.values[j]) - bus.values[j];
-        if (Math.abs(d) < 2) continue;
         let best = null;
-        (sim.contributi[j] || []).forEach((o) => { if (Math.sign(o.c) === Math.sign(d) && Math.abs(o.c) >= T.SOGLIA_RISPOSTA && (!best || Math.abs(o.c) > Math.abs(best.c))) best = o; });
+        (sim.contributi[j] || []).forEach((o) => { if (Math.abs(o.c) >= T.SOGLIA_RISPOSTA && (!best || Math.abs(o.c) > Math.abs(best.c))) best = o; });
         if (!best) continue;
         const i = best.da, e = this.cfg.W[i][j];
-        this._scriviVerbale(i, bus.values[i] > 50 ? e.su : e.giu, i + '>' + j + (d > 0 ? '+' : '-'));
+        const sale = best.c * e.w > 0;   // la sorgente è salita rispetto alla partenza del gesto
+        this._scriviVerbale(i, sale ? e.su : e.giu, i + '>' + j + (best.c > 0 ? '+' : '-'));
       }
     }
 

@@ -64,26 +64,49 @@
   }
 
   /* -------------------------------------------------------------------
-     Dinamica: ogni slider non tenuto va verso il suo target.
+     Dinamica per gesti. Il sistema si muove solo dentro un gesto e
+     subito dopo; poi resta fermo fino al gesto successivo.
+
+     Inizio del gesto: il primo cambiamento di uno slider di Homo sapiens
+     fatto da una sorgente (console, MIDI, seriale). Si salvano le
+     posizioni di partenza di tutti gli slider di Homo sapiens.
+     Durante il gesto, a ogni cambiamento:
+       - Homo sapiens spinto (non mosso dal gesto):
+           target = partenza + Σ_i W[i][j] · (v_i − partenza_i)
+         (le catene, es. ABITARE → ALLEVARE → PRESIDIARE, si risolvono qui);
+       - Canis lupus, formula assoluta, sulle posizioni d'arrivo:
+           target = 50 + Σ_i W[i][j] · (v_i − 50).
+     Gli slider spinti vanno verso il target coprendo RESPONSE_RATE della
+     distanza per tick (circa mezzo secondo per arrivare).
+     Fine del gesto: lo slider viene lasciato, oppure FINE_GESTO_MS senza
+     cambiamenti. Gli slider spinti finiscono la corsa e si fermano.
+
+     contributi[j] = [{ da: i, c }]: spostamento (punti) che il legame i → j
+     produce nel gesto corrente. Li leggono la console (frecce, aloni) e il
+     verbale; restano fermi a fine gesto. versione cresce a ogni ricalcolo.
      ------------------------------------------------------------------- */
   class Simulation {
     constructor(cfg, bus) {
       this.cfg = cfg;
       this.bus = bus;
       this.ids = cfg.SLIDERS.map((s) => s.id);
+      this.umani = cfg.SLIDERS.filter((s) => s.manovrabile !== false).map((s) => s.id);
+      this.lupi = cfg.SLIDERS.filter((s) => s.manovrabile === false).map((s) => s.id);
       this.motion = {};   // velocità del sistema per slider (unità/s), per l'alone
-      this.ids.forEach((id) => { this.motion[id] = 0; });
-      this.corridoiAperti = 60;
-      // MEMORIA: ogni slider ha un'ancora, il suo punto di riposo. Parte da 50;
-      // quando lo lasci diventa la posizione in cui l'hai lasciato, e lì resta:
-      // il sistema non si muove da solo, risponde solo ai gesti.
-      this.ancore = {};
-      this.ids.forEach((id) => { this.ancore[id] = 50; });
-      // spinte correnti: contributi[j] = [{ da: i, c: w·(v_i − 50) }, ...]
       this.contributi = {};
-      this.ids.forEach((id) => { this.contributi[id] = []; });
-      bus.on('release', (id) => this._fissaAncora(id));
-      bus.on('reset', () => { this.ids.forEach((id) => { this.ancore[id] = 50; }); });
+      this._targets = {};
+      this.ids.forEach((id) => { this.motion[id] = 0; this.contributi[id] = []; this._targets[id] = bus.values[id]; });
+      this.versione = 0;
+      this.gesto = null;  // { partenza: {id: valore}, mossi: Set, ultimo: ms }
+      this.corridoiAperti = 60;
+
+      bus.on('set', (id) => this._cambio(id));
+      bus.on('release', () => this._forseFine());
+      bus.on('reset', () => {
+        this.gesto = null;
+        this.ids.forEach((id) => { this._targets[id] = bus.values[id]; this.contributi[id] = []; this.motion[id] = 0; });
+        this.versione++;
+      });
       this.result = calcolaStato(bus.values, this.corridoiAperti);
     }
 
@@ -92,56 +115,84 @@
       return !e ? 0 : typeof e === 'number' ? e : e.w;
     }
 
-    spinta(j) {
-      let s = 0;
-      for (const i of this.ids) {
-        const w = this.peso(i, j);
-        if (w) s += w * (this.bus.values[i] - 50);
+    get targets() { return this._targets; }
+
+    /* uno slider di Homo sapiens cambia per mano di una sorgente */
+    _cambio(id) {
+      if (!this.gesto) {
+        // chi è ancora in corsa dal gesto precedente parte da dove si sarebbe fermato
+        const partenza = {};
+        // (anche lo slider afferrato: _targets non è ancora aggiornato, vale la posizione di prima)
+        this.umani.forEach((h) => { partenza[h] = this._targets[h]; });
+        this.gesto = { partenza, mossi: new Set(), ultimo: 0 };
       }
-      return s;
+      this.gesto.mossi.add(id);
+      this.gesto.ultimo = performance.now();
+      this._calcola();
     }
 
-    /* Lo slider rilasciato resta lì: l'ancora è la posizione meno le spinte attuali,
-       così target = posizione nel momento del rilascio. */
-    _fissaAncora(id) {
-      this.ancore[id] = U.clamp(this.bus.values[id] - this.spinta(id), 0, 100);
+    /* lo slider viene lasciato: il gesto finisce se nessuno slider del gesto è ancora tenuto */
+    _forseFine() {
+      const g = this.gesto;
+      if (g && ![...g.mossi].some((id) => this.bus.isHeld(id))) this.gesto = null;
     }
 
-    get targets() { return this._targets || {}; }
+    _calcola() {
+      const v = this.bus.values, g = this.gesto, p = g.partenza;
+      const fine = {};
+      this.umani.forEach((h) => { fine[h] = g.mossi.has(h) ? v[h] : p[h]; });
+      // Homo sapiens spinto: partenza + spostamenti delle sorgenti (iterato per le catene)
+      const spinti = this.umani.filter((h) => !g.mossi.has(h));
+      for (let n = 0; n < 12; n++) {
+        let delta = 0;
+        spinti.forEach((j) => {
+          let t = p[j];
+          this.umani.forEach((i) => { if (i !== j) t += this.peso(i, j) * (fine[i] - p[i]); });
+          t = U.clamp(t, 0, 100);
+          delta = Math.max(delta, Math.abs(t - fine[j]));
+          fine[j] = t;
+        });
+        if (delta < 0.01) break;
+      }
+      const contributi = {};
+      this.ids.forEach((j) => { contributi[j] = []; });
+      spinti.forEach((j) => {
+        this.umani.forEach((i) => {
+          const w = i !== j && this.peso(i, j);
+          if (w) contributi[j].push({ da: i, c: w * (fine[i] - p[i]) });
+        });
+      });
+      // Canis lupus: formula assoluta sulle posizioni d'arrivo di Homo sapiens
+      this.lupi.forEach((j) => {
+        let t = 50;
+        this.umani.forEach((i) => {
+          const w = this.peso(i, j);
+          if (!w) return;
+          t += w * (fine[i] - 50);
+          contributi[j].push({ da: i, c: w * (fine[i] - p[i]) });
+        });
+        fine[j] = U.clamp(t, 0, 100);
+      });
+      Object.assign(this._targets, fine);
+      this.contributi = contributi;
+      this.versione++;
+    }
 
     tick() {
-      const T = this.cfg.TEMPO, bus = this.bus, ids = this.ids;
+      const T = this.cfg.TEMPO, bus = this.bus, v = bus.values;
       const dt = 1 / T.TICK_HZ;
+      if (this.gesto && performance.now() - this.gesto.ultimo > T.FINE_GESTO_MS) this.gesto = null;
 
-      const v = bus.values;
-      const next = {}, targets = {};
-      ids.forEach((j) => {
-        const lista = [];
-        for (const i of ids) {
-          const w = this.peso(i, j);
-          if (w) lista.push({ da: i, c: w * (v[i] - 50) });
-        }
-        this.contributi[j] = lista;
-      });
-      ids.forEach((j) => {
-        if (bus.isHeld(j)) { next[j] = v[j]; targets[j] = v[j]; return; }
-        // target[j] = ancora[j] + Σ_i W[i][j] (v[i] − 50)
-        let target = this.ancore[j];
-        for (const o of this.contributi[j]) target += o.c;
-        target = U.clamp(target, 0, 100);
-        targets[j] = target;
-        const d = target - v[j];
+      this.ids.forEach((j) => {
+        if (bus.isHeld(j)) { this._targets[j] = v[j]; this.motion[j] *= 0.7; return; }
+        if (this.gesto && this.gesto.mossi.has(j)) { this._targets[j] = v[j]; }
+        const target = this._targets[j], d = target - v[j];
         // vicino al target si ferma del tutto: niente micro-movimenti infiniti
-        next[j] = Math.abs(d) < T.SOGLIA_QUIETE ? target : v[j] + d * T.RESPONSE_RATE;
-      });
-
-      ids.forEach((j) => {
-        if (bus.isHeld(j)) { this.motion[j] *= 0.7; return; }
-        const speed = Math.abs(next[j] - v[j]) / dt;
+        const next = Math.abs(d) < T.SOGLIA_QUIETE ? target : v[j] + d * T.RESPONSE_RATE;
+        const speed = Math.abs(next - v[j]) / dt;
         this.motion[j] = this.motion[j] * 0.85 + speed * 0.15;
-        v[j] = next[j];
+        v[j] = next;
       });
-      this._targets = targets;
 
       this.result = calcolaStato(v, this.corridoiAperti);
       return this.result;

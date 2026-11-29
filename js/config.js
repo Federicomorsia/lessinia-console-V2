@@ -35,10 +35,12 @@
     ],
 
     /* ---------------------------------------------------------------
-       Matrice delle influenze W[sorgente][bersaglio].
-       w   = peso: target[j] = ancora[j] + Σ_i w(i→j) · (value[i] − 50)
-       su  = cosa succede quando la sorgente sta SOPRA il centro (50)
-       giu = cosa succede quando la sorgente sta SOTTO il centro
+       Matrice delle influenze W[sorgente][bersaglio]. Solo Homo sapiens spinge.
+       w   = peso. Durante un gesto (vedi simulation.js):
+             Homo sapiens spinto: target = partenza + Σ_i w(i→j) · (v_i − partenza_i)
+             Canis lupus:         target = 50 + Σ_i w(i→j) · (v_i − 50)
+       su  = cosa succede quando la sorgente SALE
+       giu = cosa succede quando la sorgente SCENDE
        Le frasi compaiono nel "Verbale" sotto il bilancio.
        Registro: LESSICO_TRATTATO.md. "Il modello assume" segna i legami
        che non hanno appoggio nelle schede delle fonti.
@@ -49,7 +51,7 @@
         nutrirsi:     { w: +0.30, su: 'Più bovini e ovicaprini al pascolo. A verbale più animali uccisi. Ogni capo ucciso apre un debito.', giu: 'Meno bovini e ovicaprini al pascolo. A verbale più caprioli e altri ungulati uccisi. Nessuno li rappresenta.' },
         confinare:    { w: +0.10, su: 'I pascoli raggiungono i margini dei paesi. Il limite si sposta con loro.', giu: 'Meno pascoli vicino alle case. Il limite non è stato notificato a chi lo attraversa.' },
         presidiare:   { w: +0.20, su: 'Più bovini e ovicaprini in alpeggio, più custodia: pastore, cani da guardiania, recinzioni. Le notti di veglia sono a carico di chi alleva.', giu: 'Meno bovini e ovicaprini in alpeggio, meno custodia. I cani da guardiania restano a valle.' },
-        attraversare: { w: +0.20, su: 'Il modello assume che l\'alpeggio esteso si attraversi senza ostacoli. Il passaggio non costituisce visita.', giu: 'Il modello assume che l\'alpeggio abbandonato ostacoli gli spostamenti. L\'arbusteto non è stato consultato.' }
+        attraversare: { w: -0.20, su: 'Più alpeggio aperto, meno copertura: il modello assume spostamenti più esposti e ostacolati. Il pascolo non è stato consultato.', giu: 'L\'alpeggio abbandonato si chiude in arbusteto: il modello assume spostamenti con meno ostacoli. L\'arbusteto non costituisce corridoio concordato.' }
       },
       abitare: {
         confinare:    { w: +0.20, su: 'Più margini delle contrade da attraversare. Il margine è annotato da chi resta.', giu: 'Meno margini delle contrade. La contrada arretra. <i>Canis lupus</i> non ne è informato.' },
@@ -69,24 +71,8 @@
         // ad altri ungulati uccidono più bovini e ovicaprini
         nutrirsi:     { w: +0.25, su: 'Il modello assume che giovani senza branco da cui apprendere uccidano più bovini e ovicaprini.', giu: 'Il modello assume che branchi stabili si nutrano soprattutto di caprioli e altri ungulati.' },
         confinare:    { w: -0.10, su: 'Il modello assume che dove si uccide <i>Canis lupus</i> si allontani dalle case. L\'allontanamento non vale accordo.', giu: 'Meno uccisioni: il modello assume passaggi più vicini alle case. Il passaggio non costituisce sconfinamento.' }
-      },
-      // --- Canis lupus: slider non manovrabili, li muove solo il sistema (righe invariate)
-      nutrirsi: {
-        monitorare:  { w: +0.35, su: 'Aumentano le richieste di abbattimento. Ogni capo ucciso apre un debito. Il Trattato non stabilisce verso chi.', giu: 'Meno bovini e ovicaprini uccisi, meno richieste di abbattimento. Le partite precedenti restano aperte.' },
-        presidiare: { w: +0.20, su: 'Chi alleva aggiunge reti, cani e notti di veglia. <i>Canis lupus</i> non è stato informato della spesa.', giu: 'Meno bovini e ovicaprini uccisi, la custodia si allenta. L\'assenza di uccisioni non dimostra l\'assenza di <i>Canis lupus</i>.' }
-      },
-      attraversare: {
-        confinare: { w: +0.15, su: '<i>Canis lupus</i> in aree nuove, spesso con case e contrade. Il passaggio non costituisce visita né dichiarazione.', giu: 'Meno passaggi vicino ai paesi. Il verbale annota l\'assenza.' },
-        monitorare:   { w: +0.10, su: '<i>Canis lupus</i> in comunità non ancora attrezzate. Aumentano le richieste di abbattimento.', giu: 'Meno comparse inattese. Inattese da una sola specie.' }
-      },
-      confinare: {
-        monitorare:  { w: +0.30, su: '<i>Canis lupus</i> rilevato vicino alle case. Aumentano le richieste di abbattimento.', giu: '<i>Canis lupus</i> non rilevato vicino alle case, meno richieste di abbattimento. Il verbale non stabilisce dove sia passato.' },
-        presidiare: { w: +0.10, su: 'Preoccupazione nei paesi, più reti e cani. La preoccupazione è misurata da chi la prova.', giu: 'Meno preoccupazione, meno reti e cani. Il limite va rinnovato.' }
-      },
-      riprodursi: {
-        nutrirsi:     { w: -0.20, su: 'Il modello assume che un branco stabile si nutra soprattutto di caprioli e altri ungulati. I caprioli non sono stati convocati.', giu: 'Il modello assume che individui soli uccidano più bovini e ovicaprini.' },
-        attraversare: { w: +0.20, su: 'Più cuccioli, più giovani che si allontanano. La partenza non è stata notificata.', giu: 'Meno cuccioli, meno partenze.' }
       }
+      // Canis lupus non ha righe: i suoi slider non spingono nessuno, li muove solo il sistema.
     },
 
     /* ---------------------------------------------------------------
@@ -94,10 +80,12 @@
        --------------------------------------------------------------- */
     TEMPO: {
       TICK_HZ: 10,
-      RESPONSE_RATE: 0.02,          // quanto della distanza dal target si copre per tick
-      // MEMORIA: uno slider lasciato resta dove l'hai messo; gli altri trovano il loro
-      // assetto e si fermano. Il sistema non si muove mai da solo.
+      // Gli slider spinti seguono il gesto con un breve ritardo: 0,35 della distanza
+      // per tick a 10 Hz, circa mezzo secondo per arrivare. Finito il gesto
+      // finiscono la corsa e si fermano: il sistema non si muove mai da solo.
+      RESPONSE_RATE: 0.35,          // quanto della distanza dal target si copre per tick
       SOGLIA_QUIETE: 0.25,          // sotto questa distanza dal target lo slider si ferma
+      FINE_GESTO_MS: 600,           // senza cambiamenti per questo tempo il gesto è finito
       RITORNO_MS: 500,              // ritorno di uno slider non manovrabile dopo il rilascio
       FRECCE_DURATA: 30,            // secondi dopo i quali le frecce del bilancio sfumano
       SOGLIA_RISPOSTA: 2.5          // spinta minima (punti) per mostrare un legame o una frase
@@ -107,7 +95,7 @@
        Territorio (sulla griglia reale di data/lessinia.js)
        --------------------------------------------------------------- */
     TERRITORIO: {
-      VELOCITA_TRANSIZIONE: 0.02,   // frazione del massimo di ciascun cambiamento per tick
+      VELOCITA_TRANSIZIONE: 0.10,   // frazione del massimo di ciascun cambiamento per tick (circa 1 s)
       // ALLEVARE: sotto PASCOLO_SOGLIA i pascoli più lontani dalle malghe si abbandonano
       // e diventano arbusteto; sopra, il pascolo si allarga attorno alle malghe
       PASCOLO_SOGLIA: 55,

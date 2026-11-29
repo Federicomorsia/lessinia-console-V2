@@ -54,12 +54,12 @@ Passando il mouse sulla tavola leggi la cella: uso del suolo, presenze, tipo di 
 
 ## Come funziona la negoziazione
 
-1. **Lo slider resta dove lo lasci.** Ogni slider ha un punto di riposo, l'*ancora*. Quando lo rilasci, l'ancora diventa la posizione in cui l'hai lasciato.
-2. **Gli altri rispondono.** Ogni slider che nessuno tiene va verso `ancora + somma delle spinte`. La spinta di A su B è `peso(A→B) × (A − 50)`, con i pesi della matrice in `js/config.js`. Esempio: PRESIDIARE a 10 spinge NUTRIRSI verso gli animali da allevamento (mandrie e greggi incustodite) e CONFINARE verso la specie umana. Gli slider di *Canis lupus* non si muovono a mano: li sposta solo il sistema.
+1. **Si muovono solo gli slider di *Homo sapiens*.** I quattro di *Canis lupus* si possono afferrare, ma al rilascio tornano dove il sistema li vuole: li sposta solo il sistema. Uno slider lasciato resta dove l'hai messo.
+2. **Gli altri rispondono, durante il gesto.** Solo *Homo sapiens* spinge, con i pesi della matrice in `js/config.js`. All'inizio del gesto si salvano le posizioni di partenza. Uno slider di *Homo sapiens* spinto va a `partenza + peso × spostamento della sorgente` (es. ABITARE → ALLEVARE → PRESIDIARE); uno di *Canis lupus* va a `50 + Σ peso × (sorgente − 50)`. Gli slider spinti arrivano in circa mezzo secondo; mappa, necessità e conflitti seguono in tempo reale. Esempio: PRESIDIARE a 10 spinge NUTRIRSI verso gli animali da allevamento (mandrie e greggi incustodite) e CONFINARE verso la specie umana.
 3. **Si vede chi spinge chi.**
    - Sulla console, linee nere vanno dallo slider che spinge a quelli che rispondono. Lo spessore indica la forza della spinta, ▲/▼ la direzione.
    - Nel riquadro **Verbale**, nella colonna destra, c'è il motivo, in una frase.
-4. **Senza gesti, tutto resta fermo.** Dopo un gesto gli altri slider trovano il loro assetto e si fermano; la tavola non cambia più finché qualcuno non muove uno slider.
+4. **Senza gesti, tutto resta fermo.** Il gesto finisce quando lasci lo slider o dopo 600 ms senza cambiamenti. Gli slider spinti finiscono la corsa e si fermano; la tavola non cambia più finché qualcuno non muove uno slider. Non c'è nessun ritorno verso il centro.
 
 ## La tavola
 
@@ -144,7 +144,7 @@ js/main.js              simulazione a 10 Hz, disegno a ogni frame
 
 ## Scelte di modellazione
 
-- **Memoria al posto dell'inerzia.** La versione precedente seguiva alla lettera `target = 50 + Σ W·(v−50)`: ALLEVARE e ABITARE, che nessuno influenza, tornavano subito a 50 e la scelta sembrava rifiutata. Ora la scelta resta e viene riassorbita in minuti.
+- **Gesti al posto dell'inerzia.** Le versioni precedenti facevano scivolare gli slider verso `50 + Σ W·(v−50)`, poi verso un'*ancora*: il sistema tirava verso il centro e smussava le scelte, e il lupo spingeva a sua volta gli umani. Ora conta solo lo spostamento prodotto dal gesto; quando il gesto finisce, il sistema si ferma.
 - **Presenze, non animali.** Non ci sono simboli di lupi, pecore o cani. La presenza del lupo è un campo simulato e **non rappresenta territori reali**: i territori dei branchi non sono pubblicati, come nota l'Atlante.
 - **Bisogni.** Sono calcolati come prima, dagli slider. La tavola rende visibile dove si pagano, ma non li modifica, tranne `corridoiAperti`, che si misura sui corridoi della tavola.
 - **Calibrazioni ereditate** dalla prima versione: i pesi del cibo e della discendenza del lupo sono alzati per avere la stessa scala dell'umano; c'è un bonus bosco con branchi stabili.
