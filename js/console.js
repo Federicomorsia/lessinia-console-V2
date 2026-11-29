@@ -19,6 +19,8 @@
     constructor(cfg) {
       this.cfg = cfg;
       this.ids = cfg.SLIDERS.map((s) => s.id);
+      this.nomiNec = {};   // id della necessità -> nome sullo schermo (config.NECESSITA)
+      cfg.NECESSITA.forEach((n) => { this.nomiNec[n.id] = n.nome; });
       this.faders = {};
       // stato ricevuto dalla tavola
       this.values = {}; this.targets = {}; this.held = {}; this.motion = {}; this.gesti = {};
@@ -118,7 +120,7 @@
       const f = el('div', 'fader ' + s.animale);
       f.innerHTML = `
         <i class="fader-led"></i>
-        <div class="fader-coppia">${s.coppia}</div>
+        <div class="fader-coppia">${this.nomiNec[s.coppia]}</div>
         <div class="fader-end top">${s.dx}</div>
         <div class="fader-segno" aria-hidden="true">+</div>
         <div class="fader-corpo">
@@ -196,7 +198,7 @@
         const y = primo + i * passo, mid = (xa + xb) / 2;
         html += `<path d="M${xa} 0 V${y - raggio} Q${xa} ${y} ${xa + raggio} ${y} H${xb - raggio} Q${xb} ${y} ${xb} ${y - raggio} V0"/>`;
         html += `<rect x="${mid - 48}" y="${y - 6}" width="96" height="12"/>`;
-        html += `<text x="${mid}" y="${y + 3.5}">${c.id}</text>`;
+        html += `<text x="${mid}" y="${y + 3.5}">${this.nomiNec[c.id]}</text>`;
       });
       svg.innerHTML = html;
     }

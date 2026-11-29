@@ -17,21 +17,30 @@
        nel sistema; al rilascio torna dove il sistema lo vuole.
        --------------------------------------------------------------- */
     SLIDERS: [
-      { id: 'allevare',     nome: 'ALLEVARE',     sx: "abbandonare l'alpeggio", dx: "estendere l'alpeggio", manovrabile: true,  animale: 'umano', coppia: 'cibo' },
-      { id: 'abitare',      nome: 'ABITARE',      sx: 'abbandonare il territorio', dx: 'costruire il territorio', manovrabile: true,  animale: 'umano', coppia: 'spazio' },
-      { id: 'presidiare',   nome: 'PRESIDIARE',   sx: 'lasciare il gruppo incustodito', dx: 'proteggere il gregge', manovrabile: true,  animale: 'umano', coppia: 'limite' },
-      { id: 'monitorare',   nome: 'MONITORARE',   sx: 'non intervenire sulla specie del lupo', dx: 'eliminare la specie del lupo', manovrabile: true,  animale: 'umano', coppia: 'discendenza' },
-      { id: 'nutrirsi',     nome: 'NUTRIRSI',     sx: 'tendenza per la selvaggina', dx: 'tendenza per gli animali da allevamento', manovrabile: false, animale: 'lupo', coppia: 'cibo' },
-      { id: 'attraversare', nome: 'ATTRAVERSARE', sx: 'spostamenti ostacolati', dx: 'spostamenti senza ostacoli', manovrabile: false, animale: 'lupo', coppia: 'spazio' },
-      { id: 'confinare',    nome: 'CONFINARE',    sx: 'allontanarsi dalla specie umana', dx: 'avvicinarsi alla specie umana', manovrabile: false, animale: 'lupo', coppia: 'limite' },
-      { id: 'riprodursi',   nome: 'RIPRODURSI',   sx: 'condizioni sfavorevoli alla riproduzione', dx: 'condizioni favorevoli alla riproduzione', manovrabile: false, animale: 'lupo', coppia: 'discendenza' }
+      { id: 'allevare',     nome: 'ALLEVARE',     sx: "abbandonare l'alpeggio", dx: "estendere l'alpeggio", manovrabile: true,  animale: 'umano', coppia: 'risorse' },
+      { id: 'abitare',      nome: 'ABITARE',      sx: 'abbandonare il territorio', dx: 'costruire il territorio', manovrabile: true,  animale: 'umano', coppia: 'spazi' },
+      { id: 'presidiare',   nome: 'PRESIDIARE',   sx: 'lasciare il gruppo incustodito', dx: 'proteggere il gregge', manovrabile: true,  animale: 'umano', coppia: 'limiti' },
+      { id: 'monitorare',   nome: 'MONITORARE',   sx: 'non intervenire sulla specie del lupo', dx: 'eliminare la specie del lupo', manovrabile: true,  animale: 'umano', coppia: 'continuita' },
+      { id: 'nutrirsi',     nome: 'NUTRIRSI',     sx: 'tendenza per la selvaggina', dx: 'tendenza per gli animali da allevamento', manovrabile: false, animale: 'lupo', coppia: 'risorse' },
+      { id: 'attraversare', nome: 'ATTRAVERSARE', sx: 'spostamenti ostacolati', dx: 'spostamenti senza ostacoli', manovrabile: false, animale: 'lupo', coppia: 'spazi' },
+      { id: 'confinare',    nome: 'CONFINARE',    sx: 'allontanarsi dalla specie umana', dx: 'avvicinarsi alla specie umana', manovrabile: false, animale: 'lupo', coppia: 'limiti' },
+      { id: 'riprodursi',   nome: 'RIPRODURSI',   sx: 'condizioni sfavorevoli alla riproduzione', dx: 'condizioni favorevoli alla riproduzione', manovrabile: false, animale: 'lupo', coppia: 'continuita' }
     ],
 
     COPPIE: [
-      { id: 'cibo',        umano: 'allevare',   lupo: 'nutrirsi' },
-      { id: 'spazio',      umano: 'abitare',    lupo: 'attraversare' },
-      { id: 'limite',      umano: 'presidiare', lupo: 'confinare' },
-      { id: 'discendenza', umano: 'monitorare', lupo: 'riprodursi' }
+      { id: 'risorse',     umano: 'allevare',   lupo: 'nutrirsi' },
+      { id: 'spazi',       umano: 'abitare',    lupo: 'attraversare' },
+      { id: 'limiti',      umano: 'presidiare', lupo: 'confinare' },
+      { id: 'continuita',  umano: 'monitorare', lupo: 'riprodursi' }
+    ],
+
+    // Le quattro necessità, uguali per le due specie (formule in simulation.js).
+    // id nel codice, nome sullo schermo (pannello e console).
+    NECESSITA: [
+      { id: 'risorse',    nome: 'Risorse' },
+      { id: 'spazi',      nome: 'Spazi' },
+      { id: 'limiti',     nome: 'Limiti' },
+      { id: 'continuita', nome: 'Continuità' }
     ],
 
     /* ---------------------------------------------------------------
@@ -105,7 +114,7 @@
       ABITATO_SOGLIA: 45,
       ABITATO_ESPANSIONE_MAX: 1.6,  // celle nuove = abitato reale × questo, con abitare = 100
       STRADE_LOCALI_MIN: 0.35,      // quota di strade locali aperte con abitare = 0
-      // presenza del lupo: quota di territorio con lupi = 0 e lupi = 100
+      // presenza del lupo: quota di territorio con Branchi = 0 e Branchi = 100
       PRESENZA_AREA_MIN: 0.05,
       PRESENZA_AREA_MAX: 0.48,
       EVITA_PAESI_CELLE: 7,         // distanza a cui il lupo evita i paesi (con confinare = 0)
@@ -129,8 +138,7 @@
       SOGLIA_CONTESO_ALLEVARE: 55,
       SOGLIA_CONTESO_PRESIDIARE: 46,
       SOGLIA_TRAPPOLA: 0.52,
-      RAGGIO_PRESSIONE: 5,
-      PENALITA_INTERRUZIONE: 0.8
+      RAGGIO_PRESSIONE: 5
     },
 
     /* ---------------------------------------------------------------

@@ -2,7 +2,7 @@
 
 Prototipo di console multispecie su due pagine:
 
-- **`index.html`, la tavola**: copia di `reference interfaccia.png`. A sinistra la legenda, al centro la tavola dell'Alta Lessinia, a destra **NECESSITÀ** e **CONFLITTI**. In NECESSITÀ ci sono lo stato della convivenza, i fattori del territorio, i verbi e quattro quadranti (Risorse, Spazi, Limiti, Famiglia): sopra *Homo sapiens*, sotto *Canis lupus*. In CONFLITTI ci sono lo stato del conflitto, il grafico tempo × intensità, l'ultimo evento e il verbale.
+- **`index.html`, la tavola**: copia di `reference interfaccia.png`. A sinistra la legenda, al centro la tavola dell'Alta Lessinia, a destra **NECESSITÀ** e **CONFLITTI**. In NECESSITÀ ci sono lo stato della convivenza, gli elementi del territorio, i verbi e quattro quadranti (Risorse, Spazi, Limiti, Continuità): sopra *Homo sapiens*, sotto *Canis lupus*. In CONFLITTI ci sono lo stato del conflitto, il grafico tempo × intensità, l'ultimo evento e il verbale.
 - **`console.html`, gli 8 slider**: 4 azioni di *Homo sapiens* (MONITORARE, PRESIDIARE, ABITARE, ALLEVARE) e 4 comportamenti di *Canis lupus* (NUTRIRSI, ATTRAVERSARE, CONFINARE, RIPRODURSI). In installazione va su un secondo schermo.
 
 - **`trattato.html`, il Trattato generativo**: l'Atto I. Il testo si modifica con gli stessi slider: la Voce la muovono ATTRAVERSARE, CONFINARE e RIPRODURSI; l'Inchiostro NUTRIRSI e ALLEVARE; la Barratura MONITORARE; la Riformulazione ABITARE. Accanto alla colonna del ledwall c'è un banco che spiega che cosa modifica ogni slider. Decisioni e storia del prototipo sono in `trattato/docs/PROTOTIPO_ATTO1.md`, il testo integrale in `trattato/docs/TRATTATO.md`.
@@ -42,8 +42,8 @@ La tavola è disegnata sulle coordinate del riferimento (2576 × 1449) e si scal
 ## Il pannello
 
 - **Verbi**: il valore dello slider e la direzione dell'ultimo movimento. Il triangolo è pieno mentre lo slider si muove.
-- **Fattori** (Cani da guardiania, Pascolo, … Dispersione): sono le variabili del territorio di `calcolaStato()`. Passandoci sopra si legge il valore, e il piolo diventa rosso mentre il valore cambia.
-- **Quadranti**: le quattro necessità. In alto *Homo sapiens* (tacche nere), in basso *Canis lupus* (tacche brune). Risorse = cibo, Spazi = spazio, Limiti = incolumità, Famiglia = discendenza.
+- **Elementi del territorio**: 4 di *Homo sapiens* sopra i quadranti (Infrastrutture, Cani da guardiania, Animali, Incontri) e 4 di *Canis lupus* sotto (Selvaggina, Corridoi, Branchi, Uccisioni). Tutti hanno la forma `50 + Σ peso × (slider − 50)`, tra 0 e 100, e leggono solo gli slider: si calcolano in `calcolaElementi()` (`js/simulation.js`). Passandoci sopra si legge il valore, e il piolo diventa rosso mentre il valore cambia.
+- **Quadranti**: le quattro necessità, uguali per le due specie: Risorse, Spazi, Limiti, Continuità. In alto *Homo sapiens* (tacche nere), in basso *Canis lupus* (tacche brune). Hanno la forma `50 + Σ peso × (elemento − 50)` e leggono solo gli elementi, mai gli slider (`calcolaStato()` in `js/simulation.js`).
 - **Stato della convivenza**: combina lo squilibrio tra le necessità medie delle due specie e il conflitto. Se la convivenza è stabile, la scritta STABILE è scura e le linee sono dritte. Quando non lo è, la scritta si schiarisce, diventa INSTABILE e le linee vanno a zig-zag.
 - **Stato del conflitto**: 18 barre, quante ne dice il conflitto simulato.
 - **Grafico**: ogni punto è un evento della seduta. Asse x: il tempo (ultime 8 settimane, scorre). Asse y: l'intensità.
@@ -146,8 +146,8 @@ js/main.js              simulazione a 10 Hz, disegno a ogni frame
 
 - **Gesti al posto dell'inerzia.** Le versioni precedenti facevano scivolare gli slider verso `50 + Σ W·(v−50)`, poi verso un'*ancora*: il sistema tirava verso il centro e smussava le scelte, e il lupo spingeva a sua volta gli umani. Ora conta solo lo spostamento prodotto dal gesto; quando il gesto finisce, il sistema si ferma.
 - **Presenze, non animali.** Non ci sono simboli di lupi, pecore o cani. La presenza del lupo è un campo simulato e **non rappresenta territori reali**: i territori dei branchi non sono pubblicati, come nota l'Atlante.
-- **Bisogni.** Sono calcolati come prima, dagli slider. La tavola rende visibile dove si pagano, ma non li modifica, tranne `corridoiAperti`, che si misura sui corridoi della tavola.
-- **Calibrazioni ereditate** dalla prima versione: i pesi del cibo e della discendenza del lupo sono alzati per avere la stessa scala dell'umano; c'è un bonus bosco con branchi stabili.
+- **Necessità.** Leggono solo gli elementi, che leggono solo gli slider. La catena va solo dagli slider alla mappa: i corridoi disegnati sulla mappa non tornano nei numeri, e l'elemento Corridoi è una cosa distinta.
+- **Parità di scala.** Con tutti gli slider a 50 elementi e necessità valgono 50 per entrambe le specie: la forma comune `50 + Σ peso × (x − 50)` sostituisce le calibrazioni della prima versione.
 
 ## Limiti noti
 

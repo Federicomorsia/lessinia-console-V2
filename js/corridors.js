@@ -56,7 +56,6 @@
       this.percorsi = [];
       this.nodi = [];
       this.passaggi = new Set();
-      this.corridoiAperti = 60;
       this.lastT = -Infinity;
       this.lastV = null;
       this.lastVer = -1;
@@ -193,11 +192,7 @@
           if (!cur || cur.stato !== s) { cur = { stato: s, da: k, a: k }; p.tratti.push(cur); }
           else cur.a = k;
         });
-        const aperte = st.filter((s) => s === 'aperto' || s === 'tollerato').length;
-        const interr = p.tratti.filter((t) => t.stato === 'interrotto').length;
-        p.apertura = (aperte / st.length) * Math.pow(C.PENALITA_INTERRUZIONE, interr);
       });
-      this.corridoiAperti = percorsi.length ? 100 * percorsi.reduce((a, p) => a + p.apertura, 0) / percorsi.length : 40;
       this.percorsi = percorsi;
 
       // --- nodi d'incontro -------------------------------------------------------

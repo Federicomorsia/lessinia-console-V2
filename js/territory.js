@@ -185,7 +185,7 @@
       if (changed) this._ricostruisci();
       // le presenze si ricalcolano solo quando cambia qualcosa che le muove
       const q = (x) => Math.round(x * 4);
-      const pk = this.version + '|' + q(stato.territorio.lupi) + '|' +
+      const pk = this.version + '|' + q(stato.elementi.branchi) + '|' +
         ['confinare', 'nutrirsi', 'presidiare', 'monitorare', 'riprodursi'].map((k) => q(v[k])).join(',');
       if (pk !== this._presKey) {
         this._presKey = pk;
@@ -246,8 +246,8 @@
         campo[i] = f;
         vals.push(f);
       }
-      // l'area mostrata dipende da quanti lupi ci sono (stato.territorio.lupi)
-      const frac = C.PRESENZA_AREA_MIN + (C.PRESENZA_AREA_MAX - C.PRESENZA_AREA_MIN) * stato.territorio.lupi / 100;
+      // l'area mostrata dipende dall'elemento Branchi (stato.elementi.branchi)
+      const frac = C.PRESENZA_AREA_MIN + (C.PRESENZA_AREA_MAX - C.PRESENZA_AREA_MIN) * stato.elementi.branchi / 100;
       vals.sort((a, b) => a - b);
       const thr = vals[Math.max(0, Math.min(vals.length - 1, Math.floor(vals.length * (1 - frac))))];
       this.soglia = thr;

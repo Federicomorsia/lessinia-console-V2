@@ -11,23 +11,21 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   /* ---------------- geometria del pannello (unità del riferimento) ------- */
-  // fattori del territorio (calcolaStato) in alto: lato Homo sapiens
+  // elementi del territorio (calcolaElementi) in alto: lato Homo sapiens.
+  // Su ogni fila la prima scatola parte da sinistra e l'ultima finisce a 2102;
+  // s = attacco del filo: i fili della prima fila passano tra le scatole della seconda.
   const TAG_SU = [
     { t: 'Cani da guardiania', v: 'cani',           x: 1724, y: 227, w: 177, s: 1841 },
     { t: 'Infrastrutture',     v: 'infrastrutture', x: 1931, y: 227, w: 171, s: 1969 },
-    { t: 'Pascolo',            v: 'pascolo',        x: 1724, y: 275, w: 107, s: 1777 },
-    { t: 'Greggi',             v: 'greggi',         x: 1854, y: 275, w: 104, s: 1908 },
-    { t: 'Conflitti',          v: 'conflitto',      x: 1980, y: 275, w: 122, s: 2037 }
+    { t: 'Animali',            v: 'animali',        x: 1724, y: 275, w: 107, s: 1777 },
+    { t: 'Incontri',           v: 'incontri',       x: 1986, y: 275, w: 116, s: 2044 }
   ];
-  // in basso: lato Canis lupus
+  // in basso: lato Canis lupus (il filo di Uccisioni passa tra Corridoi e Branchi)
   const TAG_GIU = [
-    { t: 'Ungulati',        v: 'ungulati',            x: 1724, y: 681, w: 89,  s: 1769 },
-    { t: 'Corridoi',        v: 'corridoiAperti',      x: 1826, y: 681, w: 100, s: 1877 },
-    { t: 'Lupi',            v: 'lupi',                x: 1939, y: 681, w: 67,  s: 1973 },
-    { t: 'Boschi',          v: 'bosco',               x: 2019, y: 681, w: 84,  s: 2060 },
-    { t: 'Ibridazione',     v: 'ibridazione',         x: 1724, y: 729, w: 108, s: 1820 },
-    { t: 'Morti in strada', v: 'mortalitaStradale',   x: 1845, y: 729, w: 136, s: 1933 },
-    { t: 'Dispersione',     v: 'dispersioneRiuscita', x: 1994, y: 729, w: 108, s: 2013 }
+    { t: 'Selvaggina', v: 'selvaggina', x: 1724, y: 681, w: 106, s: 1769 },
+    { t: 'Corridoi',   v: 'corridoi',   x: 1872, y: 681, w: 100, s: 1922 },
+    { t: 'Branchi',    v: 'branchi',    x: 2014, y: 681, w: 88,  s: 2058 },
+    { t: 'Uccisioni',  v: 'uccisioni',  x: 1943, y: 729, w: 100, s: 1993 }
   ];
   const VERBI = [
     { id: 'monitorare',  x: 2136, y: 228, alto: true },
@@ -40,26 +38,27 @@
     { id: 'riprodursi',  x: 2342, y: 729, alto: false }
   ];
   const H_SCATOLA = 35;
+  // quadranti delle necessità: i nomi sono in config.NECESSITA
   const QUADRANTI = [
-    { id: 'cibo',        nome: 'Risorse',  cx: 1808 },
-    { id: 'spazio',      nome: 'Spazi',    cx: 2015 },
-    { id: 'sicurezza',   nome: 'Limiti',   cx: 2221 },
-    { id: 'discendenza', nome: 'Famiglia', cx: 2428 }
+    { id: 'risorse',    cx: 1808 },
+    { id: 'spazi',      cx: 2015 },
+    { id: 'limiti',     cx: 2221 },
+    { id: 'continuita', cx: 2428 }
   ];
   const CY = 496, R_IN = 61, R_OUT = 81, TACCHE = 15;
   // fili dello schema: [x1, y1, x2, y2]
+  // (tolti quelli delle scatole eliminate; il ridisegno secondo le formule è un lavoro a parte)
   const FILI = [
     [1901, 244.6, 1931, 244.6], [2307, 244.6, 2342, 244.6], [2325, 244.6, 2325, 375.5],
     [1777, 332.3, 2430, 332.3], [2430, 310, 2430, 332.3],
-    [1777, 310, 1777, 375.5], [1841, 262, 1841, 375.5], [1908, 310, 1908, 375.5],
-    [1969, 262, 1969, 375.5], [2037, 310, 2037, 375.5], [2221, 310, 2221, 375.5],
+    [1777, 310, 1777, 375.5], [1841, 262, 1841, 375.5], [2044, 310, 2044, 375.5],
+    [1969, 262, 1969, 375.5], [2221, 310, 2221, 375.5],
     [1730, 375.5, 2350, 375.5],
     [1730, 375.5, 1730, 420.5], [1937, 375.5, 1937, 420.5], [2143, 375.5, 2143, 420.5], [2350, 375.5, 2350, 420.5],
     [1730, 572, 1730, 617], [1937, 572, 1937, 617], [2143, 572, 2143, 617], [2350, 572, 2350, 617],
     [1730, 617, 2350, 617],
     [1769, 617, 1769, 681], [1769, 660.6, 2433, 660.6], [2433, 660.6, 2433, 681],
-    [1820, 617, 1820, 729], [1877, 617, 1877, 681], [1933, 617, 1933, 729],
-    [1973, 617, 1973, 681], [2013, 617, 2013, 729], [2060, 617, 2060, 681],
+    [1922, 617, 1922, 681], [1993, 617, 1993, 729], [2058, 617, 2058, 681],
     [2221, 617, 2221, 682], [2325, 617, 2325, 747], [2307, 747, 2342, 747]
   ];
   // grafico dei conflitti
@@ -172,7 +171,7 @@
 
       FILI.forEach(([x1, y1, x2, y2]) => mk('path', { d: `M${x1} ${y1}L${x2} ${y2}`, class: 'filo' }, P));
 
-      // fattori del territorio
+      // elementi del territorio
       this.tags = [];
       const tag = (d, lupo) => {
         const g = mk('g', { class: 'tag' }, P);
@@ -205,6 +204,7 @@
       // quadranti: sopra Homo sapiens (nero), sotto Canis lupus (bruno)
       this.quadranti = {};
       QUADRANTI.forEach((q) => {
+        const nome = this.cfg.NECESSITA.find((n) => n.id === q.id).nome;
         const g = mk('g', {}, P);
         mk('circle', { cx: q.cx - 78, cy: CY - 75.5, r: 7, fill: '#3B3534' }, g);
         mk('circle', { cx: q.cx - 78, cy: CY + 76, r: 7, fill: '#A89287' }, g);
@@ -222,9 +222,9 @@
           });
         }
         const vu = mk('text', { x: q.cx, y: CY - 37.5, class: 'quadrante-v' }, g); vu.textContent = 'XX';
-        mk('text', { x: q.cx, y: CY + 9, class: 'quadrante-nome' }, g).textContent = q.nome;
+        mk('text', { x: q.cx, y: CY + 9, class: 'quadrante-nome' }, g).textContent = nome;
         const vl = mk('text', { x: q.cx, y: CY + 50.5, class: 'quadrante-v lupo' }, g); vl.textContent = 'XX';
-        mk('title', {}, g).textContent = `${q.nome}: sopra Homo sapiens, sotto Canis lupus (0–100, simulati)`;
+        mk('title', {}, g).textContent = `${nome}: sopra Homo sapiens, sotto Canis lupus (0–100, simulati)`;
         this.quadranti[q.id] = { tacche, vu, vl, nu: -1, nl: -1 };
       });
 
@@ -536,11 +536,11 @@
         if (o.vl.textContent !== tl) o.vl.textContent = tl;
       });
 
-      // fattori: il piolo diventa rosso mentre il valore cambia
+      // elementi: il piolo diventa rosso mentre il valore cambia
       if (!this._tagT || now - this._tagT > 250) {
         this._tagT = now;
         this.tags.forEach((g) => {
-          const v = res.territorio[g.d.v];
+          const v = res.elementi[g.d.v];
           if (g.prec !== null && Math.abs(v - g.prec) > 0.15) g.t = now;
           g.prec = v;
           g.piolo.classList.toggle('cambia', now - g.t < 1200);
@@ -550,9 +550,11 @@
       }
 
       // stato della convivenza: squilibrio tra le necessità e conflitto
-      const media = (o) => (o.cibo + o.spazio + o.sicurezza + o.discendenza) / 4;
+      const media = (o) => (o.risorse + o.spazi + o.limiti + o.continuita) / 4;
+      // PROVVISORIO: il fattore Conflitto non esiste più; finché il pannello CONFLITTI
+      // non avrà le sue formule, il conflitto si legge da Incontri e Uccisioni
+      const conf = (res.elementi.incontri + res.elementi.uccisioni) / 2;
       const squilibrio = Math.abs(media(res.umano) - media(res.lupo));
-      const conf = res.territorio.conflitto;
       const target = U.clamp((squilibrio - 6) / 30, 0, 1) * 0.6 + U.clamp((conf - 20) / 50, 0, 1) * 0.4;
       this.inst += (target - this.inst) * 0.05;
       const instabile = this.inst >= 0.35;
@@ -606,9 +608,9 @@
         s += sl.id.padEnd(14) + f(bus.values[sl.id]) + '  ' + f(sim.targets[sl.id]) + ' ' + f(sim.motion[sl.id]) + '  ' + (bus.isHeld(sl.id) ? Array.from(bus.holds[sl.id]).join(',') : '') + '\n';
       });
       s += '\nTERRITORIO\n';
-      Object.entries(res.territorio).forEach(([k, v]) => { s += k.padEnd(20) + f(v) + '\n'; });
+      Object.entries(res.elementi).forEach(([k, v]) => { s += k.padEnd(20) + f(v) + '\n'; });
       s += '\nNECESSITÀ       umano  lupo\n';
-      ['cibo', 'spazio', 'sicurezza', 'discendenza'].forEach((b) => { s += b.padEnd(14) + f(res.umano[b]) + '  ' + f(res.lupo[b]) + '\n'; });
+      this.cfg.NECESSITA.forEach(({ id: b }) => { s += b.padEnd(14) + f(res.umano[b]) + '  ' + f(res.lupo[b]) + '\n'; });
       s += '\nconvivenza (instabilità) ' + this.inst.toFixed(2) + '\n';
       const st = app.corridors.stats;
       s += '\nCORRIDOI (% lunghezza)\n';

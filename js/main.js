@@ -21,7 +21,6 @@
     app.territory.update(app.sim.result, app.bus.values, 0);
     app.corridors = new DN.corridors.Corridors(cfg, app.territory);
     app.corridors.maybeCompute(performance.now(), app.bus.values, true);
-    app.sim.corridoiAperti = app.corridors.corridoiAperti;
     app.eventi = new DN.eventi.Eventi(cfg, app.territory, app.corridors, DN.datiLessinia);
     app.renderer = new DN.render.Renderer(document.getElementById('map'), app.territory, app.corridors, cfg);
     app.renderer.u = unita();
@@ -55,9 +54,8 @@
     setInterval(() => {
       const res = app.sim.tick();
       app.territory.update(res, app.bus.values, dt);
-      if (app.corridors.maybeCompute(performance.now(), app.bus.values, false)) {
-        app.sim.corridoiAperti = app.corridors.corridoiAperti;
-      }
+      // i corridoi disegnati sulla mappa seguono gli slider; non tornano nei numeri
+      app.corridors.maybeCompute(performance.now(), app.bus.values, false);
       app.eventi.tick(dt, res, app.bus.values);
       app.bus.emitOutput();   // gli slider sono anche output (fader motorizzati)
     }, 1000 / cfg.TEMPO.TICK_HZ);

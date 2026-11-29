@@ -1,66 +1,68 @@
 /* =====================================================================
-   SIMULATION — dinamica degli slider, stato del territorio, bisogni.
-   Tutte le formule dello stato derivato e dei bisogni stanno qui, in
-   calcolaStato(): è il punto unico da calibrare.
+   SIMULATION — dinamica degli slider, elementi del territorio, necessità.
+   Gli elementi si calcolano solo in calcolaElementi(), in
+   calcolaStato() le necessità: sono i due punti da calibrare.
    ===================================================================== */
 (function (DN) {
   'use strict';
   const U = DN.util;
   const c = (v) => U.clamp(v, 0, 100);
 
+  // 50 + Σ peso × (x − 50), tra 0 e 100: la forma comune di elementi e necessità
+  const combina = (pesi, x) => {
+    const out = {};
+    for (const k in pesi) {
+      let t = 50;
+      for (const id in pesi[k]) t += pesi[k][id] * (x[id] - 50);
+      out[k] = c(t);
+    }
+    return out;
+  };
+
   /* -------------------------------------------------------------------
-     Stato del territorio e bisogni, dai valori degli slider.
-     v: valori degli 8 slider (0–100)
-     corridoiAperti: quota (0–100) di corridoi aperti o tollerati,
-                     misurata sulla mappa dal modulo corridors.
+     Gli 8 elementi del territorio. Tutti con la stessa forma:
+       elemento = 50 + Σ peso × (slider − 50), tra 0 e 100.
+     Leggono solo gli slider (Homo sapiens e Canis lupus), mai altri
+     elementi né la mappa: la catena va dagli slider alla mappa.
      ------------------------------------------------------------------- */
-  function calcolaStato(v, corridoiAperti) {
-    const { allevare, abitare, presidiare, monitorare, nutrirsi, attraversare, confinare, riprodursi } = v;
-    const s = {};
+  const ELEMENTI = {
+    selvaggina:     { nutrirsi: +0.50, monitorare: +0.20, abitare: -0.20 },
+    infrastrutture: { abitare: +0.80, allevare: +0.10 },
+    corridoi:       { attraversare: +0.60, abitare: -0.30, presidiare: -0.10 },
+    cani:           { presidiare: +0.70, allevare: +0.20, confinare: +0.10 },
+    incontri:       { confinare: +0.60, abitare: +0.20, allevare: +0.10 },
+    uccisioni:      { monitorare: +0.60, abitare: +0.20, confinare: +0.20 },
+    branchi:        { riprodursi: +0.60, monitorare: -0.30, abitare: -0.10 },
+    animali:        { allevare: +0.70, presidiare: +0.20, nutrirsi: -0.20 }
+  };
 
-    // --- territorio ---------------------------------------------------
-    s.pascolo = c(15 + 0.70 * allevare);            // più bestiame, più pascolo
-    s.infrastrutture = c(abitare);
-    s.lupi = c(0.6 * riprodursi + 0.2 * attraversare - 0.5 * monitorare + 35);
-    // Bonus opzionale: branchi stabili che cacciano il selvatico tengono
-    // basso il carico di ungulati e il bosco si rinnova.
-    s.bonusBosco = 8 * (s.lupi / 100) * (1 - nutrirsi / 100) * (riprodursi / 100);
-    s.bosco = c(100 - 0.6 * s.pascolo - 0.35 * s.infrastrutture + s.bonusBosco);
-    // il presidio non aumenta le greggi, ma le rende più al sicuro e quindi più durature
-    s.greggi = c(allevare * (0.6 + 0.4 * presidiare / 100));
-    // monitorare toglie lupi e quindi lascia crescere cervi, caprioli, cinghiali
-    s.ungulati = c(40 + 0.4 * s.bosco - 0.5 * s.lupi * (1 - nutrirsi / 100) + 0.3 * monitorare);
-    s.cani = c(0.5 * presidiare + 0.3 * abitare);  // guardiania + cani vaganti
-    // lupi soli, vicini ai paesi, dove ci sono cani: aumenta l'ibridazione
-    s.ibridazione = c(confinare * (s.cani / 100) * (1 - riprodursi / 100) * 1.5);
+  function calcolaElementi(v) { return combina(ELEMENTI, v); }
 
-    // --- variabili di supporto ----------------------------------------
-    s.corridoiAperti = c(corridoiAperti);
-    s.conflitto = c(0.4 * nutrirsi * s.greggi / 100 + 0.3 * confinare + 0.3 * monitorare);
-    s.mortalitaStradale = c(s.infrastrutture * attraversare / 100);
-    s.dispersioneRiuscita = c(attraversare * s.corridoiAperti / 100);
+  /* -------------------------------------------------------------------
+     Necessità: quattro per specie (risorse, spazi, limiti, continuita).
+     Stessa forma degli elementi:
+       necessità = 50 + Σ peso × (elemento − 50), tra 0 e 100.
+     Leggono solo gli elementi, mai gli slider. Con tutto a 50 le due
+     specie sono a 50: la parità di scala viene dalla forma.
+     ------------------------------------------------------------------- */
+  const NECESSITA = {
+    umano: {
+      risorse:    { animali: +0.60, infrastrutture: +0.20, cani: -0.20 },
+      spazi:      { infrastrutture: +0.60, animali: +0.40 },
+      limiti:     { cani: +0.50, incontri: -0.30, branchi: -0.20 },
+      continuita: { animali: +0.50, infrastrutture: +0.30, branchi: -0.20 }
+    },
+    lupo: {
+      risorse:    { selvaggina: +0.60, animali: +0.20, cani: -0.20 },
+      spazi:      { corridoi: +0.50, infrastrutture: -0.30, animali: -0.20 },
+      limiti:     { uccisioni: -0.50, incontri: -0.30, infrastrutture: -0.20 },
+      continuita: { branchi: +0.50, uccisioni: -0.30, corridoi: +0.20 }
+    }
+  };
 
-    // --- bisogni dell'umano -------------------------------------------
-    const um = {};
-    um.cibo = c(0.5 * s.greggi + 0.3 * (100 - s.ungulati) + 0.2 * (100 - nutrirsi * allevare / 100));
-    um.spazio = c(0.6 * s.infrastrutture + 0.4 * s.pascolo);
-    um.sicurezza = c(100 - (0.4 * nutrirsi * s.greggi / 100 + 0.3 * confinare + 0.3 * s.ungulati * s.infrastrutture / 100));
-    // continuità delle comunità e del mestiere
-    um.discendenza = c(0.4 * um.cibo + 0.3 * (100 - s.conflitto) + 0.3 * presidiare);
-
-    // --- bisogni del lupo ---------------------------------------------
-    // Calibrazione (vedi README): i pesi originali 0.6 / 0.4 tenevano il cibo
-    // del lupo sempre sotto 60, rompendo la parità di scala con l'umano.
-    // Qui: dieta = quota selvatica × disponibilità di ungulati
-    //            + quota domestica × greggi accessibili (non presidiate).
-    const lu = {};
-    lu.cibo = c(1.0 * s.ungulati * (1 - nutrirsi / 100) + 1.2 * s.greggi * (nutrirsi / 100) * (1 - presidiare / 100));
-    lu.spazio = c(0.5 * s.bosco + 0.5 * s.corridoiAperti - 0.3 * s.infrastrutture);
-    lu.sicurezza = c(100 - (0.5 * monitorare + 0.3 * s.mortalitaStradale + 0.2 * confinare * monitorare / 100));
-    // Calibrazione: 0.5 / 0.3 -> 0.6 / 0.4 per la stessa ragione di scala.
-    lu.discendenza = c(0.6 * riprodursi + 0.4 * s.dispersioneRiuscita - 0.4 * s.ibridazione);
-
-    return { territorio: s, umano: um, lupo: lu };
+  function calcolaStato(v) {
+    const e = calcolaElementi(v);
+    return { elementi: e, umano: combina(NECESSITA.umano, e), lupo: combina(NECESSITA.lupo, e) };
   }
 
   /* -------------------------------------------------------------------
@@ -91,14 +93,13 @@
       this.bus = bus;
       this.ids = cfg.SLIDERS.map((s) => s.id);
       this.umani = cfg.SLIDERS.filter((s) => s.manovrabile !== false).map((s) => s.id);
-      this.lupi = cfg.SLIDERS.filter((s) => s.manovrabile === false).map((s) => s.id);
+      this.delLupo = cfg.SLIDERS.filter((s) => s.manovrabile === false).map((s) => s.id);
       this.motion = {};   // velocità del sistema per slider (unità/s), per l'alone
       this.contributi = {};
       this._targets = {};
       this.ids.forEach((id) => { this.motion[id] = 0; this.contributi[id] = []; this._targets[id] = bus.values[id]; });
       this.versione = 0;
       this.gesto = null;  // { partenza: {id: valore}, mossi: Set, ultimo: ms }
-      this.corridoiAperti = 60;
 
       bus.on('set', (id) => this._cambio(id));
       bus.on('release', () => this._forseFine());
@@ -107,7 +108,7 @@
         this.ids.forEach((id) => { this._targets[id] = bus.values[id]; this.contributi[id] = []; this.motion[id] = 0; });
         this.versione++;
       });
-      this.result = calcolaStato(bus.values, this.corridoiAperti);
+      this.result = calcolaStato(bus.values);
     }
 
     peso(i, j) {
@@ -163,7 +164,7 @@
         });
       });
       // Canis lupus: formula assoluta sulle posizioni d'arrivo di Homo sapiens
-      this.lupi.forEach((j) => {
+      this.delLupo.forEach((j) => {
         let t = 50;
         this.umani.forEach((i) => {
           const w = this.peso(i, j);
@@ -194,11 +195,11 @@
         v[j] = next;
       });
 
-      this.result = calcolaStato(v, this.corridoiAperti);
+      this.result = calcolaStato(v);
       return this.result;
     }
   }
 
-  DN.simulation = { Simulation, calcolaStato };
+  DN.simulation = { Simulation, calcolaStato, calcolaElementi, ELEMENTI, NECESSITA };
 
 })(window.DN = window.DN || {});
