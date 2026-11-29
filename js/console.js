@@ -25,6 +25,11 @@
       this.contributi = [];
       this.ids.forEach((id) => { this.values[id] = 50; this.motion[id] = 0; this.gesti[id] = 1e9; });
       this.mano = {};          // slider tenuti da questa console: id -> valore locale
+      // slider non manovrabili (Canis lupus): si afferrano e si trascinano, ma il
+      // gesto non parte verso la tavola. Al rilascio tornano dove il sistema li vuole.
+      this.bloccati = new Set(cfg.SLIDERS.filter((s) => s.manovrabile === false).map((s) => s.id));
+      this.finto = {};         // id -> posizione sotto il dito (solo qui, mai inviata)
+      this.ritorno = {};       // id -> { da, t0 }: animazione di ritorno in corso
       this.ultimoStato = 0;
 
       this.canale = new DN.link.Canale((m) => this._ricevi(m));
@@ -57,11 +62,17 @@
     /* ---------------- gesti verso la tavola ------------------------------ */
     _set(id, v) {
       v = U.clamp(v, 0, 100);
+      if (this.bloccati.has(id)) { this.finto[id] = v; delete this.ritorno[id]; return; }
       this.mano[id] = v;
       this.values[id] = v;
       this.canale.send({ t: 'set', id, v });
     }
     _release(id) {
+      if (id in this.finto) {
+        this.ritorno[id] = { da: this.finto[id], t0: performance.now() };
+        delete this.finto[id];
+        return;
+      }
       if (!(id in this.mano)) return;
       delete this.mano[id];
       this.canale.send({ t: 'release', id });
@@ -112,7 +123,7 @@
         <div class="fader-segno" aria-hidden="true">+</div>
         <div class="fader-corpo">
           <div class="fader-name">${s.nome}</div>
-          <div class="fader-track" tabindex="0" role="slider" aria-label="${s.nome}" aria-valuemin="0" aria-valuemax="100">
+          <div class="fader-track" tabindex="0" role="slider" aria-label="${s.nome}" aria-valuemin="0" aria-valuemax="100"${s.manovrabile === false ? ' aria-readonly="true"' : ''}>
             <div class="fader-slot"></div>
             <div class="fader-target"></div>
             <div class="fader-cap"></div>
@@ -155,7 +166,7 @@
         else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') d = -step;
         else return;
         e.preventDefault(); e.stopPropagation();
-        this._set(s.id, this.values[s.id] + d);
+        this._set(s.id, this._mostrato(s.id) + d);
         clearTimeout(kt);
         kt = setTimeout(() => this._release(s.id), 700);
       });
@@ -220,6 +231,23 @@
 
     _tenuto(id) { return id in this.mano || !!this.held[id]; }
 
+    /* posizione da disegnare: la mano, il dito su uno slider bloccato,
+       il ritorno in corso, altrimenti il valore del sistema */
+    _mostrato(id, now) {
+      if (id in this.mano) return this.mano[id];
+      if (id in this.finto) return this.finto[id];
+      const r = this.ritorno[id];
+      if (r) {
+        const p = ((now || performance.now()) - r.t0) / this.cfg.TEMPO.RITORNO_MS;
+        if (p < 1) {
+          const e = 1 - Math.pow(1 - p, 3);   // rallenta all'arrivo
+          return r.da + (this.values[id] - r.da) * e;
+        }
+        delete this.ritorno[id];
+      }
+      return this.values[id];
+    }
+
     _bindKeys() {
       window.addEventListener('keydown', (e) => {
         if (e.target && e.target.classList && e.target.classList.contains('fader-track') && e.key.startsWith('Arrow')) return;
@@ -242,8 +270,9 @@
       }
       for (const id in this.faders) {
         const f = this.faders[id];
-        const v = id in this.mano ? this.mano[id] : this.values[id];
+        const v = this._mostrato(id, now);
         const held = this._tenuto(id);
+        f.root.classList.toggle('preso', id in this.finto);
         if (Math.abs(v - f.last) > 0.01) {
           f.cap.style.bottom = `calc(${v}% - ${v * CAP_H / 100}px)`;
           f.value.textContent = Math.round(v);

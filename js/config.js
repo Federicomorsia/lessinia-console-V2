@@ -13,16 +13,18 @@
     /* ---------------------------------------------------------------
        Gli 8 slider. Ogni slider è un'azione (un verbo), non una cosa.
        sx = estremo 0, dx = estremo 100.
+       manovrabile: false = lo slider si può afferrare ma il gesto non entra
+       nel sistema; al rilascio torna dove il sistema lo vuole.
        --------------------------------------------------------------- */
     SLIDERS: [
-      { id: 'allevare',     nome: 'ALLEVARE',     sx: "abbandonare l'alpeggio", dx: "estendere l'alpeggio", animale: 'umano', coppia: 'cibo' },
-      { id: 'abitare',      nome: 'ABITARE',      sx: 'abbandonare il territorio', dx: 'costruire il territorio', animale: 'umano', coppia: 'spazio' },
-      { id: 'presidiare',   nome: 'PRESIDIARE',   sx: 'lasciare il gruppo incustodito', dx: 'proteggere il gregge', animale: 'umano', coppia: 'limite' },
-      { id: 'monitorare',   nome: 'MONITORARE',   sx: 'non intervenire sulla specie del lupo', dx: 'eliminare la specie del lupo', animale: 'umano', coppia: 'discendenza' },
-      { id: 'nutrirsi',     nome: 'NUTRIRSI',     sx: 'tendenza per la selvaggina', dx: 'tendenza per gli animali da allevamento', animale: 'lupo', coppia: 'cibo' },
-      { id: 'attraversare', nome: 'ATTRAVERSARE', sx: 'spostamenti ostacolati', dx: 'spostamenti senza ostacoli', animale: 'lupo', coppia: 'spazio' },
-      { id: 'confinare',    nome: 'CONFINARE',    sx: 'allontanarsi dalla specie umana', dx: 'avvicinarsi alla specie umana', animale: 'lupo', coppia: 'limite' },
-      { id: 'riprodursi',   nome: 'RIPRODURSI',   sx: 'condizioni sfavorevoli alla riproduzione', dx: 'condizioni favorevoli alla riproduzione', animale: 'lupo', coppia: 'discendenza' }
+      { id: 'allevare',     nome: 'ALLEVARE',     sx: "abbandonare l'alpeggio", dx: "estendere l'alpeggio", manovrabile: true,  animale: 'umano', coppia: 'cibo' },
+      { id: 'abitare',      nome: 'ABITARE',      sx: 'abbandonare il territorio', dx: 'costruire il territorio', manovrabile: true,  animale: 'umano', coppia: 'spazio' },
+      { id: 'presidiare',   nome: 'PRESIDIARE',   sx: 'lasciare il gruppo incustodito', dx: 'proteggere il gregge', manovrabile: true,  animale: 'umano', coppia: 'limite' },
+      { id: 'monitorare',   nome: 'MONITORARE',   sx: 'non intervenire sulla specie del lupo', dx: 'eliminare la specie del lupo', manovrabile: true,  animale: 'umano', coppia: 'discendenza' },
+      { id: 'nutrirsi',     nome: 'NUTRIRSI',     sx: 'tendenza per la selvaggina', dx: 'tendenza per gli animali da allevamento', manovrabile: false, animale: 'lupo', coppia: 'cibo' },
+      { id: 'attraversare', nome: 'ATTRAVERSARE', sx: 'spostamenti ostacolati', dx: 'spostamenti senza ostacoli', manovrabile: false, animale: 'lupo', coppia: 'spazio' },
+      { id: 'confinare',    nome: 'CONFINARE',    sx: 'allontanarsi dalla specie umana', dx: 'avvicinarsi alla specie umana', manovrabile: false, animale: 'lupo', coppia: 'limite' },
+      { id: 'riprodursi',   nome: 'RIPRODURSI',   sx: 'condizioni sfavorevoli alla riproduzione', dx: 'condizioni favorevoli alla riproduzione', manovrabile: false, animale: 'lupo', coppia: 'discendenza' }
     ],
 
     COPPIE: [
@@ -88,6 +90,7 @@
       // MEMORIA: uno slider lasciato resta dove l'hai messo; gli altri trovano il loro
       // assetto e si fermano. Il sistema non si muove mai da solo.
       SOGLIA_QUIETE: 0.25,          // sotto questa distanza dal target lo slider si ferma
+      RITORNO_MS: 500,              // ritorno di uno slider non manovrabile dopo il rilascio
       FRECCE_DURATA: 30,            // secondi dopo i quali le frecce del bilancio sfumano
       SOGLIA_RISPOSTA: 2.5          // spinta minima (punti) per mostrare un legame o una frase
     },

@@ -256,7 +256,8 @@ h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacin
   width: 24px; height: 40px; margin-left: -12px; border-radius: 2px;
   background: linear-gradient(var(--rosso-scuro) 0 50%, var(--rosso) 50% 100%);
 }
-.fader.held .fader-cap { box-shadow: 0 0 0 2px var(--inchiostro); }
+.fader.held .fader-cap,
+.fader.preso .fader-cap { box-shadow: 0 0 0 2px var(--inchiostro); }
 .fader-track:focus-visible .fader-cap { outline: 2px solid var(--inchiostro); outline-offset: 2px; }
 
 /* archi tra le categorie speculari */

@@ -15,7 +15,7 @@
     const cfg = DN.config;
     const ids = cfg.SLIDERS.map((s) => s.id);
     const app = { cfg };
-    app.bus = new DN.input.SliderBus(ids);
+    app.bus = new DN.input.SliderBus(ids, cfg.SLIDERS.filter((s) => s.manovrabile === false).map((s) => s.id));
     app.sim = new DN.simulation.Simulation(cfg, app.bus);
     app.territory = new DN.territory.Territory(cfg, DN.datiLessinia);
     app.territory.update(app.sim.result, app.bus.values, 0);

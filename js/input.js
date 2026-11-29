@@ -8,8 +8,11 @@
   'use strict';
 
   class SliderBus {
-    constructor(ids) {
+    /* bloccati: id degli slider non manovrabili (config SLIDERS, manovrabile: false).
+       Nessuna sorgente può tenerli o spostarli: li muove solo il sistema. */
+    constructor(ids, bloccati) {
       this.ids = ids.slice();
+      this.bloccati = new Set(bloccati || []);
       this.values = {};
       this.holds = {};        // id -> Set di sorgenti che lo tengono
       this.releasedAt = {};   // id -> ms del rilascio
@@ -21,8 +24,11 @@
     on(evt, fn) { this.listeners[evt].push(fn); }
     emit(evt, a, b) { this.listeners[evt].forEach((fn) => fn(a, b)); }
 
+    manovrabile(id) { return !this.bloccati.has(id); }
+
     /* Una sorgente afferra lo slider: diventa input puro. */
     hold(id, source) {
+      if (!this.manovrabile(id)) return;
       const wasFree = this.holds[id].size === 0;
       this.holds[id].add(source);
       this.touch();
@@ -30,6 +36,7 @@
     }
     /* Una sorgente sposta lo slider (implica la presa). */
     set(id, value, source) {
+      if (!this.manovrabile(id)) return;
       if (!this.holds[id].has(source)) this.hold(id, source);
       this.values[id] = Math.max(0, Math.min(100, value));
       this.touch();
@@ -64,6 +71,54 @@
   }
 
   /* -------------------------------------------------------------------
+     Tocchi sui fader fisici non manovrabili (gli slider di Canis lupus).
+     Il gesto non entra nel bus. Mentre la mano è sul fader non gli si
+     mandano posizioni (il motore non spinge contro la mano); al rilascio
+     si dimentica l'ultimo valore inviato, così al tick successivo l'uscita
+     lo rimanda e il motore riporta il fader dove il sistema lo vuole.
+     Un tocco inizia con "touch:id:1" (seriale) oppure con un valore che si
+     scosta di più di 1 dall'ultimo inviato; i valori che arrivano entro
+     ECO_MS da un invio sono il motore che si sposta, non una mano.
+     ------------------------------------------------------------------- */
+  const RILASCIO_MS = 300;   // senza nuovi valori la mano si considera tolta
+  const ECO_MS = 500;        // dopo un invio, ciò che torna dal fader è il motore
+
+  class TocchiBloccati {
+    constructor(last) {
+      this.last = last;          // ultimo valore inviato per id (oggetto dell'adattatore)
+      this.attivi = new Set();
+      this.espliciti = new Set();
+      this.timers = {};
+      this.inviatoAt = {};
+    }
+    has(id) { return this.attivi.has(id); }
+    inviato(id) { this.inviatoAt[id] = performance.now(); }
+    eco(id, v) {
+      return performance.now() - (this.inviatoAt[id] || -1e9) < ECO_MS || Math.abs(v - this.last[id]) <= 1;
+    }
+    /* valore letto dal fader */
+    valore(id, v) {
+      if (!isFinite(v) || this.espliciti.has(id)) return;   // con un touch esplicito decide lui il rilascio
+      if (!this.attivi.has(id)) {
+        if (this.eco(id, v)) return;
+        this.attivi.add(id);
+      }
+      clearTimeout(this.timers[id]);
+      this.timers[id] = setTimeout(() => this.rilascia(id), RILASCIO_MS);
+    }
+    /* touch esplicito (sensore capacitivo del fader) */
+    tocco(id, giu) {
+      clearTimeout(this.timers[id]);
+      if (giu) { this.espliciti.add(id); this.attivi.add(id); } else this.rilascia(id);
+    }
+    rilascia(id) {
+      this.espliciti.delete(id);
+      this.attivi.delete(id);
+      delete this.last[id];
+    }
+  }
+
+  /* -------------------------------------------------------------------
      Adattatore MIDI (Web MIDI). Mappa 8 Control Change consecutivi agli
      8 slider (default CC 0–7, canale qualsiasi). In uscita rimanda gli
      stessi CC: un controller con fader motorizzati li seguirà.
@@ -76,6 +131,7 @@
       this.TOUCH_MS = 600;
       this.timers = {};
       this.last = {};
+      this.tocchi = new TocchiBloccati(this.last);
       this.outs = [];
       this.status = 'non collegato';
     }
@@ -94,6 +150,7 @@
       const k = cc - this.ccBase;
       if (k < 0 || k >= this.bus.ids.length) return;
       const id = this.bus.ids[k];
+      if (!this.bus.manovrabile(id)) { this.tocchi.valore(id, val); return; }
       this.bus.set(id, (val / 127) * 100, 'midi');
       clearTimeout(this.timers[id]);
       this.timers[id] = setTimeout(() => this.bus.release(id, 'midi'), this.TOUCH_MS);
@@ -101,10 +158,11 @@
     send(values, isHeld) {
       if (!this.outs.length) return;
       this.bus.ids.forEach((id, k) => {
-        if (this.bus.holds[id].has('midi')) return;
+        if (this.bus.holds[id].has('midi') || this.tocchi.has(id)) return;
         const v = Math.round((values[id] / 100) * 127);
         if (this.last[id] === v) return;
         this.last[id] = v;
+        this.tocchi.inviato(id);
         this.outs.forEach((o) => o.send([0xb0, this.ccBase + k, v]));
       });
     }
@@ -115,9 +173,14 @@
        ingresso:  "allevare:73\n"  oppure "touch:allevare:1" / "touch:allevare:0"
        uscita:    "allevare:73\n" (solo quando cambia di almeno 1)
      Pensato per un microcontrollore che legge fader motorizzati.
+     Per i fader di Canis lupus ingresso e touch non muovono il sistema
+     (vedi TocchiBloccati): al rilascio il fader viene riportato indietro.
      ------------------------------------------------------------------- */
   class SerialAdapter {
-    constructor(bus) { this.bus = bus; this.port = null; this.writer = null; this.last = {}; this.status = 'non collegato'; }
+    constructor(bus) {
+      this.bus = bus; this.port = null; this.writer = null; this.last = {}; this.status = 'non collegato';
+      this.tocchi = new TocchiBloccati(this.last);
+    }
     async connect() {
       if (!navigator.serial) { this.status = 'Web Serial non disponibile'; return false; }
       this.port = await navigator.serial.requestPort();
@@ -149,19 +212,23 @@
     onLine(line) {
       const p = line.split(':');
       if (p[0] === 'touch' && this.bus.values[p[1]] !== undefined) {
-        if (p[2] === '1') this.bus.hold(p[1], 'serial'); else this.bus.release(p[1], 'serial');
+        if (!this.bus.manovrabile(p[1])) this.tocchi.tocco(p[1], p[2] === '1');
+        else if (p[2] === '1') this.bus.hold(p[1], 'serial'); else this.bus.release(p[1], 'serial');
       } else if (this.bus.values[p[0]] !== undefined) {
-        this.bus.set(p[0], parseFloat(p[1]), 'serial');
+        if (!this.bus.manovrabile(p[0])) this.tocchi.valore(p[0], parseFloat(p[1]));
+        else this.bus.set(p[0], parseFloat(p[1]), 'serial');
       }
     }
+    /* Manda le posizioni di tutti e 8, tranne i fader tenuti da una mano. */
     send(values) {
       if (!this.writer) return;
       let out = '';
       for (const id of this.bus.ids) {
-        if (this.bus.holds[id].has('serial')) continue;
+        if (this.bus.holds[id].has('serial') || this.tocchi.has(id)) continue;
         const v = Math.round(values[id]);
         if (this.last[id] === v) continue;
         this.last[id] = v;
+        this.tocchi.inviato(id);
         out += id + ':' + v + '\n';
       }
       if (out) this.writer.write(out);
