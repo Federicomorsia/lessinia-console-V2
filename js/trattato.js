@@ -136,7 +136,7 @@
 
   /* ---------- slider: dal dispositivo ---------- */
   // stessi id della console (js/config.js SLIDERS)
-  const vals = { allevare: 50, abitare: 50, presidiare: 50, monitorare: 50, nutrirsi: 50, attraversare: 50, avvicinarsi: 50, riprodursi: 50 };
+  const vals = { allevare: 50, abitare: 50, presidiare: 50, monitorare: 50, nutrirsi: 50, attraversare: 50, confinare: 50, riprodursi: 50 };
   let ultimoStato = -1e9;
   const canale = new DN.link.Canale((m) => {
     if (!m || m.t !== 'stato' || !m.values) return;
@@ -148,7 +148,7 @@
   function derive(v) {
     const d = (k) => (v[k] - 50) / 50, P = (k) => Math.max(0, d(k));
     return {
-      v: clamp((d('attraversare') + d('avvicinarsi') + d('riprodursi')) / 3, -1, 1),  // voce: presenza di Canis lupus
+      v: clamp((d('attraversare') + d('confinare') + d('riprodursi')) / 3, -1, 1),  // voce: presenza di Canis lupus
       c: clamp((P('nutrirsi') + P('allevare')) / 2, 0, 1),                        // inchiostro: conflitto sul pascolo
       B: d('monitorare'),                                                         // barratura: MONITORARE
       r: -d('abitare')                                                         // riformulazione: ABITARE invertito
@@ -242,7 +242,7 @@
   const MODS = [
     { id: 'voce', nome: 'Voce',
       cosa: 'In ogni articolo una parte è in nero pieno: è la protesta della Delegazione. Il confine scorre lento e taglia anche le parole.',
-      cause: [['attraversare', 'lupo'], ['avvicinarsi', 'lupo'], ['riprodursi', 'lupo']], op: 'media',
+      cause: [['attraversare', 'lupo'], ['confinare', 'lupo'], ['riprodursi', 'lupo']], op: 'media',
       regola: 'Più presenza di <i>Canis lupus</i> sul territorio, più forza alla protesta. Quando la presenza cala, la protesta arretra in grigio ma resta leggibile.',
       barra: 'div' },
     { id: 'inchiostro', nome: 'Inchiostro',
@@ -378,7 +378,7 @@
     if (inchiostroVa !== null && va !== inchiostroVa) scrivi(va ? '<b>Inchiostro</b>: il conflitto sul pascolo macchia le parole della caccia' : '<b>Inchiostro</b>: il conflitto cala, le macchie asciugano', causa('nutrirsi', 'allevare'));
     inchiostroVa = va;
     const vs = S.v > 0.1 ? 1 : S.v < -0.1 ? -1 : 0;
-    if (ultimaVoce !== null && vs !== ultimaVoce) scrivi(vs > 0 ? '<b>Voce</b>: la protesta avanza in nero pieno' : vs < 0 ? '<b>Voce</b>: la protesta arretra in grigio' : '<b>Voce</b>: la protesta torna a metà', causa('attraversare', 'avvicinarsi', 'riprodursi'));
+    if (ultimaVoce !== null && vs !== ultimaVoce) scrivi(vs > 0 ? '<b>Voce</b>: la protesta avanza in nero pieno' : vs < 0 ? '<b>Voce</b>: la protesta arretra in grigio' : '<b>Voce</b>: la protesta torna a metà', causa('attraversare', 'confinare', 'riprodursi'));
     ultimaVoce = vs;
 
     // banco

@@ -15,20 +15,20 @@
        sx = estremo 0, dx = estremo 100.
        --------------------------------------------------------------- */
     SLIDERS: [
-      { id: 'allevare',    nome: 'ALLEVARE',    sx: 'lasciare i pascoli', dx: 'estendere i pascoli',   animale: 'umano', coppia: 'cibo' },
-      { id: 'abitare',     nome: 'ABITARE',     sx: 'ritirarsi',         dx: 'insediarsi',             animale: 'umano', coppia: 'spazio' },
-      { id: 'presidiare',  nome: 'PRESIDIARE',  sx: 'lasciare incustodito', dx: 'vegliare',            animale: 'umano', coppia: 'limite' },
-      { id: 'monitorare',  nome: 'MONITORARE',  sx: 'lasciar passare',   dx: 'uccidere',               animale: 'umano', coppia: 'discendenza' },
-      { id: 'nutrirsi',    nome: 'NUTRIRSI',    sx: 'caprioli, altri ungulati', dx: 'bovini, ovicaprini', animale: 'lupo', coppia: 'cibo' },
-      { id: 'attraversare', nome: 'ATTRAVERSARE', sx: 'sostare',          dx: 'percorrere lunghe distanze', animale: 'lupo', coppia: 'spazio' },
-      { id: 'avvicinarsi', nome: 'AVVICINARSI', sx: 'lontano dalle contrade', dx: 'tra le contrade',   animale: 'lupo',  coppia: 'limite' },
-      { id: 'riprodursi',  nome: 'RIPRODURSI',  sx: 'sciogliersi',       dx: 'riprodursi',             animale: 'lupo',  coppia: 'discendenza' }
+      { id: 'allevare',     nome: 'ALLEVARE',     sx: "abbandonare l'alpeggio", dx: "estendere l'alpeggio", animale: 'umano', coppia: 'cibo' },
+      { id: 'abitare',      nome: 'ABITARE',      sx: 'abbandonare il territorio', dx: 'costruire il territorio', animale: 'umano', coppia: 'spazio' },
+      { id: 'presidiare',   nome: 'PRESIDIARE',   sx: 'lasciare il gruppo incustodito', dx: 'proteggere il gregge', animale: 'umano', coppia: 'limite' },
+      { id: 'monitorare',   nome: 'MONITORARE',   sx: 'non intervenire sulla specie del lupo', dx: 'eliminare la specie del lupo', animale: 'umano', coppia: 'discendenza' },
+      { id: 'nutrirsi',     nome: 'NUTRIRSI',     sx: 'tendenza per la selvaggina', dx: 'tendenza per gli animali da allevamento', animale: 'lupo', coppia: 'cibo' },
+      { id: 'attraversare', nome: 'ATTRAVERSARE', sx: 'spostamenti ostacolati', dx: 'spostamenti senza ostacoli', animale: 'lupo', coppia: 'spazio' },
+      { id: 'confinare',    nome: 'CONFINARE',    sx: 'allontanarsi dalla specie umana', dx: 'avvicinarsi alla specie umana', animale: 'lupo', coppia: 'limite' },
+      { id: 'riprodursi',   nome: 'RIPRODURSI',   sx: 'condizioni sfavorevoli alla riproduzione', dx: 'condizioni favorevoli alla riproduzione', animale: 'lupo', coppia: 'discendenza' }
     ],
 
     COPPIE: [
       { id: 'cibo',        umano: 'allevare',   lupo: 'nutrirsi' },
       { id: 'spazio',      umano: 'abitare',    lupo: 'attraversare' },
-      { id: 'limite',      umano: 'presidiare', lupo: 'avvicinarsi' },
+      { id: 'limite',      umano: 'presidiare', lupo: 'confinare' },
       { id: 'discendenza', umano: 'monitorare', lupo: 'riprodursi' }
     ],
 
@@ -44,10 +44,10 @@
     W: {
       allevare: {
         nutrirsi:     { w: +0.30, su: 'Più bovini e ovicaprini al pascolo. A verbale più animali uccisi. Ogni capo ucciso apre un debito.', giu: 'Meno bovini e ovicaprini al pascolo. A verbale più caprioli e altri ungulati uccisi. Nessuno li rappresenta.' },
-        avvicinarsi: { w: +0.10, su: 'I pascoli raggiungono i margini dei paesi. Il limite si sposta con loro.', giu: 'Meno pascoli vicino alle case. Il limite non è stato notificato a chi lo attraversa.' }
+        confinare: { w: +0.10, su: 'I pascoli raggiungono i margini dei paesi. Il limite si sposta con loro.', giu: 'Meno pascoli vicino alle case. Il limite non è stato notificato a chi lo attraversa.' }
       },
       abitare: {
-        avvicinarsi: { w: +0.20, su: 'Più margini delle contrade da attraversare. Il margine è annotato da chi resta.', giu: 'Meno margini delle contrade. La contrada arretra. <i>Canis lupus</i> non ne è informato.' },
+        confinare: { w: +0.20, su: 'Più margini delle contrade da attraversare. Il margine è annotato da chi resta.', giu: 'Meno margini delle contrade. La contrada arretra. <i>Canis lupus</i> non ne è informato.' },
         riprodursi:  { w: -0.20, su: 'Territorio frammentato: il modello assume meno branchi stabili. La frammentazione è sottoscritta da una sola specie.', giu: 'Territorio continuo: il modello assume branchi più stabili. La continuità non costituisce accordo.' }
       },
       presidiare: {
@@ -66,10 +66,10 @@
         presidiare: { w: +0.20, su: 'Chi alleva aggiunge reti, cani e notti di veglia. <i>Canis lupus</i> non è stato informato della spesa.', giu: 'Meno bovini e ovicaprini uccisi, la custodia si allenta. L\'assenza di uccisioni non dimostra l\'assenza di <i>Canis lupus</i>.' }
       },
       attraversare: {
-        avvicinarsi: { w: +0.15, su: '<i>Canis lupus</i> in aree nuove, spesso con case e contrade. Il passaggio non costituisce visita né dichiarazione.', giu: 'Meno passaggi vicino ai paesi. Il verbale annota l\'assenza.' },
+        confinare: { w: +0.15, su: '<i>Canis lupus</i> in aree nuove, spesso con case e contrade. Il passaggio non costituisce visita né dichiarazione.', giu: 'Meno passaggi vicino ai paesi. Il verbale annota l\'assenza.' },
         monitorare:   { w: +0.10, su: '<i>Canis lupus</i> in comunità non ancora attrezzate. Aumentano le richieste di abbattimento.', giu: 'Meno comparse inattese. Inattese da una sola specie.' }
       },
-      avvicinarsi: {
+      confinare: {
         monitorare:  { w: +0.30, su: '<i>Canis lupus</i> rilevato vicino alle case. Aumentano le richieste di abbattimento.', giu: '<i>Canis lupus</i> non rilevato vicino alle case, meno richieste di abbattimento. Il verbale non stabilisce dove sia passato.' },
         presidiare: { w: +0.10, su: 'Preoccupazione nei paesi, più reti e cani. La preoccupazione è misurata da chi la prova.', giu: 'Meno preoccupazione, meno reti e cani. Il limite va rinnovato.' }
       },
@@ -109,7 +109,7 @@
       // presenza del lupo: quota di territorio con lupi = 0 e lupi = 100
       PRESENZA_AREA_MIN: 0.05,
       PRESENZA_AREA_MAX: 0.48,
-      EVITA_PAESI_CELLE: 7,         // distanza a cui il lupo evita i paesi (con avvicinarsi = 0)
+      EVITA_PAESI_CELLE: 7,         // distanza a cui il lupo evita i paesi (con confinare = 0)
       EVITA_STRADE_CELLE: 2.5,
       SOGLIA_CONFLITTO: 0.12        // intensità minima per disegnare una zona di conflitto
     },

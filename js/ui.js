@@ -36,7 +36,7 @@
     { id: 'allevare',    x: 2342, y: 275, alto: true },
     { id: 'nutrirsi',    x: 2136, y: 682, alto: false },
     { id: 'attraversare', x: 2342, y: 681, alto: false },
-    { id: 'avvicinarsi', x: 2136, y: 729, alto: false },
+    { id: 'confinare', x: 2136, y: 729, alto: false },
     { id: 'riprodursi',  x: 2342, y: 729, alto: false }
   ];
   const H_SCATOLA = 35;
@@ -69,7 +69,7 @@
   // icona del verbale per slider che spinge
   const ICONA_VERBALE = {
     allevare: 's-pascolo-rischio', presidiare: 's-pascolo-rischio', nutrirsi: 's-bestiame', monitorare: 's-ucciso',
-    abitare: 's-conteso', attraversare: 's-conteso', avvicinarsi: 's-trappola', riprodursi: 's-conteso'
+    abitare: 's-conteso', attraversare: 's-conteso', confinare: 's-trappola', riprodursi: 's-conteso'
   };
   const ICONA_EVENTO = { bestiame: 's-bestiame', ucciso: 's-ucciso', conteso: 's-conteso', trappola: 's-trappola' };
 

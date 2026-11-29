@@ -15,7 +15,7 @@
                      misurata sulla mappa dal modulo corridors.
      ------------------------------------------------------------------- */
   function calcolaStato(v, corridoiAperti) {
-    const { allevare, abitare, presidiare, monitorare, nutrirsi, attraversare, avvicinarsi, riprodursi } = v;
+    const { allevare, abitare, presidiare, monitorare, nutrirsi, attraversare, confinare, riprodursi } = v;
     const s = {};
 
     // --- territorio ---------------------------------------------------
@@ -32,11 +32,11 @@
     s.ungulati = c(40 + 0.4 * s.bosco - 0.5 * s.lupi * (1 - nutrirsi / 100) + 0.3 * monitorare);
     s.cani = c(0.5 * presidiare + 0.3 * abitare);  // guardiania + cani vaganti
     // lupi soli, vicini ai paesi, dove ci sono cani: aumenta l'ibridazione
-    s.ibridazione = c(avvicinarsi * (s.cani / 100) * (1 - riprodursi / 100) * 1.5);
+    s.ibridazione = c(confinare * (s.cani / 100) * (1 - riprodursi / 100) * 1.5);
 
     // --- variabili di supporto ----------------------------------------
     s.corridoiAperti = c(corridoiAperti);
-    s.conflitto = c(0.4 * nutrirsi * s.greggi / 100 + 0.3 * avvicinarsi + 0.3 * monitorare);
+    s.conflitto = c(0.4 * nutrirsi * s.greggi / 100 + 0.3 * confinare + 0.3 * monitorare);
     s.mortalitaStradale = c(s.infrastrutture * attraversare / 100);
     s.dispersioneRiuscita = c(attraversare * s.corridoiAperti / 100);
 
@@ -44,7 +44,7 @@
     const um = {};
     um.cibo = c(0.5 * s.greggi + 0.3 * (100 - s.ungulati) + 0.2 * (100 - nutrirsi * allevare / 100));
     um.spazio = c(0.6 * s.infrastrutture + 0.4 * s.pascolo);
-    um.sicurezza = c(100 - (0.4 * nutrirsi * s.greggi / 100 + 0.3 * avvicinarsi + 0.3 * s.ungulati * s.infrastrutture / 100));
+    um.sicurezza = c(100 - (0.4 * nutrirsi * s.greggi / 100 + 0.3 * confinare + 0.3 * s.ungulati * s.infrastrutture / 100));
     // continuità delle comunità e del mestiere
     um.discendenza = c(0.4 * um.cibo + 0.3 * (100 - s.conflitto) + 0.3 * presidiare);
 
@@ -56,7 +56,7 @@
     const lu = {};
     lu.cibo = c(1.0 * s.ungulati * (1 - nutrirsi / 100) + 1.2 * s.greggi * (nutrirsi / 100) * (1 - presidiare / 100));
     lu.spazio = c(0.5 * s.bosco + 0.5 * s.corridoiAperti - 0.3 * s.infrastrutture);
-    lu.sicurezza = c(100 - (0.5 * monitorare + 0.3 * s.mortalitaStradale + 0.2 * avvicinarsi * monitorare / 100));
+    lu.sicurezza = c(100 - (0.5 * monitorare + 0.3 * s.mortalitaStradale + 0.2 * confinare * monitorare / 100));
     // Calibrazione: 0.5 / 0.3 -> 0.6 / 0.4 per la stessa ragione di scala.
     lu.discendenza = c(0.6 * riprodursi + 0.4 * s.dispersioneRiuscita - 0.4 * s.ibridazione);
 

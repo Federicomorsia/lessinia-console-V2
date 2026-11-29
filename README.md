@@ -3,9 +3,9 @@
 Prototipo di console multispecie su due pagine:
 
 - **`index.html`, la tavola**: copia di `reference interfaccia.png`. A sinistra la legenda, al centro la tavola dell'Alta Lessinia, a destra **NECESSITÀ** e **CONFLITTI**. In NECESSITÀ ci sono lo stato della convivenza, i fattori del territorio, i verbi e quattro quadranti (Risorse, Spazi, Limiti, Famiglia): sopra *Homo sapiens*, sotto *Canis lupus*. In CONFLITTI ci sono lo stato del conflitto, il grafico tempo × intensità, l'ultimo evento e il verbale.
-- **`console.html`, gli 8 slider**: 4 azioni di *Homo sapiens* (MONITORARE, PRESIDIARE, ABITARE, ALLEVARE) e 4 comportamenti di *Canis lupus* (NUTRIRSI, ATTRAVERSARE, AVVICINARSI, RIPRODURSI). In installazione va su un secondo schermo.
+- **`console.html`, gli 8 slider**: 4 azioni di *Homo sapiens* (MONITORARE, PRESIDIARE, ABITARE, ALLEVARE) e 4 comportamenti di *Canis lupus* (NUTRIRSI, ATTRAVERSARE, CONFINARE, RIPRODURSI). In installazione va su un secondo schermo.
 
-- **`trattato.html`, il Trattato generativo**: l'Atto I. Il testo si modifica con gli stessi slider: la Voce la muovono ATTRAVERSARE, AVVICINARSI e RIPRODURSI; l'Inchiostro NUTRIRSI e ALLEVARE; la Barratura MONITORARE; la Riformulazione ABITARE. Accanto alla colonna del ledwall c'è un banco che spiega che cosa modifica ogni slider. Decisioni e storia del prototipo sono in `trattato/docs/PROTOTIPO_ATTO1.md`, il testo integrale in `trattato/docs/TRATTATO.md`.
+- **`trattato.html`, il Trattato generativo**: l'Atto I. Il testo si modifica con gli stessi slider: la Voce la muovono ATTRAVERSARE, CONFINARE e RIPRODURSI; l'Inchiostro NUTRIRSI e ALLEVARE; la Barratura MONITORARE; la Riformulazione ABITARE. Accanto alla colonna del ledwall c'è un banco che spiega che cosa modifica ogni slider. Decisioni e storia del prototipo sono in `trattato/docs/PROTOTIPO_ATTO1.md`, il testo integrale in `trattato/docs/TRATTATO.md`.
 
 La simulazione gira nella tavola. La console le manda i gesti e riceve lo stato (`js/link.js`, BroadcastChannel).
 
@@ -80,12 +80,12 @@ Strade, sentieri, acque, isoipse (TINITALY), malghe e paesi sono vettori reali.
 
 **Cosa cambia con gli slider:**
 - **ALLEVARE**: sotto 55 i pascoli più lontani dalle malghe si abbandonano e diventano arbusteto. Sopra 55 il pascolo si allarga attorno alle malghe.
-- **ABITARE**: sopra 45 i paesi crescono lungo le strade. Le strade locali più lontane dai paesi si chiudono quando ABITARE scende (*ritirarsi*).
-- **Presenza di *Canis lupus*** (beige): è un campo continuo. Sale con il bosco e la quiete, scende vicino a paesi e strade, è attratta dai pascoli se NUTRIRSI tende a bovini e ovicaprini e mandrie e greggi sono incustodite. L'area mostrata cresce con il numero di lupi. Con RIPRODURSI basso diventa frammentata. AVVICINARSI riduce la distanza che il lupo tiene dai paesi.
+- **ABITARE**: sopra 45 i paesi crescono lungo le strade. Le strade locali più lontane dai paesi si chiudono quando ABITARE scende (*abbandonare il territorio*).
+- **Presenza di *Canis lupus*** (beige): è un campo continuo. Sale con il bosco e la quiete, scende vicino a paesi e strade, è attratta dai pascoli se NUTRIRSI tende a bovini e ovicaprini e mandrie e greggi sono incustodite. L'area mostrata cresce con il numero di lupi. Con RIPRODURSI basso diventa frammentata. CONFINARE riduce la distanza che il lupo tiene dai paesi.
 - **Presenza di *Homo sapiens*** (grigio): paesi, pascoli attivi e strade.
 - **Zone di conflitto** (rosso, l'unico colore d'accento). Sono di tre tipi:
   - *uccisioni di bovini e ovicaprini*: pascolo incustodito dentro la zona del lupo;
-  - *margine delle contrade*: con AVVICINARSI alto;
+  - *margine delle contrade*: con CONFINARE alto;
   - *trappola* (×): con MONITORARE sopra 50, vicino a pascoli e paesi.
 
   Dove il pascolo è custodito compare invece un segno senza conflitto registrato.

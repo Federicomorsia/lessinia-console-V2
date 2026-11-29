@@ -186,7 +186,7 @@
       // le presenze si ricalcolano solo quando cambia qualcosa che le muove
       const q = (x) => Math.round(x * 4);
       const pk = this.version + '|' + q(stato.territorio.lupi) + '|' +
-        ['avvicinarsi', 'nutrirsi', 'presidiare', 'monitorare', 'riprodursi'].map((k) => q(v[k])).join(',');
+        ['confinare', 'nutrirsi', 'presidiare', 'monitorare', 'riprodursi'].map((k) => q(v[k])).join(',');
       if (pk !== this._presKey) {
         this._presKey = pk;
         this._presenze(stato, v);
@@ -224,7 +224,7 @@
     /* presenza del lupo, presenza umana, conflitti */
     _presenze(stato, v) {
       const C = this.cfg.TERRITORIO, W = this.W, H = this.H, N = this.N, cls = this.cls;
-      const avv = v.avvicinarsi / 100, pr = v.nutrirsi / 100, prot = v.presidiare / 100;
+      const avv = v.confinare / 100, pr = v.nutrirsi / 100, prot = v.presidiare / 100;
       const abb = v.monitorare / 100, fb = v.riprodursi / 100;
       const Ra = C.EVITA_PAESI_CELLE * (1 - 0.75 * avv) + 0.6;
       const Rr = C.EVITA_STRADE_CELLE * (1 - 0.6 * avv) + 0.4;
