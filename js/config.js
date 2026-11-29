@@ -44,25 +44,33 @@
        che non hanno appoggio nelle schede delle fonti.
        --------------------------------------------------------------- */
     W: {
+      // --- Homo sapiens: gli unici slider manovrabili (calibrazione del 29/11/2026)
       allevare: {
         nutrirsi:     { w: +0.30, su: 'Più bovini e ovicaprini al pascolo. A verbale più animali uccisi. Ogni capo ucciso apre un debito.', giu: 'Meno bovini e ovicaprini al pascolo. A verbale più caprioli e altri ungulati uccisi. Nessuno li rappresenta.' },
-        confinare: { w: +0.10, su: 'I pascoli raggiungono i margini dei paesi. Il limite si sposta con loro.', giu: 'Meno pascoli vicino alle case. Il limite non è stato notificato a chi lo attraversa.' }
+        confinare:    { w: +0.10, su: 'I pascoli raggiungono i margini dei paesi. Il limite si sposta con loro.', giu: 'Meno pascoli vicino alle case. Il limite non è stato notificato a chi lo attraversa.' },
+        presidiare:   { w: +0.20, su: 'Più bovini e ovicaprini in alpeggio, più custodia: pastore, cani da guardiania, recinzioni. Le notti di veglia sono a carico di chi alleva.', giu: 'Meno bovini e ovicaprini in alpeggio, meno custodia. I cani da guardiania restano a valle.' },
+        attraversare: { w: +0.20, su: 'Il modello assume che l\'alpeggio esteso si attraversi senza ostacoli. Il passaggio non costituisce visita.', giu: 'Il modello assume che l\'alpeggio abbandonato ostacoli gli spostamenti. L\'arbusteto non è stato consultato.' }
       },
       abitare: {
-        confinare: { w: +0.20, su: 'Più margini delle contrade da attraversare. Il margine è annotato da chi resta.', giu: 'Meno margini delle contrade. La contrada arretra. <i>Canis lupus</i> non ne è informato.' },
-        riprodursi:  { w: -0.20, su: 'Territorio frammentato: il modello assume meno branchi stabili. La frammentazione è sottoscritta da una sola specie.', giu: 'Territorio continuo: il modello assume branchi più stabili. La continuità non costituisce accordo.' }
+        confinare:    { w: +0.20, su: 'Più margini delle contrade da attraversare. Il margine è annotato da chi resta.', giu: 'Meno margini delle contrade. La contrada arretra. <i>Canis lupus</i> non ne è informato.' },
+        riprodursi:   { w: -0.20, su: 'Territorio frammentato: il modello assume meno branchi stabili. La frammentazione è sottoscritta da una sola specie.', giu: 'Territorio continuo: il modello assume branchi più stabili. La continuità non costituisce accordo.' },
+        attraversare: { w: -0.30, su: 'Più strade, case e recinzioni: spostamenti ostacolati. L\'ostacolo è registrato da chi lo ha costruito.', giu: 'Meno strade aperte, meno ostacoli agli spostamenti. La strada chiusa resta sulla carta.' },
+        allevare:     { w: +0.10, su: 'Contrade abitate tengono aperte le malghe. Il modello assume che chi resta allevi.', giu: 'Contrade abbandonate, malghe senza custodi. L\'alpeggio si chiude senza delibera.' }
       },
       presidiare: {
-        nutrirsi:   { w: -0.35, su: 'Mandrie e greggi custodite da pastore, cani e recinzione. A verbale meno bovini e ovicaprini uccisi. Dei custodi uno solo ha sottoscritto.', giu: 'Mandrie e greggi incustodite. A verbale più bovini e ovicaprini uccisi. Il costo delle notti di veglia non è stato ripartito.' },
-        monitorare: { w: -0.20, su: 'Meno bovini e ovicaprini uccisi, meno richieste di abbattimento. <i>Homo sapiens</i> si impegna a non chiamarla vittoria.', giu: 'Più bovini e ovicaprini uccisi, più richieste di abbattimento.' }
+        nutrirsi:     { w: -0.40, su: 'Mandrie e greggi custodite da pastore, cani e recinzione. A verbale meno bovini e ovicaprini uccisi. Dei custodi uno solo ha sottoscritto.', giu: 'Mandrie e greggi incustodite. A verbale più bovini e ovicaprini uccisi. Il costo delle notti di veglia non è stato ripartito.' },
+        attraversare: { w: -0.15, su: 'Reti, cani da guardiania e pastore ostacolano gli spostamenti attorno al pascolo. Il limite è segnalato in una sola lingua.', giu: 'Pascoli incustoditi: spostamenti senza ostacoli. Nessuno ha notificato il varco.' },
+        allevare:     { w: -0.10, su: 'La custodia costa notti, cani e reti. Il modello assume meno capi in alpeggio. Le tre valute non sono convertibili.', giu: 'Meno costi di custodia, più capi in alpeggio. Il rischio non è stato ripartito.' },
+        confinare:    { w: -0.25, su: 'Mandrie e greggi custodite: <i>Canis lupus</i> evita case e stalle. L\'evitamento è registrato come presenza, non come assenso.', giu: 'Custodia allentata: passaggi più vicini a case e stalle. A verbale la preoccupazione di chi abita.' }
       },
       monitorare: {
-        riprodursi:  { w: -0.40, su: 'Il modello assume che uccidere individui adulti riduca la stabilità dei branchi. Ogni <i>Canis lupus</i> ucciso apre un debito. Nessun animale risulta creditore.', giu: 'Meno uccisioni: il modello assume branchi più stabili.' },
-        attraversare: { w: +0.20, su: 'Il modello assume che i giovani rimasti senza branco si allontanino.', giu: 'Il modello assume che i giovani restino nel branco.' },
+        riprodursi:   { w: -0.40, su: 'Il modello assume che uccidere individui adulti riduca la stabilità dei branchi. Ogni <i>Canis lupus</i> ucciso apre un debito. Nessun animale risulta creditore.', giu: 'Meno uccisioni: il modello assume branchi più stabili.' },
         // PARADOSSO: giovani senza un branco da cui apprendere la caccia
         // ad altri ungulati uccidono più bovini e ovicaprini
-        nutrirsi:     { w: +0.25, su: 'Il modello assume che giovani senza branco da cui apprendere uccidano più bovini e ovicaprini.', giu: 'Il modello assume che branchi stabili si nutrano soprattutto di caprioli e altri ungulati.' }
+        nutrirsi:     { w: +0.25, su: 'Il modello assume che giovani senza branco da cui apprendere uccidano più bovini e ovicaprini.', giu: 'Il modello assume che branchi stabili si nutrano soprattutto di caprioli e altri ungulati.' },
+        confinare:    { w: -0.10, su: 'Il modello assume che dove si uccide <i>Canis lupus</i> si allontani dalle case. L\'allontanamento non vale accordo.', giu: 'Meno uccisioni: il modello assume passaggi più vicini alle case. Il passaggio non costituisce sconfinamento.' }
       },
+      // --- Canis lupus: slider non manovrabili, li muove solo il sistema (righe invariate)
       nutrirsi: {
         monitorare:  { w: +0.35, su: 'Aumentano le richieste di abbattimento. Ogni capo ucciso apre un debito. Il Trattato non stabilisce verso chi.', giu: 'Meno bovini e ovicaprini uccisi, meno richieste di abbattimento. Le partite precedenti restano aperte.' },
         presidiare: { w: +0.20, su: 'Chi alleva aggiunge reti, cani e notti di veglia. <i>Canis lupus</i> non è stato informato della spesa.', giu: 'Meno bovini e ovicaprini uccisi, la custodia si allenta. L\'assenza di uccisioni non dimostra l\'assenza di <i>Canis lupus</i>.' }

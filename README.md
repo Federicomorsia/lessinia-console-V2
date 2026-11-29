@@ -55,7 +55,7 @@ Passando il mouse sulla tavola leggi la cella: uso del suolo, presenze, tipo di 
 ## Come funziona la negoziazione
 
 1. **Lo slider resta dove lo lasci.** Ogni slider ha un punto di riposo, l'*ancora*. Quando lo rilasci, l'ancora diventa la posizione in cui l'hai lasciato.
-2. **Gli altri rispondono.** Ogni slider che nessuno tiene va verso `ancora + somma delle spinte`. La spinta di A su B è `peso(A→B) × (A − 50)`, con i pesi della matrice in `js/config.js`. Esempio: PRESIDIARE a 10 spinge NUTRIRSI verso bovini e ovicaprini (mandrie e greggi incustodite) e MONITORARE in su (più animali uccisi, più richieste di abbattimento).
+2. **Gli altri rispondono.** Ogni slider che nessuno tiene va verso `ancora + somma delle spinte`. La spinta di A su B è `peso(A→B) × (A − 50)`, con i pesi della matrice in `js/config.js`. Esempio: PRESIDIARE a 10 spinge NUTRIRSI verso gli animali da allevamento (mandrie e greggi incustodite) e CONFINARE verso la specie umana. Gli slider di *Canis lupus* non si muovono a mano: li sposta solo il sistema.
 3. **Si vede chi spinge chi.**
    - Sulla console, linee nere vanno dallo slider che spinge a quelli che rispondono. Lo spessore indica la forza della spinta, ▲/▼ la direzione.
    - Nel riquadro **Verbale**, nella colonna destra, c'è il motivo, in una frase.

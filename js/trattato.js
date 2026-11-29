@@ -258,7 +258,7 @@
     { id: 'riformulazione', nome: 'Riformulazione',
       cosa: 'I passaggi tra [ ] si cancellano e si riscrivono lettera per lettera. La formulazione precedente resta accanto, piccola e barrata.',
       cause: [['abitare', 'umano']], op: 'invertito',
-      regola: 'Chi si insedia difende l\'occupazione della montagna e parla per eufemismi («la rimozione»): la Delegazione insiste con clausole nuove. Chi si ritira riconosce («lo sterminio deliberato»).',
+      regola: 'Chi costruisce il territorio difende l\'occupazione della montagna e parla per eufemismi («la rimozione»): la Delegazione insiste con clausole nuove. Chi abbandona il territorio riconosce («lo sterminio deliberato»).',
       barra: 'div' }
   ];
   const UI = {};
