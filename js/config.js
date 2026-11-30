@@ -130,7 +130,7 @@
       MIN_MISURA: 3,
       INTERVALLO_MS: 500,
       SOGLIA_CAMBIO: 1.5,
-      COSTO: { vuoto: 2, bosco: 1, prateria: 3, arbusto: 1.4, roccia: 3, abitato: 16, acqua: 8 },
+      COSTO: { vuoto: 2, bosco: 1, prateria: 3, arbusto: 1.4, roccia: 3, abitato: 16 },
       COSTO_STRADA: [0, 26, 18, 7],   // per rango: 1 principale, 2 secondaria, 3 locale
       COSTO_PASSAGGIO: 1.5,
       SOGLIA_PASSAGGI: 58,

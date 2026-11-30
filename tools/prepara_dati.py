@@ -5,7 +5,7 @@ Prepara i dati reali della Lessinia per il dispositivo.
 Legge i GeoJSON dell'Atlante della Lessinia (OpenStreetMap, ISTAT, TINITALY) e
 scrive data/lessinia.js: una griglia a matrice (classe di copertura per cella,
 come nella "tavola a matrice" dell'atlante) più i vettori ritagliati sulla
-finestra scelta (strade, sentieri, acque, isoipse, malghe, paesi, conflitti
+finestra scelta (strade, sentieri, isoipse, malghe, paesi, conflitti
 documentati).
 
 Uso:
@@ -41,7 +41,7 @@ def g(lon, lat):
 
 
 # classi della matrice (stesse dell'atlante)
-VUOTO, BOSCO, PRATERIA, ARBUSTO, ROCCIA, ABITATO, ACQUA = range(7)
+VUOTO, BOSCO, PRATERIA, ARBUSTO, ROCCIA, ABITATO = range(6)
 CLASSE_APERTA = {
     'prateria / prato-pascolo': PRATERIA,
     'arbusteto / brughiera': ARBUSTO,
@@ -49,7 +49,7 @@ CLASSE_APERTA = {
     'abitato': ABITATO,
     'cava': ABITATO,
 }
-PRIORITA = [PRATERIA, ARBUSTO, ROCCIA, BOSCO, ABITATO, ACQUA]  # l'ultima vince
+PRIORITA = [PRATERIA, ARBUSTO, ROCCIA, BOSCO, ABITATO]  # l'ultima vince
 
 
 def carica(cartella, nome):
@@ -120,7 +120,6 @@ def riempi(campioni, poly):
 def griglia(cartella):
     boschi = carica(cartella, 'osm_boschi.geojson')['features']
     aperta = carica(cartella, 'osm_copertura_aperta.geojson')['features']
-    acque = carica(cartella, 'osm_idrografia_aree.geojson')['features']
     per_classe = {k: [] for k in PRIORITA}
     for f in boschi:
         per_classe[BOSCO] += poligoni(f['geometry'])
@@ -128,8 +127,6 @@ def griglia(cartella):
         k = CLASSE_APERTA.get(f['properties'].get('classe'))
         if k is not None:
             per_classe[k] += poligoni(f['geometry'])
-    for f in acque:
-        per_classe[ACQUA] += poligoni(f['geometry'])
 
     cls = bytearray(NX * NY)
     for k in PRIORITA:
@@ -231,16 +228,6 @@ def main():
         for l in linee(f['geometry']):
             sentieri += ritaglia(l, 0.2)
     out['sentieri'] = sentieri
-
-    acque = []
-    for f in carica(cartella, 'osm_idrografia_linee.geojson')['features']:
-        p = f['properties']
-        if p.get('tipo') not in ('river', 'stream'):
-            continue
-        for l in linee(f['geometry']):
-            for seg in ritaglia(l, 0.15):
-                acque.append({'n': 1 if p.get('nome') else 0, 'p': seg})
-    out['acque'] = acque
 
     iso = []
     for f in carica(cartella, 'dem_curve_livello_50m.geojson')['features']:

@@ -76,7 +76,7 @@ Passando il mouse sulla tavola leggi la cella: uso del suolo, presenze, tipo di 
 
 **Stile.** La tavola segue `reference interfaccia.png` (`css/style.css`, JetBrains Mono e IBM Plex Mono). Le presenze sono aree piene: beige per *Canis lupus*, grigio per *Homo sapiens*, rosso con alone per i conflitti. La console resta un pannello di sintetizzatore come in `stile slider.png` (`css/console.css`): il LED di ogni modulo è rosso quando lo slider si muove da solo, nero quando è tenuto in mano.
 
-Strade, sentieri, acque, isoipse (TINITALY), malghe e paesi sono vettori reali.
+Strade, sentieri, isoipse (TINITALY), malghe e paesi sono vettori reali.
 
 **Cosa cambia con gli slider:**
 - **ALLEVARE**: sotto 55 i pascoli più lontani dalle malghe si abbandonano e diventano arbusteto. Sopra 55 il pascolo si allarga attorno alle malghe.

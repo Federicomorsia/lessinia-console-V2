@@ -16,9 +16,9 @@
   'use strict';
   const U = DN.util;
 
-  const K = { VUOTO: 0, BOSCO: 1, PRATERIA: 2, ARBUSTO: 3, ROCCIA: 4, ABITATO: 5, ACQUA: 6 };
-  const NOMI = ['senza dato', 'bosco', 'prateria, pascolo', 'arbusteto', 'roccia', 'paesi e contrade', 'acqua'];
-  const CHIAVI = ['vuoto', 'bosco', 'prateria', 'arbusto', 'roccia', 'abitato', 'acqua'];
+  const K = { VUOTO: 0, BOSCO: 1, PRATERIA: 2, ARBUSTO: 3, ROCCIA: 4, ABITATO: 5 };
+  const NOMI = ['senza dato', 'bosco', 'prateria, pascolo', 'arbusteto', 'roccia', 'paesi e contrade'];
+  const CHIAVI = ['vuoto', 'bosco', 'prateria', 'arbusto', 'roccia', 'abitato'];
   // idoneità per il lupo per classe: bosco e arbusteto offrono rifugio
   const IDONEITA = [0.55, 1.0, 0.35, 0.85, 0.4, 0, 0.2];
   // tipi di conflitto
@@ -111,7 +111,7 @@
       let abBase = 0;
       for (let i = 0; i < N; i++) {
         if (this.base[i] === K.ABITATO) { abBase++; continue; }
-        if (this.base[i] === K.ACQUA || dAbBase[i] > 9) continue;
+        if (dAbBase[i] > 9) continue;
         ab.push({ i, s: dAbBase[i] + 0.7 * dSP[i] + 2 * nz(i) });
       }
       ab.sort((a, b) => a.s - b.s);
@@ -122,7 +122,7 @@
 
       // --- mete per i corridoi: punti sul bordo della mappa --------------------
       this.meteBordo = [];
-      const pushBordo = (x, y) => { const i = y * W + x; if (this.base[i] !== K.ABITATO && this.base[i] !== K.ACQUA) this.meteBordo.push({ x: x + 0.5, y: y + 0.5, idx: i, bordo: true }); };
+      const pushBordo = (x, y) => { const i = y * W + x; if (this.base[i] !== K.ABITATO) this.meteBordo.push({ x: x + 0.5, y: y + 0.5, idx: i, bordo: true }); };
       for (let x = 6; x < W - 6; x += 16) { pushBordo(x, 0); pushBordo(x, H - 1); }
       for (let y = 8; y < H - 8; y += 16) { pushBordo(0, y); pushBordo(W - 1, y); }
 
@@ -236,7 +236,7 @@
       const vals = [];
       for (let i = 0; i < N; i++) {
         const k = cls[i];
-        if (k === K.ABITATO || k === K.ACQUA) { campo[i] = -1; continue; }
+        if (k === K.ABITATO) { campo[i] = -1; continue; }
         const x = i % W, y = (i / W) | 0;
         let f = this.idoneita[i]
           * (1 - Math.exp(-this.dAb[i] / Ra))
@@ -349,7 +349,7 @@
     }
 
     percentuali() {
-      const c = new Array(7).fill(0);
+      const c = new Array(CHIAVI.length).fill(0);
       for (let i = 0; i < this.N; i++) c[this.cls[i]]++;
       const out = {};
       CHIAVI.forEach((n, k) => { out[n] = 100 * c[k] / this.N; });
