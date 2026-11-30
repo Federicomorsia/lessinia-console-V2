@@ -4,7 +4,7 @@
    Ogni giorno, per ogni tipo di conflitto, un evento accade con una
    probabilità che dipende dallo stato della tavola. Il luogo è una
    cella di conflitto reale della tavola; il nome è quello del luogo
-   più vicino. Gli eventi sono SIMULATI: non sono uccisioni documentate.
+   più vicino. Gli eventi sono SIMULATI.
    Registro dei testi: LESSICO_TRATTATO.md.
    ===================================================================== */
 (function (DN) {

@@ -161,8 +161,7 @@
       { id: 'conflitti',   nome: 'Zone di conflitto',        on: true },
       { id: 'corridoi',    nome: 'Corridoi e attraversamenti', on: true },
       { id: 'viabilita',   nome: 'Strade e sentieri',        on: true },
-      { id: 'documentati', nome: 'Uccisioni documentate',    on: true },
-      { id: 'rilievo',     nome: 'Isoipse, acque, nomi',     on: true }
+      { id: 'rilievo',     nome: 'Isoipse e nomi',     on: true }
     ]
   };
 

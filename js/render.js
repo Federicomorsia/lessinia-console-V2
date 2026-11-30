@@ -154,7 +154,6 @@
       this.cfg = cfg;
       this.D = territory.dati;
       this.eventi = null;           // impostato da main: eventi della seduta sulla tavola
-      this.documentati = false;     // uccisioni documentate (tasto U)
       this.hover = null;
       this.onView = null;
       this.u = 1;                   // px per unità del riferimento (vedi main)
@@ -297,10 +296,6 @@
         const e = vicino(this.eventi.finestra(), 10 * this.u);
         if (e) return { tipo: 'evento', n: e };
       }
-      if (this.documentati) {
-        const d = vicino(this.D.conflittiDocumentati, 10 * this.u);
-        if (d) return { tipo: 'documentato', n: d };
-      }
       const nodo = vicino(this.Co.nodi.filter((n) => n.tipo === 'stradale' || n.tipo === 'trappola'), 10 * this.u);
       if (nodo) return { tipo: 'nodo', n: nodo };
       const malga = vicino(T.malghe, 9 * this.u);
@@ -313,7 +308,7 @@
     draw() {
       const T = this.T, ctx = this.ctx, dpr = this.dpr, k = this.k;
       const ev = this.eventi ? this.eventi.versione : 0;
-      const dati = T.version + ':' + T.presVersion + ':' + this.Co.version + ':' + ev + ':' + this.documentati + ':' + this.u;
+      const dati = T.version + ':' + T.presVersion + ':' + this.Co.version + ':' + ev + ':' + this.u;
       const vista = k.toFixed(3) + ',' + this.ox.toFixed(1) + ',' + this.oy.toFixed(1);
       const dk = dati + '|' + vista + '|' + this.cacheKey;
       if (dk === this._drawKey) return;
@@ -512,7 +507,7 @@
       g.strokeStyle = '#1D1B1B'; g.lineWidth = 2 * q; g.stroke(path);
     }
 
-    /* eventi della seduta sulla tavola (ultime settimane) e, a richiesta, uccisioni documentate */
+    /* eventi della seduta sulla tavola (ultime settimane) */
     _marcatori(g, q) {
       const quadrati = new Path2D(), croci = new Path2D();
       const r = 7 * q;
@@ -522,15 +517,8 @@
           else if (e.icona === 'ucciso') SEGNI.croce(croci, e.x, e.y, q * 0.8);
         });
       }
-      if (this.documentati) this.D.conflittiDocumentati.forEach((n) => quadrati.rect(n.x - r, n.y - r, 2 * r, 2 * r));
       g.fillStyle = PAL.carta; g.fill(quadrati);
       g.strokeStyle = PAL.rosso; g.lineWidth = 2.6 * q; g.stroke(quadrati); g.stroke(croci);
-      if (this.documentati) {
-        // le uccisioni documentate portano il numero di eventi: non sono simulate
-        g.font = `600 ${11 * q}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-        g.fillStyle = PAL.rosso;
-        this.D.conflittiDocumentati.forEach((n) => g.fillText(String(n.eventi), n.x + r + 3 * q, n.y));
-      }
     }
 
     _luoghi(g, q) {

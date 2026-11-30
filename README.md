@@ -34,7 +34,6 @@ La tavola è disegnata sulle coordinate del riferimento (2576 × 1449) e si scal
 | `1` `2` `3` · `I` · `H` (trattato) | formato del ledwall (9:16, 1:2, 1:3) · inverti · nascondi il banco |
 | trascina sulla mappa | sposta la vista |
 | rotellina, pizzico, doppio clic | zoom (fino a 4×), `+` / `−` / `0` da tastiera |
-| `U` (tavola) | mostra o nasconde le uccisioni documentate (dato reale, con il numero di eventi) |
 | `R` / **reset** | tutto a 50 |
 | `D` (tavola) | debug: valori, ancore, statistiche, MIDI/seriale |
 | `F` | schermo intero |
@@ -48,9 +47,9 @@ La tavola è disegnata sulle coordinate del riferimento (2576 × 1449) e si scal
 - **Stato del conflitto**: 18 barre, quante ne dice il conflitto simulato.
 - **Grafico**: ogni punto è un evento della seduta. Asse x: il tempo (ultime 8 settimane, scorre). Asse y: l'intensità.
 - **Ultimo evento e verbale**: l'ultimo evento simulato (`js/eventi.js`, calendario simulato che parte dalla data di apertura, un giorno ogni 1,5 s) e le frasi più recenti della negoziazione (`DN.config.W`).
-- **Sulla tavola**: □ (animale da allevamento ucciso) e × (*Canis lupus* ucciso) sono gli eventi **simulati** delle ultime settimane. Le uccisioni documentate, reali, si accendono con `U`.
+- **Sulla tavola**: □ (animale da allevamento ucciso) e × (*Canis lupus* ucciso) sono gli eventi **simulati** delle ultime settimane.
 
-Passando il mouse sulla tavola leggi la cella: uso del suolo, presenze, tipo di conflitto e costo per entrambi. Sui nodi e sui quadrati delle uccisioni documentate compaiono le schede.
+Passando il mouse sulla tavola leggi la cella: uso del suolo, presenze, tipo di conflitto e costo per entrambi. Sui nodi e sugli eventi simulati compaiono le schede.
 
 ## Come funziona la negoziazione
 
@@ -90,7 +89,6 @@ Strade, sentieri, isoipse (TINITALY), malghe e paesi sono vettori reali.
 
   Dove il pascolo è custodito compare invece un segno senza conflitto registrato.
 - **Corridoi e attraversamenti**: cammini a costo minimo tra le aree di presenza del lupo e verso il bordo della tavola, tanti quanto dice ATTRAVERSARE. Ogni punto in cui una strada aperta taglia un corridoio o un'area del lupo è un attraversamento: *interrotto*, *trappola*, oppure *passaggio per altre specie* se PRESIDIARE è alto.
-- **Uccisioni documentate** (quadrati rossi con il numero di eventi): **dati reali**, non simulati. Vengono da Tabarelli de Fatis 2025 e MUSE–PAT 2023, tramite l'Atlante. Restano fissi e servono a confrontare la simulazione con quello che è successo.
 
 ## Rigenerare i dati o spostare la finestra
 
@@ -152,5 +150,4 @@ js/main.js              simulazione a 10 Hz, disegno a ogni frame
 ## Limiti noti
 
 - La copertura OSM ha completezza variabile: circa il 4% delle celle è senza dato e resta vuoto come il pascolo.
-- Le posizioni delle uccisioni documentate hanno precisione variabile; è indicata nella scheda.
 - Se la scheda del browser va in background, la simulazione rallenta.

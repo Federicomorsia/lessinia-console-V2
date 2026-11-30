@@ -428,12 +428,6 @@
           const n = h.n;
           cls += ' conflitto';
           html = `<div class="tt-title">${n.titolo}</div><div class="tt-row"><b class="specie">Homo sapiens</b><span>${n.umano}</span></div><div class="tt-row"><b class="specie">Canis lupus</b><span>${n.lupo}</span></div>`;
-        } else if (h.tipo === 'documentato') {
-          const n = h.n;
-          cls += ' conflitto';
-          html = `<div class="tt-title">${n.nome}</div><div class="tt-sub">${n.comune} · dato documentato, non simulato</div>
-            <div class="tt-row"><b>eventi</b><span>${n.eventi} uccisioni ${n.periodo ? '(' + n.periodo + ')' : ''}</span></div>
-            <div class="tt-row"><b>posizione</b><span>${n.precisione || ''}</span></div>`;
         } else {
           const d = T.descriviCella(h.i);
           const dove = h.malga ? 'Malga · ' + (h.malga.nome || '') : h.luogo ? 'presso ' + h.luogo.nome : '';
@@ -469,7 +463,6 @@
         else if (k === 'r') this.app.reset();
         else if (k === 'c') this.apriConsole();
         else if (k === 't') window.open('trattato.html', 'dn-trattato', 'popup,width=1500,height=1000');
-        else if (k === 'u') { R.documentati = !R.documentati; }
         else if (k === '+' || k === '=') R.zoomA(1.5);
         else if (k === '-') R.zoomA(1 / 1.5);
         else if (k === '0') R.inquadra('adatta');

@@ -5,8 +5,7 @@ Prepara i dati reali della Lessinia per il dispositivo.
 Legge i GeoJSON dell'Atlante della Lessinia (OpenStreetMap, ISTAT, TINITALY) e
 scrive data/lessinia.js: una griglia a matrice (classe di copertura per cella,
 come nella "tavola a matrice" dell'atlante) più i vettori ritagliati sulla
-finestra scelta (strade, sentieri, isoipse, malghe, paesi, conflitti
-documentati).
+finestra scelta (strade, sentieri, isoipse, malghe, paesi).
 
 Uso:
     python3 tools/prepara_dati.py [cartella dati atlante]
@@ -205,8 +204,7 @@ def main():
     out = {
         'meta': {
             'bbox': [W, S, E, N], 'cella_m': CELLA_M, 'nx': NX, 'ny': NY,
-            'attribuzioni': '© OpenStreetMap contributors (ODbL) · Curve di livello da TINITALY 1.1, INGV (CC BY 4.0) · '
-                            'Predazioni per malga: Tabarelli de Fatis 2025, MUSE–PAT 2023 (via Atlante della Lessinia)'
+            'attribuzioni': '© OpenStreetMap contributors (ODbL) · Curve di livello da TINITALY 1.1, INGV (CC BY 4.0)'
         }
     }
     out['classi'] = griglia(cartella)
@@ -243,15 +241,6 @@ def main():
         if p and f['properties'].get('tipo_oggetto') == 'edificio':
             malghe.append({'x': p[0], 'y': p[1], 'nome': f['properties'].get('nome'), 'quota': f['properties'].get('quota_m')})
     out['malghe'] = malghe
-
-    conflitti = []
-    for f in carica(cartella, 'tema_conflitti_malghe.geojson')['features']:
-        p = punto(f['geometry'])
-        if p:
-            q = f['properties']
-            conflitti.append({'x': p[0], 'y': p[1], 'nome': q.get('nome'), 'comune': q.get('comune'),
-                              'eventi': q.get('eventi_tot'), 'periodo': q.get('periodo'), 'precisione': q.get('precisione')})
-    out['conflittiDocumentati'] = conflitti
 
     luoghi = []
     for f in carica(cartella, 'osm_toponimi_punti.geojson')['features']:
