@@ -178,8 +178,6 @@
       this.resize();
     }
 
-    setLayer() { /* i livelli non si spengono più dalla legenda */ }
-
     /* ---------------- vista ---------------------------------------------- */
     _limiti() {
       const W = this.T.W, H = this.T.H;
@@ -255,7 +253,6 @@
     }
 
     toMap(mx, my) { return [(mx - this.ox) / this.k, (my - this.oy) / this.k]; }
-    toScreen(x, y) { return [this.ox + x * this.k, this.oy + y * this.k]; }
 
     /* ---------------- aree (cambiano con le presenze) ---------------------- */
     _geometrie() {

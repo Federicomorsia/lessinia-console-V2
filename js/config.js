@@ -96,7 +96,6 @@
       SOGLIA_QUIETE: 0.25,          // sotto questa distanza dal target lo slider si ferma
       FINE_GESTO_MS: 600,           // senza cambiamenti per questo tempo il gesto è finito
       RITORNO_MS: 500,              // ritorno di uno slider non manovrabile dopo il rilascio
-      FRECCE_DURATA: 30,            // secondi dopo i quali le frecce del bilancio sfumano
       SOGLIA_RISPOSTA: 2.5          // spinta minima (punti) per mostrare un legame o una frase
     },
 
@@ -149,20 +148,7 @@
       SECONDI_PER_GIORNO: 1.5,      // un giorno simulato ogni 1,5 s
       FINESTRA_GIORNI: 56,          // ampiezza dell'asse del tempo nel grafico
       MAX: 120
-    },
-
-    /* ---------------------------------------------------------------
-       Livelli della mappa (tasti 1–8)
-       --------------------------------------------------------------- */
-    LIVELLI: [
-      { id: 'suolo',       nome: 'Matrice del suolo',        on: true },
-      { id: 'umano',       nome: 'Presenza di Homo sapiens', on: true },
-      { id: 'lupo',        nome: 'Presenza di Canis lupus',  on: true },
-      { id: 'conflitti',   nome: 'Zone di conflitto',        on: true },
-      { id: 'corridoi',    nome: 'Corridoi e attraversamenti', on: true },
-      { id: 'viabilita',   nome: 'Strade e sentieri',        on: true },
-      { id: 'rilievo',     nome: 'Isoipse e nomi',     on: true }
-    ]
+    }
   };
 
 })(window.DN = window.DN || {});

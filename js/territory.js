@@ -347,14 +347,6 @@
       else if (k === K.ABITATO && this.base[i] !== K.ABITATO) uso = 'case nuove';
       return { uso, lupo: this.presenza[i], umano: this.umano[i], conflitto: this.conflitto[i], tipo: this.tipoConflitto[i], strada: this.stradaRango[i] };
     }
-
-    percentuali() {
-      const c = new Array(CHIAVI.length).fill(0);
-      for (let i = 0; i < this.N; i++) c[this.cls[i]]++;
-      const out = {};
-      CHIAVI.forEach((n, k) => { out[n] = 100 * c[k] / this.N; });
-      return out;
-    }
   }
 
   DN.territory = { Territory, K, NOMI, CHIAVI, CONFLITTO };

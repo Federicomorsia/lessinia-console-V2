@@ -492,8 +492,6 @@
       document.getElementById('debug').hidden = !this.debug;
     }
 
-    layout() { /* il pannello è un SVG: si adatta da solo */ }
-
     /* ---------------------------------------------------------------
        Aggiornamento a ogni frame
        --------------------------------------------------------------- */

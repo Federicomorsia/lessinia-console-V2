@@ -52,7 +52,6 @@
       this.touch();
     }
     isHeld(id) { return this.holds[id].size > 0; }
-    anyHeld() { return this.ids.some((id) => this.holds[id].size > 0); }
     touch() { this.lastInteraction = performance.now(); }
 
     reset() {
