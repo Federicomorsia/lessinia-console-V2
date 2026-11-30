@@ -266,6 +266,58 @@ svg.pair-arcs path { fill: none; stroke: var(--inchiostro-3); stroke-width: 1; }
 svg.pair-arcs rect { fill: var(--carta); }
 svg.pair-arcs text { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; text-anchor: middle; fill: var(--inchiostro-2); }
 
+/* manopola del livello della tavola: tre scatti, etichette a ventaglio */
+.console-livello { display: flex; justify-content: center; margin-bottom: 6px; }
+.livello {
+  --r: 22px;                 /* raggio della manopola */
+  --cy: 32px;                /* altezza del centro della manopola dal fondo */
+  position: relative; flex: none;
+  width: 260px; height: 86px;
+  background: var(--modulo); border-radius: var(--raggio);
+  user-select: none; -webkit-user-select: none;
+}
+.livello-manopola {
+  --angolo: 0deg;
+  position: absolute; left: 50%; bottom: calc(var(--cy) - var(--r));
+  width: calc(2 * var(--r)); height: calc(2 * var(--r)); margin-left: calc(-1 * var(--r));
+  border-radius: 50%; background: var(--guida);
+  transform: rotate(var(--angolo)); transition: transform .12s ease-out;
+  cursor: grab; touch-action: none; outline: none;
+}
+.livello-manopola:active { cursor: grabbing; }
+.livello-manopola:focus-visible { box-shadow: 0 0 0 2px var(--modulo), 0 0 0 4px var(--inchiostro); }
+.livello-indice {   /* la tacca sulla manopola */
+  position: absolute; left: 50%; top: 3px;
+  width: 4px; height: 15px; margin-left: -2px; border-radius: 1px;
+  background: var(--rosso);
+}
+/* segni di scala attorno alla manopola, uno per posizione: un raggio
+   dal centro, colorato solo in punta, ruotato attorno al centro */
+.livello-tacca {
+  position: absolute; left: 50%; bottom: var(--cy);
+  width: 2px; height: calc(var(--r) + 9px); margin-left: -1px;
+  background: linear-gradient(var(--c, var(--inchiostro-3)) 0 5px, transparent 5px);
+  transform-origin: 50% 100%; transform: rotate(var(--a));
+  pointer-events: none;
+}
+.livello-tacca.attiva { --c: var(--rosso); }
+.livello-tacca.pos1 { --a: -45deg; }
+.livello-tacca.pos2 { --a: 0deg; }
+.livello-tacca.pos3 { --a: 45deg; }
+.livello-etichetta {
+  position: absolute; padding: 1px 3px; border-radius: 3px;
+  background: none; color: var(--su-modulo);
+  font-size: 10.5px; font-weight: 400; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
+}
+.livello-etichetta:hover,
+.livello-etichetta:active { background: none; color: var(--inchiostro); }
+.livello-etichetta.attiva { color: var(--inchiostro); font-weight: 600; }
+/* a ventaglio: −45° in alto a sinistra, 0° sopra, +45° in alto a destra */
+.livello-etichetta.pos1 { right: calc(50% + 28px); bottom: calc(var(--cy) + 8px); }
+.livello-etichetta.pos2 { left: 50%; transform: translateX(-50%); bottom: calc(var(--cy) + var(--r) + 11px); }
+.livello-etichetta.pos3 { left: calc(50% + 28px); bottom: calc(var(--cy) + 8px); }
+@media (prefers-reduced-motion: reduce) { .livello-manopola { transition: none; } }
+
 /* chi spinge chi */
 svg.link-arcs { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 svg.link-arcs path { fill: none; stroke: var(--lupo); stroke-linecap: round; transition: opacity .3s; }
@@ -324,7 +376,7 @@ svg.link-arcs text { font-family: var(--mono); font-size: 10px; fill: var(--lupo
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: "top" "console";
-  --track-h: clamp(160px, calc(100vh - 330px), 640px);
+  --track-h: clamp(160px, calc(100vh - 380px), 640px);
 }
 .app-console #console { align-self: end; }
 .collegamento { font-size: 11px; color: var(--inchiostro-2); }

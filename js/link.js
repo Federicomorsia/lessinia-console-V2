@@ -2,7 +2,8 @@
    LINK — collegamento tra la tavola (index.html) e la console degli
    slider (console.html), aperte in due finestre o su due schermi.
    La simulazione gira solo nella tavola; la console manda i gesti
-   (set / release / reset) e riceve lo stato degli slider.
+   (set / release / reset / livello) e riceve lo stato degli slider
+   e il livello della tavola.
    Usa BroadcastChannel; da file:// ripiega su localStorage, che i
    browser condividono tra le pagine locali in modo meno affidabile:
    per l'installazione meglio un server locale (vedi README).

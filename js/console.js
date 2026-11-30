@@ -2,11 +2,16 @@
    CONSOLE — gli 8 slider su una pagina a parte (console.html).
    Non simula nulla: manda i gesti alla tavola (index.html) e mostra lo
    stato che la tavola rimanda, con le linee "chi spinge chi".
+   Sopra gli slider, la manopola a scatti del livello della tavola.
    ===================================================================== */
 (function (DN) {
   'use strict';
   const U = DN.util;
   const CAP_H = 40;   // altezza del cursore in px (come .fader-cap nel CSS)
+  const LIVELLI = ['Territorio', 'Presenze', 'Conflitti'];
+  const ANGOLO = { 1: -45, 2: 0, 3: 45 };   // gradi della tacca per livello
+  const PASSO_PX = 26;                       // trascinamento per uno scatto
+  const ECO_LIVELLO_MS = 400;                // dopo un gesto, lo stato in arrivo può essere ancora quello vecchio
 
   const el = (tag, cls, html) => {
     const e = document.createElement(tag);
@@ -33,6 +38,8 @@
       this.finto = {};         // id -> posizione sotto il dito (solo qui, mai inviata)
       this.ritorno = {};       // id -> { da, t0 }: animazione di ritorno in corso
       this.ultimoStato = 0;
+      this.livello = 3;        // livello della tavola mostrato dalla manopola
+      this.livelloGesto = -1e9;
 
       this.canale = new DN.link.Canale((m) => this._ricevi(m));
       this._build();
@@ -59,6 +66,75 @@
       this.motion = m.motion || this.motion;
       this.gesti = m.gesti || this.gesti;
       this.contributi = m.contributi || [];
+      // il livello cambiato altrove (tasti sulla tavola, seriale): la manopola si gira da sola
+      if (m.livello && !this.trascinaLivello && performance.now() - this.livelloGesto > ECO_LIVELLO_MS) this._mostraLivello(m.livello);
+    }
+
+    /* ---------------- manopola del livello -------------------------------- */
+    _livelloA(n) {
+      n = U.clamp(n, 1, 3);
+      this.livelloGesto = performance.now();
+      if (n === this.livello) return;
+      this._mostraLivello(n);
+      this.canale.send({ t: 'livello', n });
+    }
+    _mostraLivello(n) {
+      if (n === this.livello && this._livelloDisegnato) return;
+      this.livello = n;
+      this._livelloDisegnato = true;
+      const L = this.livelloEl;
+      L.manopola.style.setProperty('--angolo', ANGOLO[n] + 'deg');
+      L.manopola.setAttribute('aria-valuenow', n);
+      L.manopola.setAttribute('aria-valuetext', n + ' · ' + LIVELLI[n - 1]);
+      L.etichette.forEach((e, i) => e.classList.toggle('attiva', i + 1 === n));
+      L.tacche.forEach((e, i) => e.classList.toggle('attiva', i + 1 === n));
+    }
+
+    _manopola() {
+      const box = el('div', 'livello');
+      box.innerHTML = LIVELLI.map((nome, i) =>
+        `<button type="button" class="livello-etichetta pos${i + 1}" data-n="${i + 1}">${i + 1} · ${nome}</button>` +
+        `<i class="livello-tacca pos${i + 1}"></i>`).join('') +
+        `<div class="livello-manopola" tabindex="0" role="slider" aria-label="Livello della tavola" aria-valuemin="1" aria-valuemax="3"><i class="livello-indice"></i></div>`;
+      const manopola = box.querySelector('.livello-manopola');
+      this.livelloEl = {
+        manopola,
+        etichette: [...box.querySelectorAll('.livello-etichetta')],
+        tacche: [...box.querySelectorAll('.livello-tacca')]
+      };
+      // clic su un'etichetta: la manopola va lì
+      this.livelloEl.etichette.forEach((b) => b.addEventListener('click', () => this._livelloA(+b.dataset.n)));
+      // trascinamento orizzontale o verticale: destra o su gira in avanti, uno scatto ogni PASSO_PX
+      let acc = 0, px = 0, py = 0;
+      manopola.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        manopola.setPointerCapture(e.pointerId);
+        manopola.focus({ preventScroll: true });
+        this.trascinaLivello = true;
+        acc = 0; px = e.clientX; py = e.clientY;
+      });
+      manopola.addEventListener('pointermove', (e) => {
+        if (!manopola.hasPointerCapture(e.pointerId)) return;
+        acc += (e.clientX - px) - (e.clientY - py);
+        px = e.clientX; py = e.clientY;
+        while (acc >= PASSO_PX) { acc -= PASSO_PX; this._livelloA(this.livello + 1); }
+        while (acc <= -PASSO_PX) { acc += PASSO_PX; this._livelloA(this.livello - 1); }
+        // ai fine corsa la manopola non accumula: tornando indietro risponde subito
+        if ((this.livello === 3 && acc > 0) || (this.livello === 1 && acc < 0)) acc = 0;
+      });
+      const fine = () => { this.trascinaLivello = false; };
+      manopola.addEventListener('pointerup', fine);
+      manopola.addEventListener('pointercancel', fine);
+      manopola.addEventListener('lostpointercapture', fine);
+      manopola.addEventListener('keydown', (e) => {
+        let d = 0;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowRight') d = 1;
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') d = -1;
+        else return;
+        e.preventDefault(); e.stopPropagation();
+        this._livelloA(this.livello + d);
+      });
+      return box;
     }
 
     /* ---------------- gesti verso la tavola ------------------------------ */
@@ -87,6 +163,11 @@
       this.cfg.SLIDERS.forEach((s) => { byId[s.id] = s; });
       const umano = this.cfg.COPPIE.map((c) => c.umano).reverse();
       const lupo = this.cfg.COPPIE.map((c) => c.lupo);
+
+      const riga = el('div', 'console-livello');
+      riga.appendChild(this._manopola());
+      root.appendChild(riga);
+      this._mostraLivello(this.livello);
 
       const halves = el('div', 'console-halves');
       const mk = (ids, side) => {

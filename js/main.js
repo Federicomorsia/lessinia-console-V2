@@ -26,6 +26,11 @@
     app.renderer.u = unita();
     app.renderer.eventi = app.eventi;
     app.reset = () => app.bus.reset();
+    // livello della tavola (1 territorio, 2 presenze, 3 conflitti): console, tasti 1/2/3, seriale
+    app.setLivello = (n) => {
+      n = Math.round(+n);
+      if (n >= 1 && n <= 3) app.renderer.livello = n;
+    };
     app.ui = new DN.ui.UI(app);
     DN.app = app;   // accessibile dalla console del browser per calibrare
 
@@ -38,6 +43,7 @@
       if (m.t === 'set' && ids.includes(m.id)) app.bus.set(m.id, +m.v, 'console');
       else if (m.t === 'release' && ids.includes(m.id)) app.bus.release(m.id, 'console');
       else if (m.t === 'reset') app.reset();
+      else if (m.t === 'livello') app.setLivello(m.n);
     });
     let ultimoInvio = 0;
     const invia = (now) => {
@@ -47,7 +53,7 @@
       ids.forEach((id) => { held[id] = app.bus.isHeld(id); eta[id] = now - (gesti[id] || -1e9); });
       const contributi = [];
       ids.forEach((j) => (app.sim.contributi[j] || []).forEach((o) => { if (Math.abs(o.c) >= 1) contributi.push([o.da, j, +o.c.toFixed(2)]); }));
-      canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, held, motion: app.sim.motion, gesti: eta, contributi });
+      canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, held, motion: app.sim.motion, gesti: eta, contributi, livello: app.renderer.livello });
     };
 
     const dt = 1 / cfg.TEMPO.TICK_HZ;

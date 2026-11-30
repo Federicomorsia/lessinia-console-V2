@@ -170,13 +170,15 @@
   /* -------------------------------------------------------------------
      Adattatore seriale (Web Serial). Protocollo a righe di testo:
        ingresso:  "allevare:73\n"  oppure "touch:allevare:1" / "touch:allevare:0"
+                  "livello:2\n": livello della tavola (1–3), come i tasti 1/2/3
        uscita:    "allevare:73\n" (solo quando cambia di almeno 1)
      Pensato per un microcontrollore che legge fader motorizzati.
      Per i fader di Canis lupus ingresso e touch non muovono il sistema
      (vedi TocchiBloccati): al rilascio il fader viene riportato indietro.
      ------------------------------------------------------------------- */
   class SerialAdapter {
-    constructor(bus) {
+    constructor(bus, opts) {
+      this.onLivello = (opts && opts.livello) || null;
       this.bus = bus; this.port = null; this.writer = null; this.last = {}; this.status = 'non collegato';
       this.tocchi = new TocchiBloccati(this.last);
     }
@@ -210,7 +212,8 @@
     }
     onLine(line) {
       const p = line.split(':');
-      if (p[0] === 'touch' && this.bus.values[p[1]] !== undefined) {
+      if (p[0] === 'livello') { if (this.onLivello) this.onLivello(parseInt(p[1], 10)); }
+      else if (p[0] === 'touch' && this.bus.values[p[1]] !== undefined) {
         if (!this.bus.manovrabile(p[1])) this.tocchi.tocco(p[1], p[2] === '1');
         else if (p[2] === '1') this.bus.hold(p[1], 'serial'); else this.bus.release(p[1], 'serial');
       } else if (this.bus.values[p[0]] !== undefined) {

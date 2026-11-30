@@ -413,6 +413,7 @@
         else if (k === 'r') this.app.reset();
         else if (k === 'c') this.apriConsole();
         else if (k === 't') window.open('trattato.html', 'dn-trattato', 'popup,width=1500,height=1000');
+        else if (k === '1' || k === '2' || k === '3') this.app.setLivello(+k);
         else if (k === 'f') {
           if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
           else document.exitFullscreen && document.exitFullscreen();
@@ -428,7 +429,7 @@
         document.getElementById('dev-status').textContent = 'MIDI — ' + a.status;
       });
       document.getElementById('btn-serial').addEventListener('click', async () => {
-        const a = new DN.input.SerialAdapter(this.bus);
+        const a = new DN.input.SerialAdapter(this.bus, { livello: (n) => this.app.setLivello(n) });
         try { await a.connect(); } catch (e) { a.status = 'errore: ' + e.message; }
         document.getElementById('dev-status').textContent = 'Seriale — ' + a.status;
       });

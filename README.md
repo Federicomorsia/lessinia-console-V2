@@ -32,6 +32,7 @@ La tavola è disegnata sulle coordinate del riferimento (2576 × 1449) e si scal
 | `C` (tavola) | apre la console in una finestra |
 | `T` (tavola) | apre il trattato in una finestra |
 | `1` `2` `3` · `I` · `H` (trattato) | formato del ledwall (9:16, 1:2, 1:3) · inverti · nascondi il banco |
+| manopola sopra gli slider (console) · `1` `2` `3` (tavola) | livello della tavola: 1 territorio, 2 + presenze, 3 + conflitti (si parte da 3) |
 | `R` / **reset** | tutto a 50 |
 | `D` (tavola) | debug: valori, ancore, statistiche, MIDI/seriale |
 | `F` | schermo intero |
@@ -136,7 +137,7 @@ js/main.js              simulazione a 10 Hz, disegno a ogni frame
 `SliderBus` (`js/input.js`) separa lo stato degli slider dalla sorgente. Ogni tick `emitOutput()` manda le posizioni alle uscite, così i fader motorizzati seguono il sistema. Gli adattatori pronti si collegano dal pannello debug:
 
 - **MIDI**: CC 0–7 in ingresso e in uscita.
-- **Seriale** (Web Serial, 115200 baud): righe `allevare:73`, più `touch:allevare:1/0` facoltativi.
+- **Seriale** (Web Serial, 115200 baud): righe `allevare:73`, più `touch:allevare:1/0` facoltativi; `livello:2` sceglie il livello della tavola come i tasti `1` `2` `3`.
 
 ## Scelte di modellazione
 

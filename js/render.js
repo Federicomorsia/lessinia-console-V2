@@ -12,6 +12,9 @@
         e ▽ se trappola); pascoli (frecce);
      3. conflitti (anche eventi.versione): eventi della seduta
         (□ animale da allevamento ucciso, × Canis lupus ucciso).
+   Il livello (1, 2, 3: manopola della console, tasti 1/2/3, seriale
+   "livello:n") sceglie fino a quale foglio si vede la tavola; un foglio
+   nascosto non si ridisegna, la simulazione continua.
    Dentro le aree delle specie il pattern e le isoipse restano visibili con
    un colore adatto al fondo (clip sulle aree). I colori del foglio 2 sono
    calcolati perché, posati con trasparenza sul foglio 1, diano gli stessi
@@ -186,6 +189,8 @@
       this.hover = null;
       this.onView = null;
       this.u = 1;                   // px per unità del riferimento (vedi main)
+      this.livello = 3;             // fogli visibili: 1 territorio, 2 + presenze, 3 + conflitti
+      this._livelloMostrato = 0;
       // tre fogli di cache (territorio, presenze, conflitti) e un foglio di lavoro per il velo
       this.fogli = [0, 1, 2].map(() => document.createElement('canvas'));
       this.velo = document.createElement('canvas');
@@ -263,11 +268,12 @@
         lista.forEach((n) => { const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = n; } });
         return best;
       };
-      if (this.eventi) {
+      // schede solo sui segni dei fogli visibili
+      if (this.eventi && this.livello >= 3) {
         const e = vicino(this.eventi.finestra(), 10 * this.u);
         if (e) return { tipo: 'evento', n: e };
       }
-      const nodo = vicino(this.Co.nodi.filter((n) => n.tipo === 'stradale' || n.tipo === 'trappola'), 10 * this.u);
+      const nodo = this.livello >= 2 ? vicino(this.Co.nodi.filter((n) => n.tipo === 'stradale' || n.tipo === 'trappola'), 10 * this.u) : null;
       if (nodo) return { tipo: 'nodo', n: nodo };
       const malga = vicino(T.malghe, 9 * this.u);
       let luogo = null, ld = Math.max(r(26), 1.5);
@@ -277,27 +283,29 @@
 
     /* ---------------------------------------------------------------- */
     draw() {
-      const T = this.T, ctx = this.ctx;
+      const T = this.T, ctx = this.ctx, liv = this.livello;
       const ev = this.eventi ? this.eventi.versione : 0;
       const chiavi = [
         String(T.version),
         T.presVersion + ':' + this.Co.version,
         T.presVersion + ':' + this.Co.version + ':' + ev
       ];
-      let cambiato = false;
-      if (chiavi[0] !== this.chiavi[0]) { this._disegnaTerritorio(); cambiato = true; }
-      if (chiavi[1] !== this.chiavi[1]) {
+      // un foglio nascosto non si ridisegna: la sua chiave resta vecchia e
+      // lo si ridisegna quando torna visibile
+      let cambiato = liv !== this._livelloMostrato;
+      if (chiavi[0] !== this.chiavi[0]) { this._disegnaTerritorio(); this.chiavi[0] = chiavi[0]; cambiato = true; }
+      if (liv >= 2 && chiavi[1] !== this.chiavi[1]) {
         const gk = T.version + ':' + T.presVersion;
         if (gk !== this.geomKey) { this._geometrie(); this.geomKey = gk; }
-        this._disegnaPresenze(); cambiato = true;
+        this._disegnaPresenze(); this.chiavi[1] = chiavi[1]; cambiato = true;
       }
-      if (chiavi[2] !== this.chiavi[2]) { this._disegnaConflitti(); cambiato = true; }
-      this.chiavi = chiavi;
+      if (liv >= 3 && chiavi[2] !== this.chiavi[2]) { this._disegnaConflitti(); this.chiavi[2] = chiavi[2]; cambiato = true; }
       if (!cambiato) return;
+      this._livelloMostrato = liv;
 
-      // composizione dei tre fogli, nell'ordine
+      // composizione dei fogli del livello attivo, nell'ordine
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      this.fogli.forEach((f) => ctx.drawImage(f, 0, 0));
+      for (let i = 0; i < liv; i++) ctx.drawImage(this.fogli[i], 0, 0);
     }
 
     /* trasformazioni: coordinate di mappa (celle) o di schermo (px CSS) */
