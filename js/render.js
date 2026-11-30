@@ -1,18 +1,25 @@
 /* =====================================================================
    RENDER — la tavola (Canvas 2D), nello stile di "reference interfaccia.png".
-   Sotto: fondo bianco con il pattern del suolo (^^ bosco, // prateria)
-   e le isoipse. Sopra, aree piene con bordo:
-     - presenza di Canis lupus: beige,
-     - presenza di Homo sapiens: grigio,
-     - aree di conflitto: rosso con alone.
-   Il pattern e le isoipse restano visibili dentro le aree, con un colore
-   adatto al fondo (clip sulle aree).
-   Poi: strade (doppia linea), sentieri, corridoi (doppio tratteggio beige,
-   con // rossi se contesi e ▽ se trappola), pascoli (frecce), malghe
-   attive (casetta), eventi della seduta (□ animale da allevamento ucciso,
-   × Canis lupus ucciso), nomi dei paesi.
+   Tre fogli sovrapposti, ognuno ridisegnato solo quando cambia ciò che
+   contiene, poi composti nell'ordine sulla tavola:
+     1. territorio (T.version): fondo bianco con il pattern del suolo
+        (^^ bosco, // prateria), isoipse, strade (doppia linea), sentieri,
+        malghe attive (casetta), nomi dei luoghi;
+     2. presenze (T.presVersion, Co.version): aree con bordo — presenza di
+        Canis lupus (beige) e di Homo sapiens (grigio), semitrasparenti
+        così strade e nomi restano leggibili; aree di conflitto (rosso con
+        alone); corridoi (doppio tratteggio beige, con // rossi se contesi
+        e ▽ se trappola); pascoli (frecce);
+     3. conflitti (anche eventi.versione): eventi della seduta
+        (□ animale da allevamento ucciso, × Canis lupus ucciso).
+   Dentro le aree delle specie il pattern e le isoipse restano visibili con
+   un colore adatto al fondo (clip sulle aree). I colori del foglio 2 sono
+   calcolati perché, posati con trasparenza sul foglio 1, diano gli stessi
+   colori delle aree piene.
 
-   Vista: schermo = (ox, oy) + mappa × k, con k in px per cella.
+   Vista fissa (lo schermo dell'installazione non si tocca): la tavola
+   riempie il riquadro, centrata; si adatta al ridimensionamento.
+   Schermo = (ox, oy) + mappa × k, con k in px per cella.
    I segni hanno una grandezza costante sullo schermo, misurata in "u":
    l'unità di disegno della pagina (1 u = 1 px del riferimento 2576×1449).
    ===================================================================== */
@@ -40,9 +47,31 @@
     isoUmano: 'rgba(255,255,255,0.3)'
   };
   const FONT = '"JetBrains Mono", "IBM Plex Mono", Menlo, monospace';
-  const ZOOM_MAX = 4;
   const SOGLIA_UMANO = 0.3;
   const SOGLIA_LUPO = 0.5;
+  const ALFA_SPECIE = 0.6;      // opacità delle aree delle specie sopra il foglio del territorio
+
+  /* ---------------- colori del velo -------------------------------------
+     Le aree delle specie sono posate con opacità ALFA_SPECIE sopra il
+     territorio. Per non cambiarne l'aspetto, ogni colore si calcola in
+     modo che, sopra ciò che il foglio 1 ha nello stesso punto (bianco,
+     pattern o isoipse), il risultato sia il colore delle aree piene.
+     -------------------------------------------------------------------- */
+  const BIANCO = [255, 255, 255];
+  function rgba(c) {
+    if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1];
+    const v = c.match(/[\d.]+/g).map(Number);
+    return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
+  }
+  // il colore c posato sul colore pieno `sotto`
+  function sopra(c, sotto) {
+    const a = rgba(c);
+    return [0, 1, 2].map((i) => a[3] * a[i] + (1 - a[3]) * sotto[i]);
+  }
+  // il colore pieno da posare con opacità A sopra `sotto` perché il risultato sia `voluto`
+  function velo(voluto, sotto, A) {
+    return 'rgb(' + [0, 1, 2].map((i) => Math.round(U.clamp((voluto[i] - (1 - A) * sotto[i]) / A, 0, 255))).join(',') + ')';
+  }
 
   /* --------------------------------------------------------------------
      Aree piene da un campo per celle: marching squares su una griglia
@@ -157,10 +186,10 @@
       this.hover = null;
       this.onView = null;
       this.u = 1;                   // px per unità del riferimento (vedi main)
-      this.cache = document.createElement('canvas');
-      this.cacheKey = '';
-      this.cacheView = null;
-      this._drawKey = '';
+      // tre fogli di cache (territorio, presenze, conflitti) e un foglio di lavoro per il velo
+      this.fogli = [0, 1, 2].map(() => document.createElement('canvas'));
+      this.velo = document.createElement('canvas');
+      this.chiavi = ['', '', ''];
       this.geomKey = '';
       this.k = 1; this.ox = 0; this.oy = 0;
       // isoipse in coordinate di mappa (fisse)
@@ -178,77 +207,22 @@
       this.resize();
     }
 
-    /* ---------------- vista ---------------------------------------------- */
-    _limiti() {
-      const W = this.T.W, H = this.T.H;
-      this.kIntera = Math.min(this.cw / W, this.ch / H);
-      this.kAdatta = Math.max(this.cw / W, this.ch / H);
-      this.kMin = this.kAdatta;          // la tavola riempie sempre il riquadro
-      this.kMax = this.kAdatta * ZOOM_MAX;
-    }
-
-    _blocca() {
-      const W = this.T.W, H = this.T.H;
-      this.k = U.clamp(this.k, this.kMin, this.kMax);
-      const w = W * this.k, h = H * this.k;
-      this.ox = w <= this.cw ? (this.cw - w) / 2 : U.clamp(this.ox, this.cw - w, 0);
-      this.oy = h <= this.ch ? (this.ch - h) / 2 : U.clamp(this.oy, this.ch - h, 0);
-    }
-
-    _cambiata() {
-      this._drawKey = '';
-      clearTimeout(this._tBase);
-      this._tBase = setTimeout(() => { this.cacheKey = ''; this._drawKey = ''; }, 140);
-      if (this.onView) this.onView(this);
-    }
-
-    inquadra(modo, centro) {
-      this._limiti();
-      this.k = modo === 'intera' ? this.kIntera : this.kAdatta;
-      const [cx, cy] = centro || [this.T.W / 2, this.T.H / 2];
-      this.ox = this.cw / 2 - cx * this.k;
-      this.oy = this.ch / 2 - cy * this.k;
-      this._blocca();
-      this._cambiata();
-    }
-
-    zoomA(f, sx, sy) {
-      const nk = U.clamp(this.k * f, this.kMin, this.kMax);
-      if (sx === undefined) { sx = this.cw / 2; sy = this.ch / 2; }
-      this.ox = sx - (sx - this.ox) * nk / this.k;
-      this.oy = sy - (sy - this.oy) * nk / this.k;
-      this.k = nk;
-      this._blocca();
-      this._cambiata();
-    }
-
-    sposta(dx, dy) {
-      this.ox += dx; this.oy += dy;
-      this._blocca();
-      this._cambiata();
-    }
-
-    get zoomRelativo() { return this.k / this.kAdatta; }
-
+    /* ---------------- vista fissa ---------------------------------------- */
+    // la tavola riempie il riquadro, centrata; ogni ridimensionamento ridisegna i tre fogli
     resize() {
       const c = this.canvas, parent = c.parentElement;
       const r = parent.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const centro = this.cw ? [(this.cw / 2 - this.ox) / this.k, (this.ch / 2 - this.oy) / this.k] : null;
-      const rel = this.cw ? this.zoomRelativo : null;
+      const W = this.T.W, H = this.T.H;
       this.dpr = dpr;
       this.cw = Math.max(200, r.width); this.ch = Math.max(120, r.height);
       c.width = Math.round(this.cw * dpr); c.height = Math.round(this.ch * dpr);
       c.style.width = this.cw + 'px'; c.style.height = this.ch + 'px';
-      this.cache.width = c.width; this.cache.height = c.height;
-      this.cacheKey = ''; this.cacheView = null;
-      if (!centro) { this.inquadra('adatta'); return; }
-      this._limiti();
-      this.k = this.kAdatta * rel;
-      this.ox = this.cw / 2 - centro[0] * this.k;
-      this.oy = this.ch / 2 - centro[1] * this.k;
-      this._blocca();
-      this._drawKey = '';
+      this.fogli.concat(this.velo).forEach((f) => { f.width = c.width; f.height = c.height; });
+      this.chiavi = ['', '', ''];
+      this.k = Math.max(this.cw / W, this.ch / H);
+      this.ox = (this.cw - W * this.k) / 2;
+      this.oy = (this.ch - H * this.k) / 2;
       if (this.onView) this.onView(this);
     }
 
@@ -303,40 +277,60 @@
 
     /* ---------------------------------------------------------------- */
     draw() {
-      const T = this.T, ctx = this.ctx, dpr = this.dpr, k = this.k;
+      const T = this.T, ctx = this.ctx;
       const ev = this.eventi ? this.eventi.versione : 0;
-      const dati = T.version + ':' + T.presVersion + ':' + this.Co.version + ':' + ev + ':' + this.u;
-      const vista = k.toFixed(3) + ',' + this.ox.toFixed(1) + ',' + this.oy.toFixed(1);
-      const dk = dati + '|' + vista + '|' + this.cacheKey;
-      if (dk === this._drawKey) return;
-
-      const gk = T.version + ':' + T.presVersion;
-      if (gk !== this.geomKey) { this._geometrie(); this.geomKey = gk; }
-      if (dati !== this.cacheKey || !this.cacheView) { this._disegna(); this.cacheKey = dati; }
-      this._drawKey = dati + '|' + vista + '|' + this.cacheKey;
-
-      // la tavola in cache; durante zoom e trascinamento la si sposta come immagine
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const cv = this.cacheView;
-      if (cv.k === k && cv.ox === this.ox && cv.oy === this.oy) ctx.drawImage(this.cache, 0, 0);
-      else {
-        const s = k / cv.k;
-        ctx.fillStyle = PAL.carta; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-        ctx.drawImage(this.cache, dpr * (this.ox - cv.ox * s), dpr * (this.oy - cv.oy * s), this.cache.width * s, this.cache.height * s);
+      const chiavi = [
+        String(T.version),
+        T.presVersion + ':' + this.Co.version,
+        T.presVersion + ':' + this.Co.version + ':' + ev
+      ];
+      let cambiato = false;
+      if (chiavi[0] !== this.chiavi[0]) { this._disegnaTerritorio(); cambiato = true; }
+      if (chiavi[1] !== this.chiavi[1]) {
+        const gk = T.version + ':' + T.presVersion;
+        if (gk !== this.geomKey) { this._geometrie(); this.geomKey = gk; }
+        this._disegnaPresenze(); cambiato = true;
       }
+      if (chiavi[2] !== this.chiavi[2]) { this._disegnaConflitti(); cambiato = true; }
+      this.chiavi = chiavi;
+      if (!cambiato) return;
+
+      // composizione dei tre fogli, nell'ordine
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      this.fogli.forEach((f) => ctx.drawImage(f, 0, 0));
     }
 
-    _disegna() {
-      const g = this.cache.getContext('2d'), T = this.T, W = T.W, H = T.H, k = this.k, dpr = this.dpr, u = this.u;
-      const mappa = () => g.setTransform(dpr * k, 0, 0, dpr * k, dpr * this.ox, dpr * this.oy);
-      const schermo = () => g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    /* trasformazioni: coordinate di mappa (celle) o di schermo (px CSS) */
+    _mappa(g) { const d = this.dpr, k = this.k; g.setTransform(d * k, 0, 0, d * k, d * this.ox, d * this.oy); }
+    _schermo(g) { const d = this.dpr; g.setTransform(d, 0, 0, d, 0, 0); }
+
+    /* un foglio pulito, con il clip alla tavola (da chiudere con g.restore()) */
+    _apri(foglio) {
+      const g = foglio.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, foglio.width, foglio.height);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      this._schermo(g);
+      g.save();
+      g.beginPath(); g.rect(this.ox, this.oy, this.T.W * this.k, this.T.H * this.k); g.clip();
+      return g;
+    }
+
+    /* pattern del suolo e isoipse, nei colori dati */
+    _suolo(g, colPat, colIso) {
+      this._schermo(g);
+      g.strokeStyle = colPat; g.fillStyle = colPat; g.lineWidth = this.lwPat;
+      g.stroke(this.pat); g.fill(this.punti);
+      this._mappa(g);
+      g.strokeStyle = colIso; g.lineWidth = 0.8 * this.u / this.k; g.stroke(this.isoipse);
+    }
+
+    /* foglio 1 — territorio: suolo, isoipse, strade, sentieri, malghe, nomi */
+    _disegnaTerritorio() {
+      const T = this.T, W = T.W, H = T.H, k = this.k, u = this.u;
       const q = u / k;   // un'unità u in celle
 
-      schermo();
-      g.fillStyle = PAL.carta; g.fillRect(0, 0, this.cw, this.ch);
-      g.lineCap = 'round'; g.lineJoin = 'round';
-
-      // pattern del suolo, in coordinate di schermo
+      // pattern del suolo, in coordinate di schermo (serve anche al foglio 2)
       const pat = new Path2D(), punti = new Path2D();
       const sx = 17 * u, sy = 15 * u;
       const x0 = Math.max(0, this.ox), x1 = Math.min(this.cw, this.ox + W * k);
@@ -354,35 +348,45 @@
           else if (c === K.ARBUSTO && (riga + col) % 2 === 0) { punti.moveTo(x + 0.9 * u, y); punti.arc(x, y, 0.9 * u, 0, Math.PI * 2); }
         }
       }
-      const lwPat = Math.max(0.6, 0.85 * u);
-      const suolo = (colPat, colIso) => {
-        schermo();
-        g.strokeStyle = colPat; g.fillStyle = colPat; g.lineWidth = lwPat;
-        g.stroke(pat); g.fill(punti);
-        mappa();
-        g.strokeStyle = colIso; g.lineWidth = 0.8 * q; g.stroke(this.isoipse);
+      this.pat = pat; this.punti = punti;
+      this.lwPat = Math.max(0.6, 0.85 * u);
+
+      const g = this._apri(this.fogli[0]);
+      g.fillStyle = PAL.carta; g.fillRect(0, 0, this.cw, this.ch);
+      this._suolo(g, PAL.patternBianco, PAL.isoBianco);
+      this._viabilita(g, q);
+      this._malghe(g, q);
+      this._luoghi(g, q);
+      g.restore();
+    }
+
+    /* foglio 2 — presenze: aree delle specie, aree di conflitto, corridoi, pascoli */
+    _disegnaPresenze() {
+      const u = this.u, dpr = this.dpr, q = u / this.k, A = ALFA_SPECIE;
+
+      // aree delle specie: piene sul foglio di lavoro, poi posate con trasparenza
+      const v = this._apri(this.velo);
+      const patSotto = sopra(PAL.patternBianco, BIANCO), isoSotto = sopra(PAL.isoBianco, BIANCO);
+      const area = (geo, fondo, bordo, colPat, colIso) => {
+        const f = sopra(fondo, BIANCO);
+        this._mappa(v);
+        v.fillStyle = velo(f, BIANCO, A); v.fill(geo.fill);
+        v.save(); v.clip(geo.fill);
+        this._suolo(v, velo(sopra(colPat, f), patSotto, A), velo(sopra(colIso, f), isoSotto, A));
+        v.restore();
+        this._mappa(v);
+        v.strokeStyle = velo(sopra(bordo, BIANCO), BIANCO, A); v.lineWidth = 1.4 * q; v.stroke(geo.line);
       };
+      area(this.gLupo, PAL.lupo, PAL.lupoBordo, PAL.patternLupo, PAL.isoLupo);      // presenza di Canis lupus
+      area(this.gUmano, PAL.umano, PAL.umanoBordo, PAL.patternUmano, PAL.isoUmano); // presenza di Homo sapiens
+      v.restore();
 
-      // clip alla tavola
-      schermo();
-      g.save();
-      g.beginPath(); g.rect(this.ox, this.oy, W * k, H * k); g.clip();
-      suolo(PAL.patternBianco, PAL.isoBianco);
-
-      // presenza di Canis lupus
-      mappa();
-      g.fillStyle = PAL.lupo; g.fill(this.gLupo.fill);
-      g.save(); g.clip(this.gLupo.fill); suolo(PAL.patternLupo, PAL.isoLupo); g.restore();
-      mappa();
-      g.strokeStyle = PAL.lupoBordo; g.lineWidth = 1.4 * q; g.stroke(this.gLupo.line);
-
-      // presenza di Homo sapiens
-      g.fillStyle = PAL.umano; g.fill(this.gUmano.fill);
-      g.save(); g.clip(this.gUmano.fill); suolo(PAL.patternUmano, PAL.isoUmano); g.restore();
-      mappa();
-      g.strokeStyle = PAL.umanoBordo; g.lineWidth = 1.4 * q; g.stroke(this.gUmano.line);
+      const g = this._apri(this.fogli[1]);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalAlpha = A; g.drawImage(this.velo, 0, 0); g.globalAlpha = 1;
 
       // aree di conflitto, con alone
+      this._mappa(g);
       g.save();
       g.shadowColor = 'rgba(238,71,71,0.55)'; g.shadowBlur = 14 * u * dpr;
       g.fillStyle = 'rgba(245,150,140,0.32)'; g.fill(this.gAlone.fill);
@@ -391,17 +395,20 @@
       g.shadowColor = 'rgba(238,71,71,0.7)'; g.shadowBlur = 7 * u * dpr;
       g.fillStyle = PAL.rosso; g.fill(this.gConflitto.fill);
       g.restore();
-      mappa();
+      this._mappa(g);
       g.strokeStyle = 'rgba(214,52,52,0.7)'; g.lineWidth = 1 * q; g.stroke(this.gConflitto.line);
 
-      this._viabilita(g, q);
       this._corridoi(g, q);
       this._pascoli(g, q);
-      this._malghe(g, q);
-      this._marcatori(g, q);
-      this._luoghi(g, q);
       g.restore();
-      this.cacheView = { k, ox: this.ox, oy: this.oy };
+    }
+
+    /* foglio 3 — conflitti: quadrati e croci degli eventi della seduta */
+    _disegnaConflitti() {
+      const g = this._apri(this.fogli[2]);
+      this._mappa(g);
+      this._marcatori(g, this.u / this.k);
+      g.restore();
     }
 
     _linea(p, path) {

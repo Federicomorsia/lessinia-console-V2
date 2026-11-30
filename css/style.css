@@ -79,8 +79,7 @@ body {
   overflow: hidden; border-radius: calc(6 * var(--u));
   background: var(--carta);
 }
-#map { position: absolute; inset: 0; display: block; cursor: grab; touch-action: none; }
-#map.trascina { cursor: grabbing; }
+#map { position: absolute; inset: 0; display: block; touch-action: none; }
 
 .map-scala {
   position: absolute; right: calc(43 * var(--u)); bottom: calc(33 * var(--u)); z-index: 4; pointer-events: none;

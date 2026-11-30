@@ -32,8 +32,6 @@ La tavola è disegnata sulle coordinate del riferimento (2576 × 1449) e si scal
 | `C` (tavola) | apre la console in una finestra |
 | `T` (tavola) | apre il trattato in una finestra |
 | `1` `2` `3` · `I` · `H` (trattato) | formato del ledwall (9:16, 1:2, 1:3) · inverti · nascondi il banco |
-| trascina sulla mappa | sposta la vista |
-| rotellina, pizzico, doppio clic | zoom (fino a 4×), `+` / `−` / `0` da tastiera |
 | `R` / **reset** | tutto a 50 |
 | `D` (tavola) | debug: valori, ancore, statistiche, MIDI/seriale |
 | `F` | schermo intero |

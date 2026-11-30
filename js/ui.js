@@ -337,7 +337,7 @@
     }
 
     /* ---------------------------------------------------------------
-       Schede sulla tavola, zoom e trascinamento
+       Schede sulla tavola (vista fissa: niente zoom né trascinamento)
        --------------------------------------------------------------- */
     _bindMap() {
       const canvas = this.app.renderer.canvas;
@@ -350,55 +350,6 @@
         [CF.TRAPPOLA]: ['Zona trappola', 'conflitto che si ripete ogni stagione', 'Qui si uccide chi passa.'],
         [CF.PRESIDIO]: ['Pascolo custodito', 'lavoro di custodia: recinti, cani, pastore', 'Mandrie e greggi non risultano accessibili. Il mancato passaggio non vale assenso.']
       };
-      const punti = new Map();
-      let trascina = null, pizzico = null;
-      const locale = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-      canvas.addEventListener('pointerdown', (e) => {
-        if (e.button > 0) return;
-        canvas.setPointerCapture(e.pointerId);
-        punti.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (punti.size === 1) trascina = { x0: e.clientX, y0: e.clientY, mosso: false };
-        if (punti.size === 2) {
-          const [a, b] = [...punti.values()];
-          pizzico = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
-        }
-      });
-      canvas.addEventListener('pointermove', (e) => {
-        if (!punti.has(e.pointerId)) return;
-        const prima = punti.get(e.pointerId);
-        punti.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (punti.size >= 2 && pizzico) {
-          const [a, b] = [...punti.values()];
-          const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-          const r = canvas.getBoundingClientRect();
-          R.sposta(mx - pizzico.mx, my - pizzico.my);
-          R.zoomA(d / pizzico.d, mx - r.left, my - r.top);
-          pizzico = { d, mx, my };
-          tip.hidden = true;
-          return;
-        }
-        if (!trascina) return;
-        if (!trascina.mosso && Math.hypot(e.clientX - trascina.x0, e.clientY - trascina.y0) > 3) {
-          trascina.mosso = true; canvas.classList.add('trascina'); tip.hidden = true;
-        }
-        if (trascina.mosso) R.sposta(e.clientX - prima.x, e.clientY - prima.y);
-      });
-      const fine = (e) => {
-        punti.delete(e.pointerId);
-        if (punti.size < 2) pizzico = null;
-        if (punti.size === 0) { trascina = null; canvas.classList.remove('trascina'); }
-      };
-      canvas.addEventListener('pointerup', fine);
-      canvas.addEventListener('pointercancel', fine);
-      canvas.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        const [mx, my] = locale(e);
-        const passo = e.deltaMode === 1 ? 0.05 : e.ctrlKey ? 0.01 : 0.0018;
-        R.zoomA(Math.exp(-e.deltaY * passo), mx, my);
-        tip.hidden = true;
-      }, { passive: false });
-      canvas.addEventListener('dblclick', (e) => { const [mx, my] = locale(e); R.zoomA(e.shiftKey ? 0.5 : 2, mx, my); });
-
       // scala grafica: "1 KM" sopra la barra
       const barra = document.querySelector('.map-scala-barra'), etichetta = document.querySelector('.map-scala-km');
       const cellaKm = DN.datiLessinia.meta.cella_m / 1000;
@@ -413,7 +364,6 @@
       R.onView();
 
       canvas.addEventListener('mousemove', (e) => {
-        if (punti.size) return;
         const r = canvas.getBoundingClientRect();
         const mx = e.clientX - r.left, my = e.clientY - r.top;
         const h = R.hit(mx, my);
@@ -458,14 +408,11 @@
     _bindKeys() {
       window.addEventListener('keydown', (e) => {
         if (e.metaKey || e.ctrlKey || e.altKey) return;
-        const k = e.key.toLowerCase(), R = this.app.renderer;
+        const k = e.key.toLowerCase();
         if (k === 'd') this.toggleDebug();
         else if (k === 'r') this.app.reset();
         else if (k === 'c') this.apriConsole();
         else if (k === 't') window.open('trattato.html', 'dn-trattato', 'popup,width=1500,height=1000');
-        else if (k === '+' || k === '=') R.zoomA(1.5);
-        else if (k === '-') R.zoomA(1 / 1.5);
-        else if (k === '0') R.inquadra('adatta');
         else if (k === 'f') {
           if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
           else document.exitFullscreen && document.exitFullscreen();

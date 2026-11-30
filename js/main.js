@@ -70,9 +70,7 @@
 
     const onResize = () => {
       app.renderer.u = unita();
-      app.renderer.resize();
-      app.renderer.cacheKey = '';
-      if (app.renderer.onView) app.renderer.onView(app.renderer);
+      app.renderer.resize();   // ridisegna i tre fogli e aggiorna la scala
     };
     window.addEventListener('resize', onResize);
     if (window.ResizeObserver) new ResizeObserver(onResize).observe(document.getElementById('map-wrap'));
