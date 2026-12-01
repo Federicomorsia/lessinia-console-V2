@@ -1,51 +1,26 @@
 /* =====================================================================
    CORRIDORS — corridoi e attraversamenti, effetti emergenti.
-   Il lupo traccia i corridoi muovendosi tra le sue aree di presenza e
-   verso il bordo della tavola (cammini a costo minimo); l'umano li lascia
-   aperti o li chiude: strade, paesi, pascoli presidiati o scoperti,
-   pressione di abbattimento, passaggi faunistici.
-   Gli attraversamenti sono i punti in cui una strada aperta taglia un
-   corridoio o un'area di presenza del lupo.
+   Canis lupus traccia i corridoi muovendosi tra le sue aree di presenza e
+   verso il bordo della tavola (cammini a costo minimo, che strade e
+   paesi rendono più costosi).
+   Ogni tratto è aperto o conteso (vedi STATI): il conteso porta le //
+   rosse sul foglio 3, l'aperto resta una fila di punti.
    ===================================================================== */
 (function (DN) {
   'use strict';
   const U = DN.util;
-  const K = DN.territory.K;
 
-  const STATI = ['aperto', 'interrotto', 'trappola', 'conteso', 'tollerato'];
+  // 8d: un tratto è conteso se passa a ≤ DIST_CONTESO celle da un pascolo
+  // e l'attrito della tavola (livello 2) è ≥ ATTRITO_CONTESO; altrimenti è aperto
+  const STATI = ['aperto', 'conteso'];
+  const DIST_CONTESO = 2;       // celle (240 m)
+  const ATTRITO_CONTESO = 0.5;
 
-  /* Testi dei nodi: il costo per entrambe le specie */
-  const NODI = {
-    stradale: {
-      titolo: 'Attraversamento interrotto', conflitto: true,
-      umano: 'collisioni, veicoli fermi, notti di guida attenta',
-      lupo: 'mortalità stradale: il passaggio si chiude'
-    },
-    abitato: {
-      titolo: 'Margine delle contrade', conflitto: true,
-      umano: 'presenze notturne vicino alle case, paura',
-      lupo: 'Attraversamento tra cani e luci. Esposizione all\'uccisione.'
-    },
-    pascolo: {
-      titolo: 'Pascolo conteso', conflitto: true,
-      umano: 'bovini e ovicaprini uccisi lungo il passaggio',
-      lupo: 'Si nutre lungo il passaggio. Aumenta l\'esposizione all\'uccisione.'
-    },
-    trappola: {
-      titolo: 'Attraversamento trappola', conflitto: true,
-      umano: 'conflitto ricorrente, ogni stagione da capo',
-      lupo: 'Mortalità ricorrente lungo il passaggio.'
-    },
-    passaggio: {
-      titolo: 'Passaggio per altre specie', conflitto: false,
-      umano: 'meno collisioni; costo di costruzione e cura',
-      lupo: 'Il passaggio è registrato come attraversamento. Non costituisce accettazione dell\'opera.'
-    },
-    presidio: {
-      titolo: 'Pascolo custodito', conflitto: false,
-      umano: 'lavoro di custodia: recinti, cani, pastore presente',
-      lupo: 'Mandrie e greggi non risultano accessibili. Il mancato passaggio non vale assenso.'
-    }
+  // scheda del pascolo conteso: il costo per entrambe le specie
+  const SCHEDA_PASCOLO_CONTESO = {
+    titolo: 'Pascolo conteso',
+    umano: 'bovini e ovicaprini uccisi lungo il passaggio',
+    lupo: "Si nutre lungo il passaggio. Aumenta l'esposizione all'uccisione."
   };
 
   class Corridors {
@@ -54,8 +29,7 @@
       this.T = territory;
       this.ids = cfg.SLIDERS.map((s) => s.id);
       this.percorsi = [];
-      this.nodi = [];
-      this.passaggi = new Set();
+      this.nodi = [];        // schede sulla tavola (livello 3): pascolo conteso
       this.lastT = -Infinity;
       this.lastV = null;
       this.lastVer = -1;
@@ -89,11 +63,9 @@
       const base = new Float32Array(N);
       for (let i = 0; i < N; i++) {
         let c = C.COSTO[chiavi[cls[i]]];
-        if (sr[i]) c = Math.max(c, this.passaggi.has(i) ? C.COSTO_PASSAGGIO : C.COSTO_STRADA[sr[i]]);
+        if (sr[i]) c = Math.max(c, C.COSTO_STRADA[sr[i]]);
         base[i] = c * (1 + 0.6 * U.hash2(i, 0, 5));
       }
-      // pressione di abbattimento: vicino a pascoli e paesi
-      const pressione = (i) => (v.monitorare / 100) * Math.exp(-Math.min(T.dAb[i], T.dPascolo[i]) / C.RAGGIO_PRESSIONE);
 
       // --- aree di presenza come sorgenti -----------------------------------
       const { gruppi, id: mem } = T.gruppi(10);
@@ -134,50 +106,15 @@
         percorsi.push({ cells, disegna: k < nDraw, meta: best.d });
       }
 
-      // --- attraversamenti di strada: corridoi + aree di presenza tagliate --
-      const runs = [];
-      const giaVisto = new Uint8Array(N);
-      percorsi.forEach((p) => {
-        let run = null;
-        p.cells.forEach((i) => {
-          if (sr[i]) { if (!run) { run = { celle: [i], disegna: p.disegna }; runs.push(run); } else run.celle.push(i); giaVisto[i] = 1; }
-          else run = null;
-        });
-      });
-      // strade principali e secondarie dentro le aree del lupo
-      for (let i = 0; i < N; i++) {
-        if (sr[i] && sr[i] <= 2 && !giaVisto[i] && T.presenza[i] > 0.5) {
-          const x = i % W, y = (i / W) | 0;
-          if (runs.some((r) => r.celle.some((c) => Math.abs((c % W) - x) + Math.abs(((c / W) | 0) - y) < 5))) continue;
-          runs.push({ celle: [i], disegna: true, area: true });
-        }
-      }
-      const nuovi = new Set();
-      if (v.presidiare >= C.SOGLIA_PASSAGGI) {
-        const frac = U.clamp((v.presidiare - C.SOGLIA_PASSAGGI) / (90 - C.SOGLIA_PASSAGGI), 0, 1);
-        const ord = runs.slice().sort((a, b) => U.hash2(a.celle[0], 3, 9) - U.hash2(b.celle[0], 3, 9));
-        ord.slice(0, Math.ceil(frac * ord.length)).forEach((r) => r.celle.forEach((i) => nuovi.add(i)));
-      }
-      this.passaggi = nuovi;
-
-      // --- classificazione dei tratti ------------------------------------------
-      const pr = v.presidiare, al = v.allevare;
-      const stato = (i) => {
-        const k = cls[i];
-        if ((sr[i] && !nuovi.has(i)) || k === K.ABITATO) return 'interrotto';
-        const pascolo = T.pascolo[i] === 1;
-        if (pascolo && al >= C.SOGLIA_CONTESO_ALLEVARE && pr < C.SOGLIA_CONTESO_PRESIDIARE) return 'conteso';
-        if (pressione(i) > C.SOGLIA_TRAPPOLA) return 'trappola';
-        if (pascolo && pr >= C.SOGLIA_TOLLERATO) return 'tollerato';
-        return 'aperto';
-      };
+      // --- classificazione dei tratti (8d) ------------------------------------
+      const tensione = T.attrito >= ATTRITO_CONTESO;
+      const stato = (i) => (tensione && T.dPascolo[i] <= DIST_CONTESO ? 'conteso' : 'aperto');
       percorsi.forEach((p) => {
         const st = p.cells.map(stato);
         for (let k = 1; k < st.length - 1; k++) {
-          if (st[k] !== 'interrotto' && st[k - 1] === st[k + 1] && st[k] !== st[k - 1] && st[k - 1] !== 'interrotto') st[k] = st[k - 1];
+          if (st[k - 1] === st[k + 1] && st[k] !== st[k - 1]) st[k] = st[k - 1];
         }
         p.stati = st;
-        p.passaggio = p.cells.map((i) => nuovi.has(i));
         p.pts = p.cells.map((i, k) => {
           if (k === 0 || k === p.cells.length - 1) return [(i % W) + 0.5, ((i / W) | 0) + 0.5];
           let sx = 0, sy = 0, n = 0;
@@ -195,34 +132,16 @@
       });
       this.percorsi = percorsi;
 
-      // --- nodi d'incontro -------------------------------------------------------
+      // --- schede: un pascolo conteso al centro del tratto conteso più lungo di ogni corridoio
       const nodi = [];
-      const addNodo = (tipo, x, y) => {
-        const r = tipo === 'presidio' || tipo === 'pascolo' ? 8 : 3.5;
-        if (nodi.some((n) => n.tipo === tipo && Math.hypot(n.x - x, n.y - y) < r)) return;
-        nodi.push(Object.assign({ tipo, x, y }, NODI[tipo]));
-      };
-      // attraversamenti (strade)
-      runs.filter((r) => r.disegna).forEach((r) => {
-        const i = r.celle[Math.floor(r.celle.length / 2)];
-        const x = (i % W) + 0.5, y = ((i / W) | 0) + 0.5;
-        if (nuovi.has(i)) addNodo('passaggio', x, y);
-        else if (pressione(i) > C.SOGLIA_TRAPPOLA * 0.85) addNodo('trappola', x, y);
-        else addNodo('stradale', x, y);
-      });
       percorsi.filter((p) => p.disegna).forEach((p) => {
-        const longest = (s) => p.tratti.filter((t) => t.stato === s && t.a - t.da >= 2).sort((a, b) => (b.a - b.da) - (a.a - a.da))[0];
-        const tc = longest('conteso'), tt = longest('tollerato');
-        if (tc) { const q = p.pts[Math.floor((tc.da + tc.a) / 2)]; addNodo('pascolo', q[0], q[1]); }
-        if (tt) { const q = p.pts[Math.floor((tt.da + tt.a) / 2)]; addNodo('presidio', q[0], q[1]); }
-        p.tratti.forEach((t) => {
-          if (t.stato !== 'interrotto') return;
-          const i = p.cells[Math.floor((t.da + t.a) / 2)];
-          if (cls[i] === K.ABITATO) { const q = p.pts[Math.floor((t.da + t.a) / 2)]; addNodo('abitato', q[0], q[1]); }
-        });
+        const t = p.tratti.filter((t) => t.stato === 'conteso' && t.a - t.da >= 2).sort((a, b) => (b.a - b.da) - (a.a - a.da))[0];
+        if (!t) return;
+        const q = p.pts[Math.floor((t.da + t.a) / 2)];
+        if (nodi.some((n) => Math.hypot(n.x - q[0], n.y - q[1]) < 8)) return;
+        nodi.push(Object.assign({ tipo: 'pascolo', x: q[0], y: q[1] }, SCHEDA_PASCOLO_CONTESO));
       });
       this.nodi = nodi;
-      this.attraversamenti = runs;
 
       // --- statistiche -------------------------------------------------------------
       const st = {};
@@ -233,11 +152,10 @@
       st.aree = gruppi.length;
       st.percorsiDisegnati = percorsi.filter((p) => p.disegna).length;
       st.percorsiMisurati = percorsi.length;
-      st.passaggi = runs.filter((r) => nuovi.has(r.celle[0])).length + '/' + runs.length;
       this.stats = st;
     }
   }
 
-  DN.corridors = { Corridors, STATI, NODI };
+  DN.corridors = { Corridors, STATI };
 
 })(window.DN = window.DN || {});

@@ -95,7 +95,6 @@
 						/>
 					</g>
 					<g id="s-trappola">
-						<use href="#s-corridoio" />
 						<path
 							d="M-8 -6H8L0 7Z"
 							fill="#fff"
@@ -122,21 +121,6 @@
 							stroke="#EE4747"
 							stroke-width="3"
 						/>
-					</g>
-					<g
-						id="s-pascolo-segno"
-						fill="none"
-						stroke-width="2.4"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					>
-						<path
-							d="M-10 -12V0M-16 -6L-10 0L-4 -6M10 -12V0M4 -6L10 0L16 -6M0 -1V11M-6 5L0 11L6 5"
-						/>
-					</g>
-					<g id="s-pascolo" stroke="#1D1B1B"><use href="#s-pascolo-segno" /></g>
-					<g id="s-pascolo-rischio" stroke="#EE4747">
-						<use href="#s-pascolo-segno" />
 					</g>
 					<g id="s-isoipse">
 						<path
@@ -179,11 +163,6 @@
 					<text class="voce" x="149" y="555.5">attiva</text>
 					<use href="#s-corridoio" x="104" y="593" />
 					<text class="voce" x="149" y="597.5">Corridoio</text>
-					<!-- segno del pascolo disattivato (non rimosso): per riattivarlo togli display="none" qui, sposta in giù di 50 le voci che seguono e metti SEGNI_PASCOLO = true in js/render.js -->
-					<g class="segno-pascolo" display="none">
-						<use href="#s-pascolo" x="104" y="643" />
-						<text class="voce" x="149" y="647.5">Pascolo</text>
-					</g>
 					<path class="divisore" d="M71 639H243" />
 
 					<text class="sezione" x="81" y="689">Criticità</text>
@@ -196,26 +175,22 @@
 					<use href="#s-ucciso" x="104" y="855" />
 					<text class="voce" x="149" y="851.5">Canis lupus</text>
 					<text class="voce" x="149" y="867.5">ucciso</text>
-					<use href="#s-bestiame" x="104" y="905" />
-					<text class="voce" x="149" y="901.5">Bestiame</text>
-					<text class="voce" x="149" y="917.5">mangiato</text>
-					<g class="segno-pascolo" display="none">
-						<use href="#s-pascolo-rischio" x="104" y="955" />
-						<text class="voce" x="149" y="951.5">Pascolo a</text>
-						<text class="voce" x="149" y="967.5">rischio</text>
-					</g>
-					<path class="divisore" d="M71 951H243" />
+					<use href="#s-bestiame" x="104" y="913" />
+					<text class="voce" x="149" y="901.5">Animale da</text>
+					<text class="voce" x="149" y="917.5">allevamento</text>
+					<text class="voce" x="149" y="933.5">ucciso</text>
+					<path class="divisore" d="M71 967H243" />
 
-					<text class="sezione" x="81" y="1001">Elementi del</text>
-					<text class="sezione" x="81" y="1023">territorio</text>
-					<use href="#s-isoipse" x="104" y="1067" />
-					<text class="voce" x="149" y="1071.5">Isoipse</text>
-					<use href="#s-bosco" x="104" y="1117" />
-					<text class="voce" x="149" y="1121.5">Bosco</text>
-					<use href="#s-pascolo-area" x="104" y="1167" />
-					<text class="voce" x="149" y="1171.5">Pascolo</text>
-					<use href="#s-prateria" x="104" y="1217" />
-					<text class="voce" x="149" y="1221.5">Prateria</text>
+					<text class="sezione" x="81" y="1017">Elementi del</text>
+					<text class="sezione" x="81" y="1039">territorio</text>
+					<use href="#s-isoipse" x="104" y="1083" />
+					<text class="voce" x="149" y="1087.5">Isoipse</text>
+					<use href="#s-bosco" x="104" y="1133" />
+					<text class="voce" x="149" y="1137.5">Bosco</text>
+					<use href="#s-pascolo-area" x="104" y="1183" />
+					<text class="voce" x="149" y="1187.5">Pascolo</text>
+					<use href="#s-prateria" x="104" y="1233" />
+					<text class="voce" x="149" y="1237.5">Prateria</text>
 				</g>
 
 

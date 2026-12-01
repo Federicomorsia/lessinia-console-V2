@@ -14,10 +14,11 @@
         l'occupazione umana, pascoli compresi; più scuro dove si abita),
         semitrasparenti sopra il foglio 1; aree di conflitto (rosso con
         alone, dal conflitto di sintesi contatto × attrito); corridoi
-        (file di punti); pascoli (frecce);
-     3. conflitti (anche eventi.versione): segni sui corridoi (// rosse
-        sui tratti contesi, ▽ trappola, × attraversamento interrotto) ed
-        eventi della seduta (□ animale da allevamento ucciso, × Canis lupus ucciso).
+        (file di punti);
+     3. conflitti (anche eventi.versione): segni fissi (// rosse sui
+        tratti contesi, ▽ trappole) ed
+        eventi della seduta (□ animale da allevamento ucciso, × Canis lupus ucciso):
+        quelli dell'ultimo gesto in evidenza, dei due precedenti attenuati.
    Il livello (1, 2, 3: manopola della console, tasti 1/2/3, seriale
    "livello:n") sceglie fino a quale foglio si vede la tavola; un foglio
    nascosto non si ridisegna, la simulazione continua.
@@ -77,11 +78,15 @@
   const FONT = '"JetBrains Mono", "IBM Plex Mono", Menlo, monospace';
   const SOGLIA_UMANO = 0.3;
   const SOGLIA_LUPO = 0.5;
-  const SOGLIA_SINTESI = 0.3;   // conflitto di sintesi oltre cui l'area è rosso pieno
+  const ALFA_EVENTI_PRECEDENTI = 0.35;
+  const ALFA_FOGLIO2_LIVELLO3 = 0.65;    // foglio 2 sotto i segni del livello 3
+  const SCHEDA_TRAPPOLA = {
+    titolo: 'Trappola',
+    umano: 'pressione di abbattimento vicino a paesi e pascoli',
+    lupo: 'Mortalità ricorrente nei passaggi vicini.'
+  };   // eventi dei due gesti prima dell'ultimo
+  const SOGLIA_SINTESI = DN.territory.SOGLIA_SINTESI;   // oltre: rosso pieno (definita in territory.js)
   const PASSO_CORRIDOIO = 1.2; // distanza tra i punti dei corridoi, in celle
-  // segni del pascolo (frecce) sul foglio 2: disattivati, non rimossi. Per riattivarli
-  // metti true e togli display="none" ai gruppi .segno-pascolo della legenda in index.html
-  const SEGNI_PASCOLO = false;
   const SOGLIA_EMERGE = 0.26;   // macchia chiara: conflitto vicino alla soglia (e bordo del rosso)
   function rgba(c) {
     if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1];
@@ -171,14 +176,6 @@
     // due barre oblique della prateria
     prateria(p, x, y, u) {
       for (const dx of [-1.6 * u, 1.6 * u]) { p.moveTo(x + dx - 1.2 * u, y + 2.2 * u); p.lineTo(x + dx + 1.2 * u, y - 2.2 * u); }
-    },
-    // frecce del pascolo: due sopra, una sotto (come nella legenda)
-    pascolo(p, x, y, u) {
-      const f = (cx, cy) => {
-        p.moveTo(cx, cy - 6 * u); p.lineTo(cx, cy + 6 * u);
-        p.moveTo(cx - 6 * u, cy); p.lineTo(cx, cy + 6 * u); p.lineTo(cx + 6 * u, cy);
-      };
-      f(x - 10 * u, y - 6 * u); f(x + 10 * u, y - 6 * u); f(x, y + 5 * u);
     },
     casetta(p, x, y, u) {
       p.moveTo(x - 5.6 * u, y - 0.6 * u); p.lineTo(x, y - 6 * u); p.lineTo(x + 5.6 * u, y - 0.6 * u);
@@ -272,22 +269,9 @@
       // conflitto (livello 2): dal conflitto di sintesi (contatto × attrito), sfumato in
       // macchie; rosso pieno oltre SOGLIA_SINTESI. Sotto, una macchia chiara solo
       // appena prima della soglia (SOGLIA_EMERGE): il conflitto che sta per emergere
-      const cb = boxBlur(T.conflittoSintesi, W, H, 1);
+      const cb = T.conflittoMorbido;
       this.gConflitto = aree(cb, W, H, SOGLIA_SINTESI);
       this.gAlone = aree(cb, W, H, SOGLIA_EMERGE);
-      // pascoli: segni su una griglia rada, rossi dove il pascolo è dentro un'area di conflitto
-      const pas = [];
-      const passo = 9;
-      for (let y = 3, r = 0; y < H; y += passo, r++) {
-        for (let x = 3 + (r % 2 ? 4 : 0); x < W; x += passo) {
-          const i = y * W + x;
-          if (!T.pascolo[i] || U.hash2(x, y, 5) > 0.6) continue;
-          if (T.dMalga && T.dMalga[i] < 2) continue;
-          const rischio = cb[i] >= SOGLIA_SINTESI;
-          pas.push({ x: x + 0.5, y: y + 0.5, rischio });
-        }
-      }
-      this.pascoli = pas;
     }
 
     hit(mx, my) {
@@ -301,11 +285,14 @@
       };
       // schede solo sui segni dei fogli visibili
       if (this.eventi && this.livello >= 3) {
-        const e = vicino(this.eventi.finestra(), 10 * this.u);
+        const e = vicino(this.eventi.visibili(), 10 * this.u);
         if (e) return { tipo: 'evento', n: e };
       }
-      const nodo = this.livello >= 3 ? vicino(this.Co.nodi.filter((n) => n.tipo === 'stradale' || n.tipo === 'trappola'), 10 * this.u) : null;
-      if (nodo) return { tipo: 'nodo', n: nodo };
+      if (this.livello >= 3) {
+        if (vicino(T.trappole || [], 10 * this.u)) return { tipo: 'nodo', n: SCHEDA_TRAPPOLA };
+        const nodo = vicino(this.Co.nodi || [], 10 * this.u);
+        if (nodo) return { tipo: 'nodo', n: nodo };
+      }
       const malga = vicino(T.malghe, 9 * this.u);
       let luogo = null, ld = Math.max(r(26), 1.5);
       this.D.luoghi.forEach((l) => { const d = Math.hypot(l.x - x, l.y - y); if (d < ld) { ld = d; luogo = l; } });
@@ -337,7 +324,12 @@
       // composizione dei fogli del livello attivo, nell'ordine
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-      for (let i = 0; i < liv; i++) ctx.drawImage(this.fogli[i], 0, 0);
+      // al livello 3 il foglio 2 si attenua, così emergono i segni del foglio 3 (8e)
+      for (let i = 0; i < liv; i++) {
+        ctx.globalAlpha = liv === 3 && i === 1 ? ALFA_FOGLIO2_LIVELLO3 : 1;
+        ctx.drawImage(this.fogli[i], 0, 0);
+      }
+      ctx.globalAlpha = 1;
     }
 
     /* trasformazioni: coordinate di mappa (celle) o di schermo (px CSS) */
@@ -430,7 +422,7 @@
       }
     }
 
-    /* foglio 2 — presenze: aree delle specie, aree di conflitto, corridoi, pascoli */
+    /* foglio 2 — presenze: aree delle specie, aree di conflitto, corridoi */
     _disegnaPresenze() {
       const u = this.u, dpr = this.dpr, q = u / this.k;
       const g = this._apri(this.fogli[1]);
@@ -455,7 +447,6 @@
       g.strokeStyle = 'rgba(214,52,52,0.7)'; g.lineWidth = 1 * q; g.stroke(this.gConflitto.line);
 
       this._corridoi(g, q);
-      if (SEGNI_PASCOLO) this._pascoli(g, q);
       g.restore();
     }
 
@@ -519,50 +510,40 @@
       g.fillStyle = PAL.corridoio; g.fill(punti);
     }
 
-    /* foglio 3 — segni sugli attraversamenti: // rosse sui tratti contesi,
-       ▽ sui tratti trappola, × dove Canis lupus è ucciso */
+    /* foglio 3 — segni fissi: // rosse sui tratti contesi, una coppia ogni
+       passo celle, passo = max(4, round(10 − 6 × (attrito − 0,5)/0,5)):
+       rade con attrito 0,5, fitte con attrito 1 (8d); ▽ trappole sulle
+       celle di pressione più alta (territory.trappole, 8c) */
     _segniCorridoi(g, q) {
+      const passo = Math.max(4, Math.round(10 - 6 * (this.T.attrito - 0.5) / 0.5));
+      const barre = new Path2D();
       this.Co.percorsi.forEach((p) => {
         if (!p.disegna) return;
         const { lung, punto } = this._lungo(p.pts);
-        const barre = new Path2D(), triangoli = new Path2D();
         p.tratti.forEach((t) => {
-          const conteso = t.stato === 'conteso' || t.stato === 'interrotto';
-          if (!conteso && t.stato !== 'trappola') return;
+          if (t.stato !== 'conteso') return;
           const s0 = lung[t.da], s1 = lung[t.a];
-          const passo = (conteso ? 34 : 70) * q;
           const n = Math.max(1, Math.floor((s1 - s0) / passo));
           for (let m = 0; m < n; m++) {
             const [x, y, ang] = punto(s0 + (s1 - s0) * (m + 0.5) / n);
-            if (conteso) {
-              // due barre oblique rosse attraverso il corridoio
-              const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
-              for (const o of [-2.3, 2.3]) {
-                const bx = x + dx * o * q, by = y + dy * o * q;
-                barre.moveTo(bx - nx * 6 * q - dx * 3 * q, by - ny * 6 * q - dy * 3 * q);
-                barre.lineTo(bx + nx * 6 * q + dx * 3 * q, by + ny * 6 * q + dy * 3 * q);
-              }
-            } else {
-              const r = 5.5 * q;
-              triangoli.moveTo(x - r, y - r * 0.6); triangoli.lineTo(x + r, y - r * 0.6); triangoli.lineTo(x, y + r * 0.95); triangoli.closePath();
+            // due barre oblique rosse attraverso il corridoio
+            const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
+            for (const o of [-2.3, 2.3]) {
+              const bx = x + dx * o * q, by = y + dy * o * q;
+              barre.moveTo(bx - nx * 6 * q - dx * 3 * q, by - ny * 6 * q - dy * 3 * q);
+              barre.lineTo(bx + nx * 6 * q + dx * 3 * q, by + ny * 6 * q + dy * 3 * q);
             }
           }
         });
-        g.strokeStyle = PAL.rosso; g.lineWidth = 1.9 * q; g.stroke(barre);
-        g.fillStyle = PAL.carta; g.fill(triangoli); g.lineWidth = 1.7 * q; g.stroke(triangoli);
       });
-      // Canis lupus ucciso negli attraversamenti interrotti o trappola
-      const croci = new Path2D();
-      this.Co.nodi.forEach((n) => { if (n.tipo === 'stradale' || n.tipo === 'trappola') SEGNI.croce(croci, n.x, n.y, q * 0.8); });
-      g.strokeStyle = PAL.rosso; g.lineWidth = 2 * q; g.stroke(croci);
-    }
+      g.strokeStyle = PAL.rosso; g.lineWidth = 1.9 * q; g.stroke(barre);
 
-    _pascoli(g, q) {
-      const nero = new Path2D(), rosso = new Path2D();
-      (this.pascoli || []).forEach((p) => SEGNI.pascolo(p.rischio ? rosso : nero, p.x, p.y, q * 0.62));
-      g.lineWidth = 1.6 * q;
-      g.strokeStyle = '#1D1B1B'; g.stroke(nero);
-      g.strokeStyle = PAL.rosso; g.stroke(rosso);
+      const triangoli = new Path2D(), r = 7 * q;
+      (this.T.trappole || []).forEach(({ x, y }) => {
+        triangoli.moveTo(x - r, y - r * 0.6); triangoli.lineTo(x + r, y - r * 0.6); triangoli.lineTo(x, y + r * 0.95); triangoli.closePath();
+      });
+      g.fillStyle = PAL.carta; g.fill(triangoli);
+      g.lineJoin = 'round'; g.lineWidth = 2.2 * q; g.stroke(triangoli);
     }
 
     /* malghe: si disegnano solo se c'è pascolo attorno; senza pascolo non compaiono */
@@ -576,18 +557,24 @@
       g.fillStyle = TERRA.malga[0]; g.fill(attive);
     }
 
-    /* eventi della seduta sulla tavola (ultime settimane) */
+    /* eventi della seduta sulla tavola: l'ultimo gesto in evidenza, i due
+       precedenti attenuati (prima i vecchi, sotto); i più vecchi non si disegnano */
     _marcatori(g, q) {
-      const quadrati = new Path2D(), croci = new Path2D();
-      const r = 7 * q;
-      if (this.eventi) {
-        this.eventi.finestra().forEach((e) => {
+      if (!this.eventi) return;
+      const E = this.eventi, r = 7 * q;
+      const strati = [{ eta: (m) => m < E.momento, alfa: ALFA_EVENTI_PRECEDENTI }, { eta: (m) => m === E.momento, alfa: 1 }];
+      strati.forEach(({ eta, alfa }) => {
+        const quadrati = new Path2D(), croci = new Path2D();
+        E.visibili().forEach((e) => {
+          if (!eta(e.momento)) return;
           if (e.icona === 'bestiame') quadrati.rect(e.x - r, e.y - r, 2 * r, 2 * r);
           else if (e.icona === 'ucciso') SEGNI.croce(croci, e.x, e.y, q * 0.8);
         });
-      }
-      g.fillStyle = PAL.carta; g.fill(quadrati);
-      g.strokeStyle = PAL.rosso; g.lineWidth = 2.6 * q; g.stroke(quadrati); g.stroke(croci);
+        g.globalAlpha = alfa;
+        g.fillStyle = PAL.carta; g.fill(quadrati);
+        g.strokeStyle = PAL.rosso; g.lineWidth = 2.6 * q; g.stroke(quadrati); g.stroke(croci);
+      });
+      g.globalAlpha = 1;
     }
 
     _luoghi(g, q) {

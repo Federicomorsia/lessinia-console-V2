@@ -82,6 +82,9 @@
      (costante di tempo CORSA_MS, circa 0,3 s per arrivare).
      Fine del gesto: lo slider viene lasciato, oppure FINE_GESTO_MS senza
      cambiamenti. Gli slider spinti finiscono la corsa e si fermano.
+     Gesto concluso: finito, nessuno slider tenuto e tutti gli slider fermi
+     sul target. A ogni gesto concluso cresce gestiConclusi (lo legge main
+     per estrarre gli eventi di quel momento).
 
      contributi[j] = [{ da: i, c }]: spostamento (punti) che il legame i → j
      produce nel gesto corrente. Li leggono la console (frecce, aloni) e il
@@ -100,11 +103,13 @@
       this.ids.forEach((id) => { this.motion[id] = 0; this.contributi[id] = []; this._targets[id] = bus.values[id]; });
       this.versione = 0;
       this.gesto = null;  // { partenza: {id: valore}, mossi: Set, ultimo: ms }
+      this.gestiConclusi = 0;
+      this._inCorso = false;  // un gesto è iniziato e non è ancora concluso
 
       bus.on('set', (id) => this._cambio(id));
       bus.on('release', () => this._forseFine());
       bus.on('reset', () => {
-        this.gesto = null;
+        this.gesto = null; this._inCorso = false; this.gestiConclusi = 0;
         this.ids.forEach((id) => { this._targets[id] = bus.values[id]; this.contributi[id] = []; this.motion[id] = 0; });
         this.versione++;
       });
@@ -127,6 +132,7 @@
         this.umani.forEach((h) => { partenza[h] = this._targets[h]; });
         this.gesto = { partenza, mossi: new Set(), ultimo: 0 };
       }
+      this._inCorso = true;
       this.gesto.mossi.add(id);
       this.gesto.ultimo = performance.now();
       this._calcola();
@@ -197,6 +203,12 @@
         this.motion[j] = this.motion[j] * smorza + speed * (1 - smorza);
         v[j] = next;
       });
+
+      // gesto concluso: finito, niente in mano, tutti gli slider arrivati
+      if (this._inCorso && !this.gesto && this.ids.every((j) => !bus.isHeld(j) && v[j] === this._targets[j])) {
+        this._inCorso = false;
+        this.gestiConclusi++;
+      }
 
       this.result = calcolaStato(v);
       return this.result;

@@ -1,6 +1,8 @@
 /* =====================================================================
-   MAIN — collega i moduli e fa girare i due orologi:
-   - simulazione a passo fisso (TICK_HZ),
+   MAIN — collega i moduli e fa girare gli orologi:
+   - slider a passo rapido (SLIDER_HZ),
+   - mappa e corridoi a passo fisso (TICK_HZ); gli eventi nascono
+     a ogni gesto concluso, non dal tempo,
    - disegno a ogni frame (requestAnimationFrame).
    Gli slider arrivano dalla console (console.html) attraverso DN.link;
    la tavola rimanda lo stato a ogni frame, così la console lo mostra.
@@ -65,12 +67,20 @@
     }, 1000 / cfg.TEMPO.SLIDER_HZ);
     // mappa, corridoi, eventi: passo fisso TICK_HZ sullo stato più recente
     const dt = 1 / cfg.TEMPO.TICK_HZ;
+    let gestiVisti = 0;
     setInterval(() => {
       const res = app.sim.result;
       app.territory.update(res, app.bus.values, dt);
       // i corridoi disegnati sulla mappa seguono gli slider; non tornano nei numeri
       app.corridors.maybeCompute(performance.now(), app.bus.values, false);
-      app.eventi.tick(dt, res, app.bus.values);
+      // eventi: uno per gesto concluso, quando anche il suolo ha finito di cambiare
+      // (così □ e × cadono sulle aree rosse finali del gesto)
+      if (app.sim.gestiConclusi < gestiVisti) gestiVisti = app.sim.gestiConclusi;   // reset
+      if (app.sim.gestiConclusi > gestiVisti && app.territory.fermo) {
+        gestiVisti++;
+        app.corridors.maybeCompute(performance.now(), app.bus.values, true);
+        app.eventi.gesto(app.sim.result);
+      }
       app.bus.emitOutput();   // gli slider sono anche output (fader motorizzati)
     }, 1000 / cfg.TEMPO.TICK_HZ);
 

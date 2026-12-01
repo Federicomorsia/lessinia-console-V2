@@ -28,7 +28,6 @@
   // idoneità per il lupo per classe: bosco e arbusteto offrono rifugio
   const IDONEITA = [0.55, 1.0, 0.35, 0.85, 0.4, 0, 0.2];
   // tipi di conflitto
-  const CONFLITTO = { NESSUNO: 0, PREDAZIONE: 1, MARGINE: 2, TRAPPOLA: 3, PRESIDIO: 4 };
 
   function boxBlur(src, W, H, r) {
     const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
@@ -152,10 +151,12 @@
       this.zonaLupo = new Float32Array(N);      // presenza allargata (raggio d'azione)
       this.umano = new Float32Array(N);         // presenza umana 0..1 (pascoli compresi)
       this.umanoAbitato = new Float32Array(N);  // presenza umana senza i pascoli
-      this.conflitto = new Float32Array(N);         // per tipo (predazione, margine, trappola): eventi e livello 3
       this.conflittoSintesi = new Float32Array(N);  // contatto × attrito: aree rosse del livello 2
       this.attrito = 0.5;
-      this.tipoConflitto = new Uint8Array(N);
+      this.predazione = new Float32Array(N);        // □ (livello 3): solo sulle celle di pascolo
+      this.sommaPredazione = 0;
+      this.pressione = new Float32Array(N);         // ▽ (livello 3): dove si colloca una trappola
+      this.trappole = [];                           // ▽ segni fissi: [{ i, x, y }]
       this.counts = { pascolo: -1, espansione: -1, case: -1, locali: -1 };
       this.version = 0;
       this.presVersion = 0;
@@ -200,11 +201,13 @@
       };
       const maxes = { pascolo: this.prateriaTot, espansione: this.espMax, case: this.caseOrdine.length, locali: this.localiTot };
       let changed = false;
+      this.fermo = true;   // tutte le trasformazioni del suolo sono arrivate
       for (const k in target) {
         if (this.counts[k] < 0) { this.counts[k] = target[k]; changed = true; continue; }
         const step = Math.max(0.5, maxes[k] * C.VELOCITA_TRANSIZIONE);
         const d = target[k] - this.counts[k];
         const nv = Math.abs(d) <= step ? target[k] : this.counts[k] + Math.sign(d) * step;
+        if (nv !== target[k]) this.fermo = false;
         if (Math.floor(nv) !== Math.floor(this.counts[k])) changed = true;
         this.counts[k] = nv;
       }
@@ -254,7 +257,7 @@
     _presenze(stato, v) {
       const C = this.cfg.TERRITORIO, W = this.W, H = this.H, N = this.N, cls = this.cls;
       const avv = v.confinare / 100, pr = v.nutrirsi / 100, prot = v.presidiare / 100;
-      const abb = v.monitorare / 100, fb = v.riprodursi / 100;
+      const fb = v.riprodursi / 100;
 
       // presenza umana (prima: respinge il lupo), due campi sfumati di una cella:
       // - umanoAbitato: paesi e case sparse 1; strade aperte 0,55 / 0,45 / 0,35
@@ -320,30 +323,6 @@
       }
       this.zonaLupo = boxBlur(P, W, H, 1);
 
-      // conflitti: dove le due presenze si toccano
-      const Cf = this.conflitto, Tc = this.tipoConflitto, Z = this.zonaLupo;
-      let somma = 0, nCelle = 0;
-      const conta = [0, 0, 0, 0, 0];
-      for (let i = 0; i < N; i++) {
-        const z = Z[i];
-        let best = 0, tipo = 0;
-        if (z > 0.02) {
-          const pascolo = this.pascolo[i] === 1;
-          const c1 = pascolo ? z * pr * (1 - prot) * 1.7 : 0;                         // predazione
-          const c2 = z * Math.exp(-this.dAb[i] / 1.5) * avv * 1.3;                     // margine abitato
-          const vic = Math.exp(-Math.min(this.dAb[i], this.dPascolo[i]) / 2);
-          const c3 = abb > 0.5 ? z * vic * (abb - 0.5) * 1.5 : 0;                      // trappola
-          if (c1 > best) { best = c1; tipo = CONFLITTO.PREDAZIONE; }
-          if (c2 > best) { best = c2; tipo = CONFLITTO.MARGINE; }
-          if (c3 > best) { best = c3; tipo = CONFLITTO.TRAPPOLA; }
-          // pascolo presidiato dentro la zona del lupo: convivenza, non conflitto
-          if (best < C.SOGLIA_CONFLITTO && pascolo && prot > 0.55 && z > 0.25) { tipo = CONFLITTO.PRESIDIO; best = z * prot; }
-        }
-        Cf[i] = Math.min(1, best);
-        Tc[i] = tipo;
-        if (tipo && tipo !== CONFLITTO.PRESIDIO && best >= C.SOGLIA_CONFLITTO) { somma += best; nCelle++; conta[tipo]++; }
-        else if (tipo === CONFLITTO.PRESIDIO) conta[tipo]++;
-      }
       // conflitto di sintesi (livello 2): contatto × attrito
       // - contatto, per cella: √(presenza del lupo × max(umanoAbitato, 0,7 se pascolo))
       // - attrito, uno per la tavola: Incontri lo alza, Cani da guardiania lo abbassa
@@ -356,16 +335,61 @@
         CS[i] = Math.min(1, Math.sqrt(P[i] * umano) * attrito * 1.3);
         if (CS[i] > 0.3) sintesiCelle++;
       }
+      // la stessa sfumatura che la tavola disegna: rosso pieno oltre SOGLIA_SINTESI.
+      // La leggono il foglio 2 (aree rosse) e gli eventi (luoghi di □ e ×)
+      this.conflittoMorbido = boxBlur(CS, W, H, 1);
+
+      this._livello3(stato, v);
 
       let lupoCelle = 0, umanoCelle = 0;
       for (let i = 0; i < N; i++) { lupoCelle += M[i]; if (Um[i] > 0.3) umanoCelle++; }
       this.stats = {
         presenzaLupo: 100 * lupoCelle / N, presenzaUmana: 100 * umanoCelle / N,
         attrito, conflittoSintesi: sintesiCelle,
-        conflittoCelle: nCelle, predazione: conta[1], margine: conta[2], trappola: conta[3], presidio: conta[4],
         pascolo: Math.floor(this.counts.pascolo) + '/' + this.prateriaTot, pascoloNuovo: Math.floor(this.counts.espansione),
         caseSparse: Math.floor(this.counts.case), stradeLocali: Math.floor(this.counts.locali) + '/' + this.localiTot
       };
+    }
+
+    /* -------------------------------------------------------------------
+       Livello 3: di che tipo è il conflitto
+       - predazione (□), solo su pascolo:
+           √(presenza lupo × 0,7) × NUTRIRSI/100 × max(0, 1,2 − Cani/100)
+       - vicinanza a paesi o pascoli: max(e^(−d paese/3), e^(−d pascolo/2))
+       - pressione (▽) = zonaLupo × vicinanza
+       - trappole (▽): round(max(0, MONITORARE − 50)/50 × 10) segni fissi
+         sulle celle di pressione più alta, ad almeno 5 celle l'una
+         dall'altra; scelte per classifica, non a caso, così non saltano
+         mentre lo slider si muove
+       ------------------------------------------------------------------- */
+    vicinanza(i) { return Math.max(Math.exp(-this.dAb[i] / 3), Math.exp(-this.dPascolo[i] / 2)); }
+
+    _livello3(stato, v) {
+      const N = this.N, W = this.W, P = this.presenza, Z = this.zonaLupo;
+      const nutr = v.nutrirsi / 100, cani = Math.max(0, 1.2 - stato.elementi.cani / 100);
+      const Pr = this.predazione, Ps = this.pressione;
+      let somma = 0;
+      const cand = [];
+      for (let i = 0; i < N; i++) {
+        Pr[i] = this.pascolo[i] ? Math.sqrt(P[i] * 0.7) * nutr * cani : 0;
+        somma += Pr[i];
+        Ps[i] = Z[i] * this.vicinanza(i);
+        if (Ps[i] > 0.01) cand.push(i);
+      }
+      this.sommaPredazione = somma;
+
+      const n = Math.round(Math.max(0, v.monitorare - 50) / 50 * 10);
+      const trappole = [];
+      if (n > 0) {
+        cand.sort((a, b) => Ps[b] - Ps[a] || a - b);
+        for (const i of cand) {
+          const x = (i % W) + 0.5, y = ((i / W) | 0) + 0.5;
+          if (trappole.some((t) => Math.hypot(t.x - x, t.y - y) < 5)) continue;
+          trappole.push({ i, x, y });
+          if (trappole.length >= n) break;
+        }
+      }
+      this.trappole = trappole;
     }
 
     /* aree di presenza del lupo come gruppi connessi (per i corridoi) */
@@ -407,10 +431,12 @@
       if (k === K.PRATERIA && this.base[i] !== K.PRATERIA) uso = 'pascolo nuovo';
       else if (k === K.PRATERIA && this.pascolo[i]) uso = 'pascolo';
       else if (k === K.ABITATO && this.base[i] !== K.ABITATO) uso = 'case sparse';
-      return { uso, lupo: this.presenza[i], umano: this.umano[i], conflitto: this.conflitto[i], tipo: this.tipoConflitto[i], strada: this.stradaRango[i] };
+      return { uso, lupo: this.presenza[i], umano: this.umano[i], conflitto: this.conflittoMorbido[i], pascolo: this.pascolo[i] === 1, strada: this.stradaRango[i] };
     }
   }
 
-  DN.territory = { Territory, K, NOMI, CHIAVI, CONFLITTO };
+  const SOGLIA_SINTESI = 0.3;   // conflitto di sintesi oltre cui l'area è rosso pieno
+
+  DN.territory = { Territory, K, NOMI, CHIAVI, SOGLIA_SINTESI };
 
 })(window.DN = window.DN || {});

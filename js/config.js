@@ -129,8 +129,7 @@
       RICHIAMO_PASCOLI: 0.8,      // quanto i pascoli scoperti attirano se NUTRIRSI è alto
       LIBERO_RIFERIMENTO: 0.66,   // quota di tavola non occupata da Homo sapiens con tutto a 50
       EVITA_PAESI_CELLE: 7,         // distanza a cui il lupo evita i paesi (con confinare = 0)
-      EVITA_STRADE_CELLE: 2.5,
-      SOGLIA_CONFLITTO: 0.12        // intensità minima per disegnare una zona di conflitto
+      EVITA_STRADE_CELLE: 2.5
     },
 
     /* ---------------------------------------------------------------
@@ -143,22 +142,17 @@
       SOGLIA_CAMBIO: 1.5,
       COSTO: { vuoto: 2, bosco: 1, prateria: 3, arbusto: 1.4, roccia: 3, abitato: 16 },
       COSTO_STRADA: [0, 26, 18, 7],   // per rango: 1 principale, 2 secondaria, 3 locale
-      COSTO_PASSAGGIO: 1.5,
-      SOGLIA_PASSAGGI: 58,
-      SOGLIA_TOLLERATO: 56,
-      SOGLIA_CONTESO_ALLEVARE: 55,
-      SOGLIA_CONTESO_PRESIDIARE: 46,
-      SOGLIA_TRAPPOLA: 0.52,
-      RAGGIO_PRESSIONE: 5
     },
 
     /* ---------------------------------------------------------------
-       Eventi della seduta (pannello CONFLITTI)
-       Il calendario è simulato: parte dalla data di apertura della pagina.
+       Eventi della seduta (pannello CONFLITTI e foglio 3)
+       Nessun calendario: gli eventi nascono a ogni gesto concluso e
+       portano il numero del gesto (momento 1, 2, 3...).
        --------------------------------------------------------------- */
     EVENTI: {
-      SECONDI_PER_GIORNO: 1.5,      // un giorno simulato ogni 1,5 s
-      FINESTRA_GIORNI: 56,          // ampiezza dell'asse del tempo nel grafico
+      // medie per gesto (Poisson) e luoghi: vedi js/eventi.js (8a, 8b)
+      MOMENTI_EVIDENTI: 3,          // ultimo gesto in evidenza, i due precedenti attenuati
+      MOMENTI_GRAFICO: 12,          // ampiezza dell'asse dei momenti nel grafico
       MAX: 120
     }
   };

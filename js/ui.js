@@ -67,10 +67,10 @@
 
   // icona del verbale per slider che spinge
   const ICONA_VERBALE = {
-    allevare: 's-pascolo-rischio', presidiare: 's-pascolo-rischio', nutrirsi: 's-bestiame', monitorare: 's-ucciso',
+    allevare: 's-bestiame', presidiare: 's-bestiame', nutrirsi: 's-bestiame', monitorare: 's-ucciso',
     abitare: 's-conteso', attraversare: 's-conteso', confinare: 's-trappola', riprodursi: 's-conteso'
   };
-  const ICONA_EVENTO = { bestiame: 's-bestiame', ucciso: 's-ucciso', conteso: 's-conteso', trappola: 's-trappola' };
+  const ICONA_EVENTO = { bestiame: 's-bestiame', ucciso: 's-ucciso' };
 
   const mk = (tag, attrs, parent) => {
     const e = document.createElementNS(NS, tag);
@@ -310,29 +310,30 @@
       const E = this.app.eventi, e = E.ultimo;
       if (!e) {
         this.evIcona.setAttribute('visibility', 'hidden');
-        scriviRiga(this.evTitolo, [{ t: `Registro dei conflitti [${E.data(E.giorno)}]`, it: false }]);
+        scriviRiga(this.evTitolo, []);
         const r = righe('Nessun conflitto registrato nella seduta. L\'assenza di registrazioni non dimostra l\'assenza di <i>Canis lupus</i>.', 68, 2);
         this.evTesto.forEach((t, k) => scriviRiga(t, r[k] || []));
         return;
       }
       this.evIcona.setAttribute('visibility', 'visible');
       this.evIcona.setAttribute('href', '#' + ICONA_EVENTO[e.icona]);
-      scriviRiga(this.evTitolo, righe(`${e.titolo} [${e.data}]`, 80, 1)[0]);
+      scriviRiga(this.evTitolo, righe(`${e.titolo} [momento ${e.momento}]`, 80, 1)[0]);
       const r = righe(e.testo, 68, 2);
       this.evTesto.forEach((t, k) => scriviRiga(t, r[k] || []));
     }
 
+    /* grafico: un passo per momento (gesto), l'ultimo a destra */
     _disegnaPunti() {
-      const E = this.app.eventi, G = this.punti, F = this.cfg.EVENTI.FINESTRA_GIORNI;
+      const E = this.app.eventi, G = this.punti, F = this.cfg.EVENTI.MOMENTI_GRAFICO;
       G.textContent = '';
-      E.finestra().forEach((e) => {
-        const x = GR.w * (e.giorno + F) / F;
+      E.ultimi(F).forEach((e) => {
+        const x = GR.x + GR.w * (e.momento - E.momento + F - 0.5) / F;
         const y = GR.y + 10 + (GR.h - 20) * (1 - e.intensita);
         const g = mk('g', {}, G);
         mk('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 9.5, fill: '#F5A3A3' }, g);
         mk('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 4.6, fill: '#EE4747' }, g);
         const t = mk('title', {}, g);
-        t.textContent = `${e.titolo.replace(/<[^>]+>/g, '')} [${e.data}] · intensità ${Math.round(e.intensita * 100)} · evento simulato`;
+        t.textContent = `${e.titolo.replace(/<[^>]+>/g, '')} [momento ${e.momento}] · intensità ${Math.round(e.intensita * 100)} · evento simulato`;
       });
     }
 
@@ -342,13 +343,12 @@
     _bindMap() {
       const canvas = this.app.renderer.canvas;
       const tip = document.getElementById('tooltip');
-      const R = this.app.renderer, T = this.app.territory, CF = DN.territory.CONFLITTO;
+      const R = this.app.renderer, T = this.app.territory;
       const pct = (x) => Math.round(x * 100) + '%';
+      // scheda dell'area di conflitto (rosso del livello 2): costo per entrambe le specie
       const COSTI = {
-        [CF.PREDAZIONE]: ['Zona di uccisioni', 'Bovini e ovicaprini uccisi al pascolo incustodito. Ogni animale ucciso apre un debito.', 'Si nutre di bovini e ovicaprini al pascolo. Esposizione all\'uccisione.'],
-        [CF.MARGINE]: ['Margine delle contrade', 'presenze vicino alle case, paura', 'Attraversamento tra cani e luci. Esposizione all\'uccisione.'],
-        [CF.TRAPPOLA]: ['Zona trappola', 'conflitto che si ripete ogni stagione', 'Qui si uccide chi passa.'],
-        [CF.PRESIDIO]: ['Pascolo custodito', 'lavoro di custodia: recinti, cani, pastore', 'Mandrie e greggi non risultano accessibili. Il mancato passaggio non vale assenso.']
+        pascolo: ['Bovini e ovicaprini esposti alla predazione. Ogni animale ucciso apre un debito.', 'Si nutre al pascolo. Esposizione all\'uccisione.'],
+        abitato: ['presenze vicino alle case, paura', 'Attraversamento tra cani e luci. Esposizione all\'uccisione.']
       };
       // scala grafica: "1 KM" sopra la barra
       const barra = document.querySelector('.map-scala-barra'), etichetta = document.querySelector('.map-scala-km');
@@ -373,7 +373,7 @@
         if (h.tipo === 'evento') {
           const n = h.n;
           cls += ' conflitto';
-          html = `<div class="tt-title">${n.titolo} [${n.data}]</div><div class="tt-sub">evento simulato della seduta</div><div>${n.testo}</div>`;
+          html = `<div class="tt-title">${n.titolo} [momento ${n.momento}]</div><div class="tt-sub">evento simulato della seduta${n.causa ? ' · causa: ' + n.causa : ''}</div><div>${n.testo}</div>`;
         } else if (h.tipo === 'nodo') {
           const n = h.n;
           cls += ' conflitto';
@@ -384,11 +384,11 @@
           html = `<div class="tt-title">${d.uso}${d.strada ? ' · strada' : ''}</div>${dove ? `<div class="tt-sub">${dove}</div>` : ''}
             <div class="tt-row"><b class="specie">Canis lupus</b><span>presenza ${pct(d.lupo)}</span></div>
             <div class="tt-row"><b class="specie">Homo sapiens</b><span>presenza ${pct(d.umano)}</span></div>`;
-          const c = COSTI[d.tipo];
-          if (c && (d.tipo === CF.PRESIDIO || d.conflitto >= this.cfg.TERRITORIO.SOGLIA_CONFLITTO)) {
-            cls += d.tipo === CF.PRESIDIO ? ' convivenza' : ' conflitto';
-            html += `<div class="tt-sep">${c[0]}${d.tipo === CF.PRESIDIO ? '' : ' · intensità ' + pct(d.conflitto)}</div>
-              <div class="tt-row"><b class="specie">Homo sapiens</b><span>${c[1]}</span></div><div class="tt-row"><b class="specie">Canis lupus</b><span>${c[2]}</span></div>`;
+          if (R.livello >= 2 && d.conflitto >= DN.territory.SOGLIA_SINTESI) {
+            const c = COSTI[d.pascolo ? 'pascolo' : 'abitato'];
+            cls += ' conflitto';
+            html += `<div class="tt-sep">Area di conflitto · intensità ${pct(d.conflitto)}</div>
+              <div class="tt-row"><b class="specie">Homo sapiens</b><span>${c[0]}</span></div><div class="tt-row"><b class="specie">Canis lupus</b><span>${c[1]}</span></div>`;
           }
         }
         tip.hidden = false;
@@ -522,12 +522,9 @@
       const nb = Math.round(this.conf / 100 * BARRE.n);
       if (nb !== this._nb) { this._nb = nb; this.barre.forEach((b, i) => b.setAttribute('fill', i < nb ? '#EE4747' : '#F4F0EE')); }
 
-      // eventi: grafico che scorre col calendario, ultimo evento
-      const E = this.app.eventi, F = this.cfg.EVENTI.FINESTRA_GIORNI;
+      // eventi: grafico per momenti (gesti), ultimo evento
+      const E = this.app.eventi;
       if (E.versione !== this._evVer) { this._evVer = E.versione; this._disegnaPunti(); this._disegnaEvento(); }
-      const gNow = E.giorno + E.acc / this.cfg.EVENTI.SECONDI_PER_GIORNO;
-      this.punti.setAttribute('transform', `translate(${(GR.x - GR.w * gNow / F).toFixed(2)} 0)`);
-      if (!E.ultimo && E.giorno !== this._gVuoto) { this._gVuoto = E.giorno; this._disegnaEvento(); }
 
       // verbale
       this._risposte(now);
@@ -554,10 +551,12 @@
       s += 'convivenza (instabilità) ' + this.inst.toFixed(2) + '\n';
       const st = app.corridors.stats;
       s += '\nCORRIDOI (% lunghezza)\n';
-      ['aperto', 'interrotto', 'trappola', 'conteso', 'tollerato'].forEach((k) => { s += k.padEnd(14) + f(st[k]) + '\n'; });
+      DN.corridors.STATI.forEach((k) => { s += k.padEnd(14) + f(st[k]) + '\n'; });
+      const md = app.eventi.medie(res);
+      s += '\nLIVELLO 3  media □ ' + md.bestiame.toFixed(2) + '  media × ' + md.ucciso.toFixed(2) + '  trappole ' + app.territory.trappole.length + '\n';
       s += '\nTAVOLA\n';
       Object.entries(app.territory.stats).forEach(([k, v]) => { s += k.padEnd(16) + (typeof v === 'number' ? f(v) : v) + '\n'; });
-      s += '\nEVENTI  giorno ' + app.eventi.giorno + ' (' + app.eventi.data(app.eventi.giorno) + ')  totale ' + app.eventi.lista.length + '\n';
+      s += '\nEVENTI  momento ' + app.eventi.momento + '  (gesti conclusi ' + sim.gestiConclusi + ')  totale ' + app.eventi.lista.length + '\n';
       s += 'console ' + (performance.now() - (app.consoleVista || -1e9) < 3000 ? 'collegata' : 'non collegata') + '\n';
       s += '\nfps ' + this._fps.v.toFixed(0) + '\n';
       document.getElementById('debug-text').textContent = s;
