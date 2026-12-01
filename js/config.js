@@ -89,10 +89,12 @@
        --------------------------------------------------------------- */
     TEMPO: {
       TICK_HZ: 10,
-      // Gli slider spinti seguono il gesto con un breve ritardo: 0,35 della distanza
-      // per tick a 10 Hz, circa mezzo secondo per arrivare. Finito il gesto
-      // finiscono la corsa e si fermano: il sistema non si muove mai da solo.
-      RESPONSE_RATE: 0.35,          // quanto della distanza dal target si copre per tick
+      // Gli slider spinti seguono il gesto subito, con una corsa breve e continua
+      // (60 passi al secondo, indipendente da TICK_HZ): in CORSA_MS ne coprono
+      // il 63%, in 3 × CORSA_MS il 95%. La console anima con la stessa curva.
+      // Il sistema non si muove mai da solo.
+      SLIDER_HZ: 60,
+      CORSA_MS: 90,
       SOGLIA_QUIETE: 0.25,          // sotto questa distanza dal target lo slider si ferma
       FINE_GESTO_MS: 600,           // senza cambiamenti per questo tempo il gesto è finito
       RITORNO_MS: 500,              // ritorno di uno slider non manovrabile dopo il rilascio
@@ -121,6 +123,11 @@
       // presenza del lupo: quota di territorio con Branchi = 0 e Branchi = 100
       PRESENZA_AREA_MIN: 0.05,
       PRESENZA_AREA_MAX: 0.48,
+      // posizione del lupo sulla mappa (territory.js, _presenze)
+      AMPLIFICA_LUPO: 2,          // scarto da 50 di CONFINARE e NUTRIRSI, moltiplicato
+      SPINTA_UMANA: 0.85,         // quanto l'occupazione umana (pascoli compresi) respinge
+      RICHIAMO_PASCOLI: 0.8,      // quanto i pascoli scoperti attirano se NUTRIRSI è alto
+      LIBERO_RIFERIMENTO: 0.66,   // quota di tavola non occupata da Homo sapiens con tutto a 50
       EVITA_PAESI_CELLE: 7,         // distanza a cui il lupo evita i paesi (con confinare = 0)
       EVITA_STRADE_CELLE: 2.5,
       SOGLIA_CONFLITTO: 0.12        // intensità minima per disegnare una zona di conflitto

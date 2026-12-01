@@ -9,9 +9,10 @@
         (pascolo attorno alle malghe, margini di bosco resi pascolo, case
         sparse); isoipse, strade principali e locali aperte, malghe (■ solo
         se c'è pascolo attorno), nomi dei centri abitati;
-     2. presenze (T.presVersion, Co.version): aree con bordo — presenza di
-        Canis lupus (beige) e di Homo sapiens (grigio), semitrasparenti
-        così strade e nomi restano leggibili; aree di conflitto (rosso con
+     2. presenze (T.presVersion, Co.version): presenza di Canis lupus
+        (beige con contorno) e di Homo sapiens (grigio su tutta
+        l'occupazione umana, pascoli compresi; più scuro dove si abita),
+        semitrasparenti sopra il foglio 1; aree di conflitto (rosso con
         alone); corridoi (doppio tratteggio beige, con // rossi se contesi
         e ▽ se trappola); pascoli (frecce);
      3. conflitti (anche eventi.versione): eventi della seduta
@@ -19,10 +20,6 @@
    Il livello (1, 2, 3: manopola della console, tasti 1/2/3, seriale
    "livello:n") sceglie fino a quale foglio si vede la tavola; un foglio
    nascosto non si ridisegna, la simulazione continua.
-   Dentro le aree delle specie il pattern e le isoipse restano visibili con
-   un colore adatto al fondo (clip sulle aree). I colori del foglio 2 sono
-   calcolati perché, posati con trasparenza sul foglio 1, diano gli stessi
-   colori delle aree piene.
 
    Vista fissa (lo schermo dell'installazione non si tocca): la tavola sta
    tutta nel riquadro, centrata, con la proporzione 4:3 dell'atlante (nessun
@@ -41,19 +38,19 @@
   const PAL = {
     carta: '#FFFFFF',
     inchiostro: '#2E2A29',
-    umano: '#ABAAA9',
-    umanoBordo: '#6F6967',
-    lupo: '#DFD7D3',
-    lupoBordo: '#BDAA9F',
     rosso: '#EE4747',
     rossoChiaro: '#F5A3A3',
-    corridoio: '#C3A595',
-    patternBianco: 'rgba(70,70,70,0.5)',
-    patternLupo: 'rgba(120,102,94,0.55)',
-    patternUmano: 'rgba(255,255,255,0.42)',
-    isoBianco: 'rgba(0,0,0,0.12)',
-    isoLupo: 'rgba(255,255,255,0.6)',
-    isoUmano: 'rgba(255,255,255,0.3)'
+    corridoio: '#C3A595'
+  };
+  /* foglio 2: aree delle specie, posate con trasparenza sopra il foglio 1.
+     Homo sapiens in due passi: un grigio deciso su tutta l'occupazione umana
+     (pascoli compresi: il pascolo diventa grigio-giallo, distinto dal beige
+     di Canis lupus), poi un secondo grigio dove si abita (paesi, case,
+     strade, malghe): sommati danno circa il 50%. */
+  const SPECIE = {
+    lupo:          { fill: 'rgba(214,190,168,0.55)', bordo: 'rgb(160,128,104)' },
+    umano:         { fill: 'rgba(108,114,124,0.32)', bordo: 'rgb(90,84,82)' },
+    umanoAbitato:  { fill: 'rgba(108,114,124,0.26)' }
   };
   /* foglio 1: colori, opacità e spessori del compositore dell'atlante
      (Atlante-Lessinia/src/compositore.js), nell'ordine di disegno */
@@ -79,28 +76,10 @@
   const FONT = '"JetBrains Mono", "IBM Plex Mono", Menlo, monospace';
   const SOGLIA_UMANO = 0.3;
   const SOGLIA_LUPO = 0.5;
-  const ALFA_SPECIE = 0.6;      // opacità delle aree delle specie sopra il foglio del territorio
-
-  /* ---------------- colori del velo -------------------------------------
-     Le aree delle specie sono posate con opacità ALFA_SPECIE sopra il
-     territorio. Per non cambiarne l'aspetto, ogni colore si calcola in
-     modo che, sopra ciò che il foglio 1 ha nello stesso punto (bianco,
-     pattern o isoipse), il risultato sia il colore delle aree piene.
-     -------------------------------------------------------------------- */
-  const BIANCO = [255, 255, 255];
   function rgba(c) {
     if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1];
     const v = c.match(/[\d.]+/g).map(Number);
     return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
-  }
-  // il colore c posato sul colore pieno `sotto`
-  function sopra(c, sotto) {
-    const a = rgba(c);
-    return [0, 1, 2].map((i) => a[3] * a[i] + (1 - a[3]) * sotto[i]);
-  }
-  // il colore pieno da posare con opacità A sopra `sotto` perché il risultato sia `voluto`
-  function velo(voluto, sotto, A) {
-    return 'rgb(' + [0, 1, 2].map((i) => Math.round(U.clamp((voluto[i] - (1 - A) * sotto[i]) / A, 0, 255))).join(',') + ')';
   }
 
   /* --------------------------------------------------------------------
@@ -218,9 +197,8 @@
       this.u = 1;                   // px per unità del riferimento (vedi main)
       this.livello = 3;             // fogli visibili: 1 territorio, 2 + presenze, 3 + conflitti
       this._livelloMostrato = 0;
-      // tre fogli di cache (territorio, presenze, conflitti) e un foglio di lavoro per il velo
+      // tre fogli di cache (territorio, presenze, conflitti)
       this.fogli = [0, 1, 2].map(() => document.createElement('canvas'));
-      this.velo = document.createElement('canvas');
       this.chiavi = ['', '', ''];
       this.geomKey = '';
       this.k = 1; this.ox = 0; this.oy = 0;
@@ -267,7 +245,7 @@
       this.cw = Math.max(200, r.width); this.ch = Math.max(120, r.height);
       c.width = Math.round(this.cw * dpr); c.height = Math.round(this.ch * dpr);
       c.style.width = this.cw + 'px'; c.style.height = this.ch + 'px';
-      this.fogli.concat(this.velo, this.fondo, this.lavoro).forEach((f) => { f.width = c.width; f.height = c.height; });
+      this.fogli.concat(this.fondo, this.lavoro).forEach((f) => { f.width = c.width; f.height = c.height; });
       this.chiavi = ['', '', ''];
       this.fondoKey = '';
       this.k = Math.min(this.cw / W, this.ch / H);
@@ -283,6 +261,7 @@
       const T = this.T, W = T.W, H = T.H, soglia = this.cfg.TERRITORIO.SOGLIA_CONFLITTO;
       this.gLupo = aree(T.presenza, W, H, SOGLIA_LUPO);
       this.gUmano = aree(T.umano, W, H, SOGLIA_UMANO);
+      this.gUmanoAbitato = aree(T.umanoAbitato, W, H, SOGLIA_UMANO);
       // conflitto: solo i tipi che sono conflitto (non il pascolo custodito), sfumato in macchie
       const CF = DN.territory.CONFLITTO, c = new Float32Array(T.N);
       for (let i = 0; i < T.N; i++) c[i] = T.tipoConflitto[i] && T.tipoConflitto[i] !== CF.PRESIDIO ? T.conflitto[i] : 0;
@@ -370,8 +349,8 @@
       return g;
     }
 
-    /* isoipse nel colore dato (il foglio 2 le ripete dentro le aree delle specie) */
-    _suolo(g, colPat, colIso) {
+    /* isoipse del foglio 1 */
+    _suolo(g, colIso) {
       this._mappa(g);
       g.strokeStyle = colIso; g.lineWidth = this._mm(TERRA.isoipse[1]);
       g.globalAlpha = TERRA.isoipse[2]; g.stroke(this.isoipse); g.globalAlpha = 1;
@@ -413,7 +392,7 @@
       const g = this._apri(this.fogli[0]);
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.fondo, 0, 0); this._schermo(g);
       this._cambiamenti(g);
-      this._suolo(g, null, TERRA.isoipse[0]);
+      this._suolo(g, TERRA.isoipse[0]);
       this._viabilita(g, q);
       this._malghe(g, q);
       this._luoghi(g, q);
@@ -446,31 +425,19 @@
 
     /* foglio 2 — presenze: aree delle specie, aree di conflitto, corridoi, pascoli */
     _disegnaPresenze() {
-      const u = this.u, dpr = this.dpr, q = u / this.k, A = ALFA_SPECIE;
-
-      // aree delle specie: piene sul foglio di lavoro, poi posate con trasparenza
-      const v = this._apri(this.velo);
-      const patSotto = sopra(PAL.patternBianco, BIANCO), isoSotto = sopra(PAL.isoBianco, BIANCO);
-      const area = (geo, fondo, bordo, colPat, colIso) => {
-        const f = sopra(fondo, BIANCO);
-        this._mappa(v);
-        v.fillStyle = velo(f, BIANCO, A); v.fill(geo.fill);
-        v.save(); v.clip(geo.fill);
-        this._suolo(v, velo(sopra(colPat, f), patSotto, A), velo(sopra(colIso, f), isoSotto, A));
-        v.restore();
-        this._mappa(v);
-        v.strokeStyle = velo(sopra(bordo, BIANCO), BIANCO, A); v.lineWidth = 1.4 * q; v.stroke(geo.line);
-      };
-      area(this.gLupo, PAL.lupo, PAL.lupoBordo, PAL.patternLupo, PAL.isoLupo);      // presenza di Canis lupus
-      area(this.gUmano, PAL.umano, PAL.umanoBordo, PAL.patternUmano, PAL.isoUmano); // presenza di Homo sapiens
-      v.restore();
-
+      const u = this.u, dpr = this.dpr, q = u / this.k;
       const g = this._apri(this.fogli[1]);
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.globalAlpha = A; g.drawImage(this.velo, 0, 0); g.globalAlpha = 1;
+      this._mappa(g);
+
+      // presenza di Canis lupus: area piena con contorno
+      g.fillStyle = SPECIE.lupo.fill; g.fill(this.gLupo.fill);
+      g.strokeStyle = SPECIE.lupo.bordo; g.lineWidth = 1.4 * q; g.stroke(this.gLupo.line);
+      // presenza di Homo sapiens: occupazione (pascoli compresi), poi più scuro dove si abita
+      g.fillStyle = SPECIE.umano.fill; g.fill(this.gUmano.fill);
+      g.strokeStyle = SPECIE.umano.bordo; g.lineWidth = 0.8 * q; g.stroke(this.gUmano.line);
+      g.fillStyle = SPECIE.umanoAbitato.fill; g.fill(this.gUmanoAbitato.fill);
 
       // aree di conflitto, con alone
-      this._mappa(g);
       g.save();
       g.shadowColor = 'rgba(238,71,71,0.55)'; g.shadowBlur = 14 * u * dpr;
       g.fillStyle = 'rgba(245,150,140,0.32)'; g.fill(this.gAlone.fill);

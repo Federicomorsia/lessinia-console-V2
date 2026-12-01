@@ -56,9 +56,17 @@
       canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, held, motion: app.sim.motion, gesti: eta, contributi, livello: app.renderer.livello });
     };
 
+    // slider: passo rapido, così la corsa degli slider spinti è continua
+    let tSlider = performance.now();
+    setInterval(() => {
+      const now = performance.now();
+      app.sim.tick(Math.min(0.1, (now - tSlider) / 1000));
+      tSlider = now;
+    }, 1000 / cfg.TEMPO.SLIDER_HZ);
+    // mappa, corridoi, eventi: passo fisso TICK_HZ sullo stato più recente
     const dt = 1 / cfg.TEMPO.TICK_HZ;
     setInterval(() => {
-      const res = app.sim.tick();
+      const res = app.sim.result;
       app.territory.update(res, app.bus.values, dt);
       // i corridoi disegnati sulla mappa seguono gli slider; non tornano nei numeri
       app.corridors.maybeCompute(performance.now(), app.bus.values, false);

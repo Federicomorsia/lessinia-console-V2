@@ -188,10 +188,6 @@
       this.pairSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       this.pairSvg.setAttribute('class', 'pair-arcs');
       root.appendChild(this.pairSvg);
-      this.linkSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      this.linkSvg.setAttribute('class', 'link-arcs');
-      this.linkSvg.innerHTML = '<defs><marker id="punta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="#1A1A1A"/></marker></defs><g></g>';
-      root.appendChild(this.linkSvg);
       this.consoleRoot = root;
 
       document.getElementById('btn-reset').addEventListener('click', () => this.canale.send({ t: 'reset' }));
@@ -284,34 +280,6 @@
       svg.innerHTML = html;
     }
 
-    /* linee "chi spinge chi", dallo stato mandato dalla tavola */
-    _linee() {
-      const T = this.cfg.TEMPO;
-      const rr = this.consoleRoot.getBoundingClientRect();
-      const cap = {};
-      for (const id in this.faders) {
-        const b = this.faders[id].cap.getBoundingClientRect();
-        cap[id] = [b.left + b.width / 2 - rr.left, b.top + b.height / 2 - rr.top, b.width];
-      }
-      const cimaGuide = Object.values(this.faders)[0].track.getBoundingClientRect().top - rr.top;
-      let html = '';
-      this.contributi.forEach(([i, j, c]) => {
-        if (this._tenuto(j) || Math.abs(c) < T.SOGLIA_RISPOSTA) return;
-        const muove = Math.abs((this.targets[j] !== undefined ? this.targets[j] : this.values[j]) - this.values[j]);
-        const recente = this._tenuto(i) || (this.gesti[i] || 1e9) < 8000;
-        if (!recente && muove < 1.2) return;
-        const op = U.clamp(Math.abs(c) / 14, 0.25, 1) * (recente ? 1 : 0.55);
-        const [x1, y1, w1] = cap[i], [x2, y2, w2] = cap[j];
-        const dir = x2 > x1 ? 1 : -1;
-        const sx = x1 + dir * w1 / 2, tx = x2 - dir * (w2 / 2 + 3);
-        const h = Math.min(26 + Math.abs(tx - sx) * 0.18, (Math.min(y1, y2) - cimaGuide) / 0.75);
-        html += `<path d="M${sx} ${y1} C${sx + dir * 20} ${y1 - h} ${tx - dir * 20} ${y2 - h} ${tx} ${y2}" style="opacity:${op.toFixed(2)};stroke-width:${(0.8 + Math.abs(c) / 20).toFixed(1)}" marker-end="url(#punta)"/>`;
-        html += `<text x="${tx + dir * 4}" y="${y2 - 10}" style="opacity:${op.toFixed(2)}">${c > 0 ? '▲' : '▼'}</text>`;
-      });
-      if (html !== this._linkHtml) { this.linkSvg.querySelector('g').innerHTML = html; this._linkHtml = html; }
-      this.linkSvg.setAttribute('width', rr.width); this.linkSvg.setAttribute('height', rr.height);
-    }
-
     _tenuto(id) { return id in this.mano || !!this.held[id]; }
 
     /* posizione da disegnare: la mano, il dito su uno slider bloccato,
@@ -351,10 +319,22 @@
         this.stato.className = 'collegamento ' + (collegata ? 'attivo' : 'assente');
         this.stato.textContent = collegata ? 'tavola collegata' : 'in attesa della tavola: apri index.html';
       }
+      // gli slider spinti: la console anima da sé verso la posizione d'arrivo
+      // (targets) con la stessa curva della tavola, a ogni fotogramma, senza
+      // aspettare i valori della tavola (arrivano a scatti)
+      const passo = 1 - Math.exp(-Math.min(100, now - (this._tPrec || now)) / this.cfg.TEMPO.CORSA_MS);
+      this._tPrec = now;
       for (const id in this.faders) {
         const f = this.faders[id];
-        const v = this._mostrato(id, now);
+        let v = this._mostrato(id, now);
         const held = this._tenuto(id);
+        const meta = this.targets[id] !== undefined ? this.targets[id] : v;
+        if (held || id in this.finto || this.ritorno[id] || f.vis === undefined) f.vis = v;
+        else {
+          f.vis += (meta - f.vis) * passo;
+          if (Math.abs(meta - f.vis) < 0.05) f.vis = meta;
+          v = f.vis;
+        }
         f.root.classList.toggle('preso', id in this.finto);
         if (Math.abs(v - f.last) > 0.01) {
           f.cap.style.bottom = `calc(${v}% - ${v * CAP_H / 100}px)`;
@@ -370,7 +350,6 @@
         f.root.classList.toggle('held', held);
         f.root.classList.toggle('auto', f.glow > 0.08);
       }
-      this._linee();
     }
   }
 

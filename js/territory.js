@@ -150,7 +150,8 @@
       this.presenza = new Float32Array(N);      // presenza del lupo 0..1 (morbida)
       this.maskLupo = new Uint8Array(N);
       this.zonaLupo = new Float32Array(N);      // presenza allargata (raggio d'azione)
-      this.umano = new Float32Array(N);         // presenza umana 0..1
+      this.umano = new Float32Array(N);         // presenza umana 0..1 (pascoli compresi)
+      this.umanoAbitato = new Float32Array(N);  // presenza umana senza i pascoli
       this.conflitto = new Float32Array(N);
       this.tipoConflitto = new Uint8Array(N);
       this.counts = { pascolo: -1, espansione: -1, case: -1, locali: -1 };
@@ -247,15 +248,41 @@
       this.version++;
     }
 
-    /* presenza del lupo, presenza umana, conflitti */
+    /* presenza umana, presenza del lupo, conflitti */
     _presenze(stato, v) {
       const C = this.cfg.TERRITORIO, W = this.W, H = this.H, N = this.N, cls = this.cls;
       const avv = v.confinare / 100, pr = v.nutrirsi / 100, prot = v.presidiare / 100;
       const abb = v.monitorare / 100, fb = v.riprodursi / 100;
-      const Ra = C.EVITA_PAESI_CELLE * (1 - 0.75 * avv) + 0.6;
-      const Rr = C.EVITA_STRADE_CELLE * (1 - 0.6 * avv) + 0.4;
-      // il richiamo dei pascoli: se il lupo preda il domestico e le greggi sono scoperte
-      const richiamo = 0.45 * pr * (1 - 0.7 * prot);
+
+      // presenza umana (prima: respinge il lupo), due campi sfumati di una cella:
+      // - umanoAbitato: paesi e case sparse 1; strade aperte 0,55 / 0,45 / 0,35
+      //   (principali, secondarie, locali); malghe attive 0,6
+      // - umano: come sopra, più i pascoli a 0,6
+      const ab = new Float32Array(N), um = new Float32Array(N), sr = this.stradaRango;
+      for (let i = 0; i < N; i++) {
+        let u = 0;
+        if (cls[i] === K.ABITATO) u = 1;
+        if (sr[i]) u = Math.max(u, sr[i] === 1 ? 0.55 : sr[i] === 2 ? 0.45 : 0.35);
+        ab[i] = u;
+      }
+      this.malghe.forEach((m) => { if (this.dPascolo[m.idx] <= 1.5) ab[m.idx] = Math.max(ab[m.idx], 0.6); });
+      for (let i = 0; i < N; i++) um[i] = this.pascolo[i] ? Math.max(ab[i], 0.6) : ab[i];
+      this.umanoAbitato = boxBlur(ab, W, H, 1);
+      this.umano = boxBlur(um, W, H, 1);
+      const Um = this.umano;
+
+      // gli slider di Canis lupus restano quasi sempre tra 35 e 65 (pesi della
+      // matrice ≤ 0,4): per la posizione sulla mappa lo scarto da 50 è raddoppiato.
+      // Le formule dei conflitti usano i valori veri.
+      const amp = (x) => U.clamp(0.5 + C.AMPLIFICA_LUPO * (x - 0.5), 0, 1);
+      const aC = amp(avv), aN = amp(pr);
+      const Ra = C.EVITA_PAESI_CELLE * (1 - 0.75 * aC) + 0.6;
+      const Rr = C.EVITA_STRADE_CELLE * (1 - 0.6 * aC) + 0.4;
+      // l'occupazione umana (pascoli compresi) respinge: meno se CONFINARE è alto
+      const spinta = C.SPINTA_UMANA * (1 - 0.6 * aC);
+      // il richiamo dei pascoli: forte se NUTRIRSI è alto e le greggi sono scoperte;
+      // con PRESIDIARE alto diventa negativo (pascoli custoditi evitati)
+      const richiamo = C.RICHIAMO_PASCOLI * (aN * (1 - 0.8 * prot) - 0.25 * prot);
       // RIPRODURSI basso: presenza frammentata (rumore fisso: la mappa non si muove da sola)
       const frag = (1 - fb) * 0.5;
       const campo = new Float32Array(N);
@@ -266,14 +293,20 @@
         const x = i % W, y = (i / W) | 0;
         let f = this.idoneita[i]
           * (1 - Math.exp(-this.dAb[i] / Ra))
-          * (1 - 0.55 * Math.exp(-this.dStrada[i] / Rr));
+          * (1 - 0.55 * Math.exp(-this.dStrada[i] / Rr))
+          * (1 - spinta * Um[i]);
         f += richiamo * Math.exp(-this.dPascolo[i] / 2.5);
         if (frag > 0) f += frag * (this.noise(x * 0.32, y * 0.32) - 0.5) * 2;
         campo[i] = f;
         vals.push(f);
       }
-      // l'area mostrata dipende dall'elemento Branchi (stato.elementi.branchi)
-      const frac = C.PRESENZA_AREA_MIN + (C.PRESENZA_AREA_MAX - C.PRESENZA_AREA_MIN) * stato.elementi.branchi / 100;
+      // l'area mostrata dipende dall'elemento Branchi (stato.elementi.branchi),
+      // misurata sul territorio non occupato da Homo sapiens: con più pascoli,
+      // case e strade lo spazio dei lupi si stringe (a 50/50 resta la quota di Branchi)
+      let libere = 0;
+      for (let i = 0; i < N; i++) if (Um[i] <= 0.3) libere++;
+      const frac = (C.PRESENZA_AREA_MIN + (C.PRESENZA_AREA_MAX - C.PRESENZA_AREA_MIN) * stato.elementi.branchi / 100)
+        * (libere / N) / C.LIBERO_RIFERIMENTO * N / vals.length;
       vals.sort((a, b) => a - b);
       const thr = vals[Math.max(0, Math.min(vals.length - 1, Math.floor(vals.length * (1 - frac))))];
       this.soglia = thr;
@@ -284,19 +317,6 @@
         M[i] = campo[i] >= thr ? 1 : 0;
       }
       this.zonaLupo = boxBlur(P, W, H, 1);
-
-      // presenza umana: paesi, pascoli attivi e (poco) le strade, sfumata di una cella
-      // così una strada isolata non disegna un'area, mentre paesi e pascoli sì
-      const um = new Float32Array(N), sr = this.stradaRango;
-      for (let i = 0; i < N; i++) {
-        let u = 0;
-        if (cls[i] === K.ABITATO) u = 1;
-        else if (this.pascolo[i]) u = 0.6;          // pascolo attivo (la prateria non pascolata no)
-        if (sr[i]) u = Math.max(u, sr[i] === 1 ? 0.55 : sr[i] === 2 ? 0.4 : 0.2);
-        um[i] = u;
-      }
-      this.umano = boxBlur(um, W, H, 1);
-      const Um = this.umano;
 
       // conflitti: dove le due presenze si toccano
       const Cf = this.conflitto, Tc = this.tipoConflitto, Z = this.zonaLupo;

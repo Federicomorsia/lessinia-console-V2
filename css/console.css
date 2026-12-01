@@ -319,9 +319,6 @@ svg.pair-arcs text { font-family: var(--mono); font-size: 10.5px; letter-spacing
 @media (prefers-reduced-motion: reduce) { .livello-manopola { transition: none; } }
 
 /* chi spinge chi */
-svg.link-arcs { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
-svg.link-arcs path { fill: none; stroke: var(--lupo); stroke-linecap: round; transition: opacity .3s; }
-svg.link-arcs text { font-family: var(--mono); font-size: 10px; fill: var(--lupo); text-anchor: middle; }
 
 /* ---------- debug ---------- */
 #debug {

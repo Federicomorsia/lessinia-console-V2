@@ -78,8 +78,8 @@
          (le catene, es. ABITARE → ALLEVARE → PRESIDIARE, si risolvono qui);
        - Canis lupus, formula assoluta, sulle posizioni d'arrivo:
            target = 50 + Σ_i W[i][j] · (v_i − 50).
-     Gli slider spinti vanno verso il target coprendo RESPONSE_RATE della
-     distanza per tick (circa mezzo secondo per arrivare).
+     Gli slider spinti vanno verso il target con una corsa continua
+     (costante di tempo CORSA_MS, circa 0,3 s per arrivare).
      Fine del gesto: lo slider viene lasciato, oppure FINE_GESTO_MS senza
      cambiamenti. Gli slider spinti finiscono la corsa e si fermano.
 
@@ -179,19 +179,22 @@
       this.versione++;
     }
 
-    tick() {
+    /* passo degli slider: dt in secondi (chiamato SLIDER_HZ volte al secondo) */
+    tick(dt) {
       const T = this.cfg.TEMPO, bus = this.bus, v = bus.values;
-      const dt = 1 / T.TICK_HZ;
+      dt = dt || 1 / T.SLIDER_HZ;
+      const k = 1 - Math.exp(-dt * 1000 / T.CORSA_MS);
+      const smorza = Math.pow(0.85, dt * 10), lascia = Math.pow(0.7, dt * 10);
       if (this.gesto && performance.now() - this.gesto.ultimo > T.FINE_GESTO_MS) this.gesto = null;
 
       this.ids.forEach((j) => {
-        if (bus.isHeld(j)) { this._targets[j] = v[j]; this.motion[j] *= 0.7; return; }
+        if (bus.isHeld(j)) { this._targets[j] = v[j]; this.motion[j] *= lascia; return; }
         if (this.gesto && this.gesto.mossi.has(j)) { this._targets[j] = v[j]; }
         const target = this._targets[j], d = target - v[j];
         // vicino al target si ferma del tutto: niente micro-movimenti infiniti
-        const next = Math.abs(d) < T.SOGLIA_QUIETE ? target : v[j] + d * T.RESPONSE_RATE;
+        const next = Math.abs(d) < T.SOGLIA_QUIETE ? target : v[j] + d * k;
         const speed = Math.abs(next - v[j]) / dt;
-        this.motion[j] = this.motion[j] * 0.85 + speed * 0.15;
+        this.motion[j] = this.motion[j] * smorza + speed * (1 - smorza);
         v[j] = next;
       });
 
