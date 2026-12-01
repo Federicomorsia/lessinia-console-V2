@@ -165,7 +165,7 @@
       const stato = (i) => {
         const k = cls[i];
         if ((sr[i] && !nuovi.has(i)) || k === K.ABITATO) return 'interrotto';
-        const pascolo = k === K.PRATERIA;
+        const pascolo = T.pascolo[i] === 1;
         if (pascolo && al >= C.SOGLIA_CONTESO_ALLEVARE && pr < C.SOGLIA_CONTESO_PRESIDIARE) return 'conteso';
         if (pressione(i) > C.SOGLIA_TRAPPOLA) return 'trappola';
         if (pascolo && pr >= C.SOGLIA_TOLLERATO) return 'tollerato';

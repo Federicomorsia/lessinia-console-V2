@@ -3,12 +3,12 @@
    Tre fogli sovrapposti, ognuno ridisegnato solo quando cambia ciò che
    contiene, poi composti nell'ordine sulla tavola:
      1. territorio (T.version): come il compositore dell'atlante
-        (reference-mappa-nuova.png) — aree piene di bosco, prateria,
-        arbusteto, roccia, abitato (vettori OSM, in cache: si ridisegnano
-        solo al ridimensionamento); sopra, le celle che gli slider cambiano
-        (pascolo abbandonato → arbusteto, pascolo nuovo, case nuove);
-        isoipse, strade principali e locali, malghe (■ attiva, □ senza
-        pascolo vicino), nomi dei centri abitati;
+        (reference-mappa-nuova.png) — aree piene di bosco, prateria non
+        pascolata, roccia, abitato (vettori OSM, in cache: si ridisegnano
+        solo al ridimensionamento); sopra, ciò che gli slider cambiano
+        (pascolo attorno alle malghe, margini di bosco resi pascolo, case
+        sparse); isoipse, strade principali e locali aperte, malghe (■ solo
+        se c'è pascolo attorno), nomi dei centri abitati;
      2. presenze (T.presVersion, Co.version): aree con bordo — presenza di
         Canis lupus (beige) e di Homo sapiens (grigio), semitrasparenti
         così strade e nomi restano leggibili; aree di conflitto (rosso con
@@ -47,7 +47,6 @@
     lupoBordo: '#BDAA9F',
     rosso: '#EE4747',
     rossoChiaro: '#F5A3A3',
-    strada: '#5B5351',
     corridoio: '#C3A595',
     patternBianco: 'rgba(70,70,70,0.5)',
     patternLupo: 'rgba(120,102,94,0.55)',
@@ -60,14 +59,19 @@
      (Atlante-Lessinia/src/compositore.js), nell'ordine di disegno */
   const TERRA = {
     foglio: '#FBFBF8',
+    // aree di base (dati OSM), in cache. La prateria qui è quella non pascolata:
+    // la stessa tinta dell'atlante, più chiara. L'arbusteto non si disegna
+    // (come nel riferimento: resta il foglio).
     aree: [                                  // [chiave in dati.aree, colore, opacità]
       ['bosco', '#B9CDAE', 0.7],
-      ['prateria', '#EEE7C8', 0.8],
-      ['arbusteto', '#DDE2C6', 0.8],         // arbusteto OSM e pascolo abbandonato insieme
+      ['prateria', '#EEE7C8', 0.35],
       ['roccia', '#E3E1DC', 0.8],
       ['abitato', '#E2DEDA', 0.8]
     ],
-    isoipse: ['#A8957C', 0.12],              // colore, mm
+    // pascolo: la prateria usata attorno alle malghe, con il colore pieno
+    // della prateria dell'atlante (cambia con ALLEVARE, si ridisegna sopra)
+    pascolo: ['#EEE7C8', 0.8],
+    isoipse: ['#A8957C', 0.12, 0.4],         // colore, mm, opacità
     locali: ['#9A938C', 0.22],
     principali: ['#8C7F73', 0.5],
     malga: ['#1D2226', 1.1]                  // colore, lato del quadrato in mm
@@ -241,7 +245,7 @@
       // colori delle aree già posati sul foglio (per le celle cambiate, dipinte piene)
       const foglio = rgba(TERRA.foglio);
       this.pieno = {};
-      TERRA.aree.forEach(([key, col, a]) => {
+      TERRA.aree.concat([['pascolo'].concat(TERRA.pascolo)]).forEach(([key, col, a]) => {
         const c = rgba(col);
         this.pieno[key] = 'rgb(' + [0, 1, 2].map((i) => Math.round(a * c[i] + (1 - a) * foglio[i])).join(',') + ')';
       });
@@ -291,7 +295,7 @@
       for (let y = 3, r = 0; y < H; y += passo, r++) {
         for (let x = 3 + (r % 2 ? 4 : 0); x < W; x += passo) {
           const i = y * W + x;
-          if (T.cls[i] !== K.PRATERIA || U.hash2(x, y, 5) > 0.6) continue;
+          if (!T.pascolo[i] || U.hash2(x, y, 5) > 0.6) continue;
           if (T.dMalga && T.dMalga[i] < 2) continue;
           const rischio = T.tipoConflitto[i] === CF.PREDAZIONE && T.conflitto[i] >= soglia * 0.6;
           pas.push({ x: x + 0.5, y: y + 0.5, rischio });
@@ -369,7 +373,8 @@
     /* isoipse nel colore dato (il foglio 2 le ripete dentro le aree delle specie) */
     _suolo(g, colPat, colIso) {
       this._mappa(g);
-      g.strokeStyle = colIso; g.lineWidth = this._mm(TERRA.isoipse[1]); g.stroke(this.isoipse);
+      g.strokeStyle = colIso; g.lineWidth = this._mm(TERRA.isoipse[1]);
+      g.globalAlpha = TERRA.isoipse[2]; g.stroke(this.isoipse); g.globalAlpha = 1;
     }
 
     /* spessore in mm del foglio di riferimento → celle (mai sotto mezzo pixel) */
@@ -415,24 +420,28 @@
       g.restore();
     }
 
-    /* celle che gli slider hanno cambiato rispetto ai dati, nel colore pieno
-       della nuova classe; il contorno è ammorbidito (marching squares) così
-       non si vedono i quadretti da 120 m */
+    /* ciò che gli slider cambiano sopra le aree di base:
+       - pascolo dentro le praterie: colore pieno del pascolo, solo dentro i
+         poligoni reali di prateria (il contorno delle celle è ammorbidito);
+       - margini di bosco resi pascolo: celle ammorbidite, colore del pascolo;
+       - case sparse: celle singole di abitato (quadrate, come le celle) */
     _cambiamenti(g) {
       const T = this.T, N = T.N, W = T.W, H = T.H;
-      const abb = new Float32Array(N), pas = new Float32Array(N), ab = new Float32Array(N);
+      const pasPrat = new Float32Array(N), pasNuovo = new Float32Array(N), case_ = new Path2D();
       const n = [0, 0, 0];
       for (let i = 0; i < N; i++) {
         const c = T.cls[i], b = T.base[i];
-        if (c === b) continue;
-        if (c === K.ARBUSTO && b === K.PRATERIA) { abb[i] = 1; n[0]++; }
-        else if (c === K.PRATERIA) { pas[i] = 1; n[1]++; }
-        else if (c === K.ABITATO) { ab[i] = 1; n[2]++; }
+        if (T.pascolo[i] && b === K.PRATERIA) { pasPrat[i] = 1; n[0]++; }
+        else if (T.pascolo[i]) { pasNuovo[i] = 1; n[1]++; }
+        else if (c === K.ABITATO && b !== K.ABITATO) { case_.rect(i % W, (i / W) | 0, 1, 1); n[2]++; }
       }
-      // pascolo abbandonato: diventa arbusteto solo dentro i poligoni di prateria
-      if (n[0]) this._posa(g, this.areeVet.prateria, this.pieno.arbusteto, 1, aree(abb, W, H, 0.5).fill);
-      if (n[1]) this._posa(g, [aree(pas, W, H, 0.5).fill], this.pieno.prateria, 1);
-      if (n[2]) this._posa(g, [aree(ab, W, H, 0.5).fill], this.pieno.abitato, 1);
+      if (n[0]) this._posa(g, this.areeVet.prateria, this.pieno.pascolo, 1, aree(pasPrat, W, H, 0.5).fill);
+      if (n[1]) this._posa(g, [aree(pasNuovo, W, H, 0.5).fill], this.pieno.pascolo, 1);
+      // la cella di abitato da sola sparirebbe sul pascolo: un filo del grigio delle strade
+      if (n[2]) {
+        this._mappa(g); g.fillStyle = this.pieno.abitato; g.fill(case_);
+        g.strokeStyle = TERRA.locali[0]; g.lineWidth = this._mm(0.15); g.stroke(case_);
+      }
     }
 
     /* foglio 2 — presenze: aree delle specie, aree di conflitto, corridoi, pascoli */
@@ -492,22 +501,18 @@
     }
 
     /* strade come nel compositore: locali (rango 2 e 3) sottili, principali
-       (rango 1) più spesse; una strada locale chiusa da ABITARE resta sulla
-       carta, tratteggiata e più chiara */
+       (rango 1) più spesse; una strada locale chiusa da ABITARE non si disegna */
     _viabilita(g, q) {
       const T = this.T;
       this._mappa(g);
-      const chiuse = new Path2D(), locali = new Path2D(), principali = new Path2D();
+      const locali = new Path2D(), principali = new Path2D();
       T.strade.forEach((s) => {
-        if (!s.aperta) this._linea(s.p, chiuse);
-        else if (s.r === 1) this._linea(s.p, principali);
+        if (!s.aperta) return;
+        if (s.r === 1) this._linea(s.p, principali);
         else this._linea(s.p, locali);
       });
       const [cl, wl] = TERRA.locali, [cp, wp] = TERRA.principali;
-      g.setLineDash([this._mm(0.6), this._mm(0.6)]);
-      g.globalAlpha = 0.55; g.strokeStyle = cl; g.lineWidth = this._mm(wl); g.stroke(chiuse);
-      g.globalAlpha = 1; g.setLineDash([]);
-      g.stroke(locali);
+      g.strokeStyle = cl; g.lineWidth = this._mm(wl); g.stroke(locali);
       g.strokeStyle = cp; g.lineWidth = this._mm(wp); g.stroke(principali);
     }
 
@@ -580,18 +585,15 @@
       g.strokeStyle = PAL.rosso; g.stroke(rosso);
     }
 
-    /* malghe: quadrato pieno se c'è pascolo vicino (attiva), vuoto se no */
+    /* malghe: si disegnano solo se c'è pascolo attorno; senza pascolo non compaiono */
     _malghe(g, q) {
-      const T = this.T, attive = new Path2D(), ferme = new Path2D();
+      const T = this.T, attive = new Path2D();
       const r = this._mm(TERRA.malga[1]) / 2;
       T.malghe.forEach((m) => {
-        const p = T.dPascolo && T.dPascolo[m.idx] <= 1.5 ? attive : ferme;
-        p.rect(m.x - r, m.y - r, 2 * r, 2 * r);
+        if (T.dPascolo && T.dPascolo[m.idx] <= 1.5) attive.rect(m.x - r, m.y - r, 2 * r, 2 * r);
       });
       this._mappa(g);
       g.fillStyle = TERRA.malga[0]; g.fill(attive);
-      g.fillStyle = TERRA.foglio; g.fill(ferme);
-      g.strokeStyle = TERRA.malga[0]; g.lineWidth = this._mm(0.22); g.stroke(ferme);
     }
 
     /* eventi della seduta sulla tavola (ultime settimane) */

@@ -104,15 +104,20 @@
        --------------------------------------------------------------- */
     TERRITORIO: {
       VELOCITA_TRANSIZIONE: 0.10,   // frazione del massimo di ciascun cambiamento per tick (circa 1 s)
-      // ALLEVARE: sotto PASCOLO_SOGLIA i pascoli più lontani dalle malghe si abbandonano
-      // e diventano arbusteto; sopra, il pascolo si allarga attorno alle malghe
-      PASCOLO_SOGLIA: 55,
-      ABBANDONO_MAX: 0.7,           // quota di praterie abbandonate con allevare = 0
-      ESPANSIONE_PASCOLO_MAX: 0.22, // praterie in più (rispetto alle esistenti) con allevare = 100
-      // ABITARE: sopra ABITATO_SOGLIA i paesi crescono lungo le strade
-      ABITATO_SOGLIA: 45,
-      ABITATO_ESPANSIONE_MAX: 1.6,  // celle nuove = abitato reale × questo, con abitare = 100
-      STRADE_LOCALI_MIN: 0.35,      // quota di strade locali aperte con abitare = 0
+      // ALLEVARE: il pascolo è la prateria usata attorno alle malghe. A 50 sono
+      // pascolo le praterie entro PASCOLO_RAGGIO_CELLE da una malga; sotto 50 la
+      // quota cala dalle più lontane (a 0 nessun pascolo, solo prateria); sopra 50
+      // si allarga alle praterie più lontane e ai margini di bosco vicini alle malghe
+      PASCOLO_RAGGIO_CELLE: 8,      // circa 1 km (celle da 120 m)
+      ESPANSIONE_PASCOLO_MAX: 0.22, // celle di bosco/margine rese pascolo con allevare = 100, rispetto alle praterie esistenti
+      // ABITARE: Homo sapiens decide strade e case sparse, non la crescita dei paesi.
+      // Sotto 50 le strade locali più lontane dai paesi si chiudono (non si disegnano);
+      // sopra 50 compaiono case sparse lungo le strade. Le case esistenti restano.
+      STRADE_LOCALI_MIN: 0.4,       // quota di strade locali aperte con abitare = 0 (da 50 in su tutte)
+      CASE_SPARSE_MAX: 60,          // case sparse con abitare = 100
+      CASE_DIST_STRADA: 1,          // celle: al massimo a questa distanza da una strada aperta
+      CASE_DIST_ABITATO: 3,         // celle: almeno a questa distanza da qualunque abitato
+      CASE_DIST_TRA: 3,             // celle: almeno a questa distanza tra due case nuove
       // presenza del lupo: quota di territorio con Branchi = 0 e Branchi = 100
       PRESENZA_AREA_MIN: 0.05,
       PRESENZA_AREA_MAX: 0.48,

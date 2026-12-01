@@ -2,10 +2,16 @@
    TERRITORY — la tavola a matrice della Lessinia e le presenze.
    Base: griglia reale (data/lessinia.js) con la classe di copertura di
    ogni cella (OpenStreetMap). Sopra, il territorio cambia con gli slider:
-   - ALLEVARE: i pascoli lontani dalle malghe si abbandonano (diventano
-     arbusteto) o, al contrario, il pascolo si allarga attorno alle malghe;
-   - ABITARE: i paesi crescono lungo le strade, le strade locali si aprono
-     o si chiudono;
+   - ALLEVARE: quale prateria è pascolo (campo `pascolo`, 0/1 per cella).
+     A 50 le praterie entro circa 1 km da una malga; sotto 50 la quota cala
+     dalle più lontane (a 0 solo prateria, nessun pascolo); sopra 50 il
+     pascolo si allarga alle praterie più lontane e ai margini di bosco
+     vicini alle malghe (l'unico caso in cui il bosco arretra). Non c'è
+     abbandono in arbusteto: la prateria non pascolata resta prateria;
+   - ABITARE: Homo sapiens decide strade e case sparse, non la crescita dei
+     paesi (l'abitato reale resta quello dei dati). Sotto 50 le strade locali
+     più lontane dai paesi si chiudono; sopra 50 compaiono case sparse lungo
+     le strade; le case esistenti restano sempre;
    - presenza del lupo: un campo continuo (bosco, quiete, distanza da paesi
      e strade, richiamo dei pascoli) di cui si mostra la parte più alta;
    - presenza umana: paesi, strade aperte, pascoli attivi;
@@ -17,7 +23,7 @@
   const U = DN.util;
 
   const K = { VUOTO: 0, BOSCO: 1, PRATERIA: 2, ARBUSTO: 3, ROCCIA: 4, ABITATO: 5 };
-  const NOMI = ['senza dato', 'bosco', 'prateria, pascolo', 'arbusteto', 'roccia', 'paesi e contrade'];
+  const NOMI = ['senza dato', 'bosco', 'prateria', 'arbusteto', 'roccia', 'paesi e contrade'];
   const CHIAVI = ['vuoto', 'bosco', 'prateria', 'arbusto', 'roccia', 'abitato'];
   // idoneità per il lupo per classe: bosco e arbusteto offrono rifugio
   const IDONEITA = [0.55, 1.0, 0.35, 0.85, 0.4, 0, 0.2];
@@ -81,14 +87,18 @@
       }).filter((q) => q.idx >= 0);
       this.dMalga = U.distanceField(W, H, (i) => malgaCella[i] === 1, 999);
 
-      // --- ordine di abbandono: prima le praterie più lontane dalle malghe --
+      // --- ordine del pascolo: prima le praterie più vicine alle malghe -----
+      // (è l'ordine di abbandono di prima, letto al contrario: sotto 50 il
+      // pascolo si ritira partendo dalle praterie più lontane)
       const prat = [];
       for (let i = 0; i < N; i++) if (this.base[i] === K.PRATERIA) prat.push(i);
       const nz = (i) => U.fbm(this.noise, (i % W) * 0.15, ((i / W) | 0) * 0.15, 3);
-      prat.sort((a, b) => (this.dMalga[b] + 6 * nz(b)) - (this.dMalga[a] + 6 * nz(a)));
-      this.rankAbbandono = new Float32Array(N).fill(Infinity);
-      prat.forEach((i, k) => { this.rankAbbandono[i] = k; });
+      prat.sort((a, b) => (this.dMalga[a] + 6 * nz(a)) - (this.dMalga[b] + 6 * nz(b)));
+      this.rankPascolo = new Float32Array(N).fill(Infinity);
+      prat.forEach((i, k) => { this.rankPascolo[i] = k; });
       this.prateriaTot = prat.length;
+      // pascolo con allevare = 50: le praterie entro PASCOLO_RAGGIO_CELLE da una malga
+      this.pascolo50 = prat.filter((i) => this.dMalga[i] <= cfg.TERRITORIO.PASCOLO_RAGGIO_CELLE).length;
 
       // --- ordine di espansione del pascolo: attorno alle malghe ------------
       const esp = [];
@@ -103,22 +113,30 @@
       esp.forEach((o, k) => { this.rankEspansione[o.i] = k; });
       this.espMax = Math.min(esp.length, Math.round(this.prateriaTot * cfg.TERRITORIO.ESPANSIONE_PASCOLO_MAX));
 
-      // --- ordine di crescita dei paesi: vicino all'abitato e alle strade ---
-      const stradaPrinc = new Uint8Array(N);
-      this.strade.forEach((s) => { if (s.r <= 2) s.celle.forEach((i) => { stradaPrinc[i] = 1; }); });
-      const dSP = U.distanceField(W, H, (i) => stradaPrinc[i] === 1, 999);
-      const ab = [];
-      let abBase = 0;
+      // --- case sparse: celle singole lungo le strade, lontane dai paesi -----
+      // Compaiono sopra 50, quando tutte le strade sono aperte: l'elenco è fisso.
+      // Candidate: non bosco, non abitato, entro CASE_DIST_STRADA da una strada,
+      // almeno CASE_DIST_ABITATO da qualunque abitato. Ordine fisso (rumore con
+      // seme), almeno CASE_DIST_TRA celle tra una casa nuova e l'altra.
+      const CT = cfg.TERRITORIO;
+      const suStrada = new Uint8Array(N);
+      this.strade.forEach((s) => s.celle.forEach((i) => { suStrada[i] = 1; }));
+      const dStr = U.distanceField(W, H, (i) => suStrada[i] === 1, 999);
+      const cand = [];
       for (let i = 0; i < N; i++) {
-        if (this.base[i] === K.ABITATO) { abBase++; continue; }
-        if (dAbBase[i] > 9) continue;
-        ab.push({ i, s: dAbBase[i] + 0.7 * dSP[i] + 2 * nz(i) });
+        const c = this.base[i];
+        if (c === K.BOSCO || c === K.ABITATO) continue;
+        if (dStr[i] > CT.CASE_DIST_STRADA || dAbBase[i] < CT.CASE_DIST_ABITATO) continue;
+        cand.push({ i, s: U.hash2(i % W, (i / W) | 0, 17) });
       }
-      ab.sort((a, b) => a.s - b.s);
-      this.rankAbitato = new Float32Array(N).fill(Infinity);
-      ab.forEach((o, k) => { this.rankAbitato[o.i] = k; });
-      this.abitatoBase = abBase;
-      this.abMax = Math.min(ab.length, Math.round(abBase * cfg.TERRITORIO.ABITATO_ESPANSIONE_MAX));
+      cand.sort((a, b) => a.s - b.s);
+      this.caseOrdine = [];
+      for (const o of cand) {
+        if (this.caseOrdine.length >= CT.CASE_SPARSE_MAX) break;
+        const x = o.i % W, y = (o.i / W) | 0;
+        if (this.caseOrdine.some((j) => Math.hypot((j % W) - x, ((j / W) | 0) - y) < CT.CASE_DIST_TRA)) continue;
+        this.caseOrdine.push(o.i);
+      }
 
       // --- mete per i corridoi: punti sul bordo della mappa --------------------
       this.meteBordo = [];
@@ -127,6 +145,7 @@
       for (let y = 8; y < H - 8; y += 16) { pushBordo(0, y); pushBordo(W - 1, y); }
 
       // --- campi che cambiano ----------------------------------------------
+      this.pascolo = new Uint8Array(N);         // 1 = prateria usata come pascolo
       this.stradaRango = new Uint8Array(N);
       this.presenza = new Float32Array(N);      // presenza del lupo 0..1 (morbida)
       this.maskLupo = new Uint8Array(N);
@@ -134,7 +153,7 @@
       this.umano = new Float32Array(N);         // presenza umana 0..1
       this.conflitto = new Float32Array(N);
       this.tipoConflitto = new Uint8Array(N);
-      this.counts = { abbandono: -1, espansione: -1, abitato: -1, locali: -1 };
+      this.counts = { pascolo: -1, espansione: -1, case: -1, locali: -1 };
       this.version = 0;
       this.presVersion = 0;
       this.t = 0;
@@ -166,13 +185,17 @@
       const C = this.cfg.TERRITORIO;
       this.t += dt;
       const a = v.allevare, c = v.abitare;
+      const P50 = this.pascolo50, sopraA = Math.max(0, a - 50) / 50, sopraC = Math.max(0, c - 50) / 50;
       const target = {
-        abbandono: a < C.PASCOLO_SOGLIA ? this.prateriaTot * C.ABBANDONO_MAX * (C.PASCOLO_SOGLIA - a) / C.PASCOLO_SOGLIA : 0,
-        espansione: a > C.PASCOLO_SOGLIA ? this.espMax * (a - C.PASCOLO_SOGLIA) / (100 - C.PASCOLO_SOGLIA) : 0,
-        abitato: c > C.ABITATO_SOGLIA ? this.abMax * (c - C.ABITATO_SOGLIA) / (100 - C.ABITATO_SOGLIA) : 0,
-        locali: this.localiTot * (C.STRADE_LOCALI_MIN + (1 - C.STRADE_LOCALI_MIN) * c / 100)
+        // praterie pascolate: 0 → P50 fino a 50, poi fino a tutte le praterie a 100
+        pascolo: a <= 50 ? P50 * a / 50 : P50 + (this.prateriaTot - P50) * sopraA,
+        // margini di bosco vicini alle malghe resi pascolo, insieme alle praterie lontane
+        espansione: this.espMax * sopraA,
+        case: this.caseOrdine.length * sopraC,
+        // strade locali aperte: 40% + 60% · abitare / 50, tutte da 50 in su
+        locali: this.localiTot * (C.STRADE_LOCALI_MIN + (1 - C.STRADE_LOCALI_MIN) * Math.min(1, c / 50))
       };
-      const maxes = { abbandono: this.prateriaTot * C.ABBANDONO_MAX, espansione: this.espMax, abitato: this.abMax, locali: this.localiTot };
+      const maxes = { pascolo: this.prateriaTot, espansione: this.espMax, case: this.caseOrdine.length, locali: this.localiTot };
       let changed = false;
       for (const k in target) {
         if (this.counts[k] < 0) { this.counts[k] = target[k]; changed = true; continue; }
@@ -196,14 +219,17 @@
 
     _ricostruisci() {
       const N = this.N, W = this.W, H = this.H, cls = this.cls, base = this.base;
-      const cAbb = Math.floor(this.counts.abbandono), cEsp = Math.floor(this.counts.espansione);
-      const cAb = Math.floor(this.counts.abitato), cLoc = Math.floor(this.counts.locali);
+      const cPas = Math.floor(this.counts.pascolo), cEsp = Math.floor(this.counts.espansione);
+      const cCase = Math.floor(this.counts.case), cLoc = Math.floor(this.counts.locali);
+      const pas = this.pascolo;
+      const casa = new Uint8Array(N);
+      for (let k = 0; k < cCase; k++) casa[this.caseOrdine[k]] = 1;
       for (let i = 0; i < N; i++) {
-        let k = base[i];
-        if (k === K.PRATERIA && this.rankAbbandono[i] < cAbb) k = K.ARBUSTO;   // pascolo abbandonato
-        if (this.rankEspansione[i] < cEsp) k = K.PRATERIA;                     // pascolo nuovo
-        if (this.rankAbitato[i] < cAb) k = K.ABITATO;                          // paese che cresce
-        if (k !== cls[i]) { cls[i] = k; this.cambio[i] = this.t; }
+        let k = base[i], p = 0;
+        if (k === K.PRATERIA && this.rankPascolo[i] < cPas) p = 1;            // prateria pascolata
+        if (this.rankEspansione[i] < cEsp) { k = K.PRATERIA; p = 1; }          // margine reso pascolo
+        if (casa[i]) { k = K.ABITATO; p = 0; }                                 // casa sparsa
+        if (k !== cls[i] || p !== pas[i]) { cls[i] = k; pas[i] = p; this.cambio[i] = this.t; }
       }
       const sr = this.stradaRango;
       sr.fill(0);
@@ -214,7 +240,7 @@
       this.dAb = U.distanceField(W, H, (i) => cls[i] === K.ABITATO, 60);
       this.dStrada = U.distanceField(W, H, (i) => sr[i] > 0 && sr[i] <= 2, 60);
       this.dStradaTutte = U.distanceField(W, H, (i) => sr[i] > 0, 60);
-      this.dPascolo = U.distanceField(W, H, (i) => cls[i] === K.PRATERIA, 60);
+      this.dPascolo = U.distanceField(W, H, (i) => pas[i] === 1, 60);
       const suit = new Float32Array(N);
       for (let i = 0; i < N; i++) suit[i] = IDONEITA[cls[i]];
       this.idoneita = boxBlur(suit, W, H, 2);
@@ -265,7 +291,7 @@
       for (let i = 0; i < N; i++) {
         let u = 0;
         if (cls[i] === K.ABITATO) u = 1;
-        else if (cls[i] === K.PRATERIA) u = 0.6;
+        else if (this.pascolo[i]) u = 0.6;          // pascolo attivo (la prateria non pascolata no)
         if (sr[i]) u = Math.max(u, sr[i] === 1 ? 0.55 : sr[i] === 2 ? 0.4 : 0.2);
         um[i] = u;
       }
@@ -280,7 +306,7 @@
         const z = Z[i];
         let best = 0, tipo = 0;
         if (z > 0.02) {
-          const pascolo = cls[i] === K.PRATERIA;
+          const pascolo = this.pascolo[i] === 1;
           const c1 = pascolo ? z * pr * (1 - prot) * 1.7 : 0;                         // predazione
           const c2 = z * Math.exp(-this.dAb[i] / 1.5) * avv * 1.3;                     // margine abitato
           const vic = Math.exp(-Math.min(this.dAb[i], this.dPascolo[i]) / 2);
@@ -301,8 +327,8 @@
       this.stats = {
         presenzaLupo: 100 * lupoCelle / N, presenzaUmana: 100 * umanoCelle / N,
         conflittoCelle: nCelle, predazione: conta[1], margine: conta[2], trappola: conta[3], presidio: conta[4],
-        abbandonate: Math.floor(this.counts.abbandono), pascoloNuovo: Math.floor(this.counts.espansione),
-        abitatoNuovo: Math.floor(this.counts.abitato), stradeLocali: Math.floor(this.counts.locali) + '/' + this.localiTot
+        pascolo: Math.floor(this.counts.pascolo) + '/' + this.prateriaTot, pascoloNuovo: Math.floor(this.counts.espansione),
+        caseSparse: Math.floor(this.counts.case), stradeLocali: Math.floor(this.counts.locali) + '/' + this.localiTot
       };
     }
 
@@ -342,9 +368,9 @@
       const k = this.cls[i];
       const nomeBase = NOMI[k];
       let uso = nomeBase;
-      if (k === K.ARBUSTO && this.base[i] === K.PRATERIA) uso = 'ex pascolo, arbusteto';
-      else if (k === K.PRATERIA && this.base[i] !== K.PRATERIA) uso = 'pascolo nuovo';
-      else if (k === K.ABITATO && this.base[i] !== K.ABITATO) uso = 'case nuove';
+      if (k === K.PRATERIA && this.base[i] !== K.PRATERIA) uso = 'pascolo nuovo';
+      else if (k === K.PRATERIA && this.pascolo[i]) uso = 'pascolo';
+      else if (k === K.ABITATO && this.base[i] !== K.ABITATO) uso = 'case sparse';
       return { uso, lupo: this.presenza[i], umano: this.umano[i], conflitto: this.conflitto[i], tipo: this.tipoConflitto[i], strada: this.stradaRango[i] };
     }
   }
