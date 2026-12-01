@@ -550,7 +550,8 @@
       Object.entries(res.elementi).forEach(([k, v]) => { s += k.padEnd(20) + f(v) + '\n'; });
       s += '\nNECESSITÀ       umano  lupo\n';
       this.cfg.NECESSITA.forEach(({ id: b }) => { s += b.padEnd(14) + f(res.umano[b]) + '  ' + f(res.lupo[b]) + '\n'; });
-      s += '\nconvivenza (instabilità) ' + this.inst.toFixed(2) + '\n';
+      s += '\nattrito (conflitto, livello 2) ' + app.territory.attrito.toFixed(2) + '\n';
+      s += 'convivenza (instabilità) ' + this.inst.toFixed(2) + '\n';
       const st = app.corridors.stats;
       s += '\nCORRIDOI (% lunghezza)\n';
       ['aperto', 'interrotto', 'trappola', 'conteso', 'tollerato'].forEach((k) => { s += k.padEnd(14) + f(st[k]) + '\n'; });

@@ -152,7 +152,9 @@
       this.zonaLupo = new Float32Array(N);      // presenza allargata (raggio d'azione)
       this.umano = new Float32Array(N);         // presenza umana 0..1 (pascoli compresi)
       this.umanoAbitato = new Float32Array(N);  // presenza umana senza i pascoli
-      this.conflitto = new Float32Array(N);
+      this.conflitto = new Float32Array(N);         // per tipo (predazione, margine, trappola): eventi e livello 3
+      this.conflittoSintesi = new Float32Array(N);  // contatto × attrito: aree rosse del livello 2
+      this.attrito = 0.5;
       this.tipoConflitto = new Uint8Array(N);
       this.counts = { pascolo: -1, espansione: -1, case: -1, locali: -1 };
       this.version = 0;
@@ -209,7 +211,7 @@
       if (changed) this._ricostruisci();
       // le presenze si ricalcolano solo quando cambia qualcosa che le muove
       const q = (x) => Math.round(x * 4);
-      const pk = this.version + '|' + q(stato.elementi.branchi) + '|' +
+      const pk = this.version + '|' + q(stato.elementi.branchi) + '|' + q(stato.elementi.incontri) + '|' + q(stato.elementi.cani) + '|' +
         ['confinare', 'nutrirsi', 'presidiare', 'monitorare', 'riprodursi'].map((k) => q(v[k])).join(',');
       if (pk !== this._presKey) {
         this._presKey = pk;
@@ -342,10 +344,24 @@
         if (tipo && tipo !== CONFLITTO.PRESIDIO && best >= C.SOGLIA_CONFLITTO) { somma += best; nCelle++; conta[tipo]++; }
         else if (tipo === CONFLITTO.PRESIDIO) conta[tipo]++;
       }
+      // conflitto di sintesi (livello 2): contatto × attrito
+      // - contatto, per cella: √(presenza del lupo × max(umanoAbitato, 0,7 se pascolo))
+      // - attrito, uno per la tavola: Incontri lo alza, Cani da guardiania lo abbassa
+      const inc = (stato.elementi.incontri - 50) / 50, cani = (stato.elementi.cani - 50) / 50;
+      const attrito = this.attrito = U.clamp(0.5 + 0.5 * inc - 0.4 * cani, 0.1, 1);
+      const Ab = this.umanoAbitato, CS = this.conflittoSintesi;
+      let sintesiCelle = 0;
+      for (let i = 0; i < N; i++) {
+        const umano = Math.max(Ab[i], this.pascolo[i] ? 0.7 : 0);
+        CS[i] = Math.min(1, Math.sqrt(P[i] * umano) * attrito * 1.3);
+        if (CS[i] > 0.3) sintesiCelle++;
+      }
+
       let lupoCelle = 0, umanoCelle = 0;
       for (let i = 0; i < N; i++) { lupoCelle += M[i]; if (Um[i] > 0.3) umanoCelle++; }
       this.stats = {
         presenzaLupo: 100 * lupoCelle / N, presenzaUmana: 100 * umanoCelle / N,
+        attrito, conflittoSintesi: sintesiCelle,
         conflittoCelle: nCelle, predazione: conta[1], margine: conta[2], trappola: conta[3], presidio: conta[4],
         pascolo: Math.floor(this.counts.pascolo) + '/' + this.prateriaTot, pascoloNuovo: Math.floor(this.counts.espansione),
         caseSparse: Math.floor(this.counts.case), stradeLocali: Math.floor(this.counts.locali) + '/' + this.localiTot

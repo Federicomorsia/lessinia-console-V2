@@ -84,16 +84,7 @@
 					<g id="s-malga">
 						<rect x="-4.3" y="-4.3" width="8.6" height="8.6" fill="#1D2226" />
 					</g>
-					<g id="s-corridoio">
-						<path
-							d="M-22 -3.4H24M-22 3.4H24"
-							stroke="#C3A595"
-							stroke-width="3"
-							stroke-dasharray="5 6"
-							stroke-linecap="round"
-							fill="none"
-						/>
-					</g>
+					<g id="s-corridoio" fill="#786256"><circle cx="-21" cy="0" r="2.8" /><circle cx="-14" cy="0" r="2.8" /><circle cx="-7" cy="0" r="2.8" /><circle cx="0" cy="0" r="2.8" /><circle cx="7" cy="0" r="2.8" /><circle cx="14" cy="0" r="2.8" /><circle cx="21" cy="0" r="2.8" /></g>
 					<g id="s-conteso">
 						<use href="#s-corridoio" />
 						<path
@@ -165,61 +156,69 @@
 					<text class="titolo-leg" x="82" y="96">LEGENDA</text>
 
 					<use href="#s-canis" x="104" y="163" />
-					<text class="voce-b" x="149" y="160.5">Canis</text>
-					<text class="voce-b" x="149" y="176.5">lupus</text>
+					<text class="voce-b" x="149" y="159.5">Canis</text>
+					<text class="voce-b" x="149" y="175.5">lupus</text>
 					<use href="#s-homo" x="104" y="222" />
-					<text class="voce-b" x="149" y="219.5">Homo</text>
-					<text class="voce-b" x="149" y="236.5">sapiens</text>
+					<text class="voce-b" x="149" y="218.5">Homo</text>
+					<text class="voce-b" x="149" y="234.5">sapiens</text>
 					<use href="#s-conflitto" x="104" y="281" />
-					<text class="voce-b" x="149" y="278.5">Aree di</text>
-					<text class="voce-b" x="149" y="294.5">conflitto</text>
+					<text class="voce-b" x="149" y="277.5">Aree di</text>
+					<text class="voce-b" x="149" y="293.5">conflitto</text>
 
-					<text class="sezione" x="81" y="394">Collegamenti</text>
-					<text class="sezione" x="81" y="416">e strutture</text>
-					<use href="#s-strada" x="102" y="460" />
-					<text class="voce" x="149" y="456.5">Strada</text>
-					<text class="voce" x="149" y="473.5">principale</text>
-					<use href="#s-strada-locale" x="102" y="500" />
-					<text class="voce" x="149" y="496.5">Strada</text>
-					<text class="voce" x="149" y="513.5">locale</text>
-					<use href="#s-malga" x="101" y="550" />
-					<text class="voce" x="149" y="546.5">Malga</text>
-					<text class="voce" x="149" y="563.5">attiva</text>
-					<use href="#s-corridoio" x="104" y="601" />
-					<text class="voce" x="149" y="605.5">Corridoio</text>
-					<use href="#s-pascolo" x="105" y="646" />
-					<text class="voce" x="149" y="650.5">Pascolo</text>
-					<path class="divisore" d="M71 688H243" />
 
-					<text class="sezione" x="80" y="746">Criticità</text>
-					<text class="sezione" x="80" y="768">e conflitti</text>
-					<use href="#s-conteso" x="104" y="816" />
-					<text class="voce" x="150" y="813.5">Corridoio</text>
-					<text class="voce" x="150" y="829">conteso</text>
-					<use href="#s-trappola" x="104" y="875" />
-					<text class="voce" x="150" y="879.5">Trappola</text>
-					<use href="#s-ucciso" x="105" y="930" />
-					<text class="voce" x="150" y="927.5">Canis lupus</text>
-					<text class="voce" x="150" y="943.5">ucciso</text>
-					<use href="#s-bestiame" x="105" y="989" />
-					<text class="voce" x="150" y="986">Bestiame</text>
-					<text class="voce" x="150" y="1002">mangiato</text>
-					<use href="#s-pascolo-rischio" x="105" y="1047" />
-					<text class="voce" x="150" y="1044.5">Pascolo a</text>
-					<text class="voce" x="150" y="1060.5">rischio</text>
-					<path class="divisore" d="M71 1117H243" />
+					<text class="sezione" x="81" y="377">Collegamenti</text>
+					<text class="sezione" x="81" y="399">e strutture</text>
+					<use href="#s-strada" x="104" y="443" />
+					<text class="voce" x="149" y="439.5">Strada</text>
+					<text class="voce" x="149" y="455.5">principale</text>
+					<use href="#s-strada-locale" x="104" y="493" />
+					<text class="voce" x="149" y="489.5">Strada</text>
+					<text class="voce" x="149" y="505.5">locale</text>
+					<use href="#s-malga" x="104" y="543" />
+					<text class="voce" x="149" y="539.5">Malga</text>
+					<text class="voce" x="149" y="555.5">attiva</text>
+					<use href="#s-corridoio" x="104" y="593" />
+					<text class="voce" x="149" y="597.5">Corridoio</text>
+					<!-- segno del pascolo disattivato (non rimosso): per riattivarlo togli display="none" qui, sposta in giù di 50 le voci che seguono e metti SEGNI_PASCOLO = true in js/render.js -->
+					<g class="segno-pascolo" display="none">
+						<use href="#s-pascolo" x="104" y="643" />
+						<text class="voce" x="149" y="647.5">Pascolo</text>
+					</g>
+					<path class="divisore" d="M71 639H243" />
 
-					<text class="sezione" x="80" y="1140">Elementi del</text>
-					<text class="sezione" x="80" y="1162">territorio</text>
-					<use href="#s-isoipse" x="105" y="1203" />
-					<text class="voce" x="150" y="1207.5">Isoipse</text>
-					<use href="#s-bosco" x="105" y="1252" />
-					<text class="voce" x="150" y="1256.5">Bosco</text>
-					<use href="#s-pascolo-area" x="105" y="1300" />
-					<text class="voce" x="150" y="1304.5">Pascolo</text>
-					<use href="#s-prateria" x="105" y="1348" />
-					<text class="voce" x="150" y="1352.5">Prateria</text>
+					<text class="sezione" x="81" y="689">Criticità</text>
+					<text class="sezione" x="81" y="711">e conflitti</text>
+					<use href="#s-conteso" x="104" y="755" />
+					<text class="voce" x="149" y="751.5">Corridoio</text>
+					<text class="voce" x="149" y="767.5">conteso</text>
+					<use href="#s-trappola" x="104" y="805" />
+					<text class="voce" x="149" y="809.5">Trappola</text>
+					<use href="#s-ucciso" x="104" y="855" />
+					<text class="voce" x="149" y="851.5">Canis lupus</text>
+					<text class="voce" x="149" y="867.5">ucciso</text>
+					<use href="#s-bestiame" x="104" y="905" />
+					<text class="voce" x="149" y="901.5">Bestiame</text>
+					<text class="voce" x="149" y="917.5">mangiato</text>
+					<g class="segno-pascolo" display="none">
+						<use href="#s-pascolo-rischio" x="104" y="955" />
+						<text class="voce" x="149" y="951.5">Pascolo a</text>
+						<text class="voce" x="149" y="967.5">rischio</text>
+					</g>
+					<path class="divisore" d="M71 951H243" />
+
+					<text class="sezione" x="81" y="1001">Elementi del</text>
+					<text class="sezione" x="81" y="1023">territorio</text>
+					<use href="#s-isoipse" x="104" y="1067" />
+					<text class="voce" x="149" y="1071.5">Isoipse</text>
+					<use href="#s-bosco" x="104" y="1117" />
+					<text class="voce" x="149" y="1121.5">Bosco</text>
+					<use href="#s-pascolo-area" x="104" y="1167" />
+					<text class="voce" x="149" y="1171.5">Pascolo</text>
+					<use href="#s-prateria" x="104" y="1217" />
+					<text class="voce" x="149" y="1221.5">Prateria</text>
 				</g>
+
+
 
 				<!-- ===================== NECESSITÀ e CONFLITTI (costruiti da js/ui.js) ===================== -->
 				<g id="pannello"></g>

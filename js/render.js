@@ -13,10 +13,11 @@
         (beige con contorno) e di Homo sapiens (grigio su tutta
         l'occupazione umana, pascoli compresi; più scuro dove si abita),
         semitrasparenti sopra il foglio 1; aree di conflitto (rosso con
-        alone); corridoi (doppio tratteggio beige, con // rossi se contesi
-        e ▽ se trappola); pascoli (frecce);
-     3. conflitti (anche eventi.versione): eventi della seduta
-        (□ animale da allevamento ucciso, × Canis lupus ucciso).
+        alone, dal conflitto di sintesi contatto × attrito); corridoi
+        (file di punti); pascoli (frecce);
+     3. conflitti (anche eventi.versione): segni sui corridoi (// rosse
+        sui tratti contesi, ▽ trappola, × attraversamento interrotto) ed
+        eventi della seduta (□ animale da allevamento ucciso, × Canis lupus ucciso).
    Il livello (1, 2, 3: manopola della console, tasti 1/2/3, seriale
    "livello:n") sceglie fino a quale foglio si vede la tavola; un foglio
    nascosto non si ridisegna, la simulazione continua.
@@ -40,7 +41,7 @@
     inchiostro: '#2E2A29',
     rosso: '#EE4747',
     rossoChiaro: '#F5A3A3',
-    corridoio: '#C3A595'
+    corridoio: 'rgb(120,98,86)'
   };
   /* foglio 2: aree delle specie, posate con trasparenza sopra il foglio 1.
      Homo sapiens in due passi: un grigio deciso su tutta l'occupazione umana
@@ -76,6 +77,12 @@
   const FONT = '"JetBrains Mono", "IBM Plex Mono", Menlo, monospace';
   const SOGLIA_UMANO = 0.3;
   const SOGLIA_LUPO = 0.5;
+  const SOGLIA_SINTESI = 0.3;   // conflitto di sintesi oltre cui l'area è rosso pieno
+  const PASSO_CORRIDOIO = 1.2; // distanza tra i punti dei corridoi, in celle
+  // segni del pascolo (frecce) sul foglio 2: disattivati, non rimossi. Per riattivarli
+  // metti true e togli display="none" ai gruppi .segno-pascolo della legenda in index.html
+  const SEGNI_PASCOLO = false;
+  const SOGLIA_EMERGE = 0.26;   // macchia chiara: conflitto vicino alla soglia (e bordo del rosso)
   function rgba(c) {
     if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1];
     const v = c.match(/[\d.]+/g).map(Number);
@@ -258,17 +265,17 @@
 
     /* ---------------- aree (cambiano con le presenze) ---------------------- */
     _geometrie() {
-      const T = this.T, W = T.W, H = T.H, soglia = this.cfg.TERRITORIO.SOGLIA_CONFLITTO;
+      const T = this.T, W = T.W, H = T.H;
       this.gLupo = aree(T.presenza, W, H, SOGLIA_LUPO);
       this.gUmano = aree(T.umano, W, H, SOGLIA_UMANO);
       this.gUmanoAbitato = aree(T.umanoAbitato, W, H, SOGLIA_UMANO);
-      // conflitto: solo i tipi che sono conflitto (non il pascolo custodito), sfumato in macchie
-      const CF = DN.territory.CONFLITTO, c = new Float32Array(T.N);
-      for (let i = 0; i < T.N; i++) c[i] = T.tipoConflitto[i] && T.tipoConflitto[i] !== CF.PRESIDIO ? T.conflitto[i] : 0;
-      const cb = boxBlur(c, W, H, 1);
-      this.gConflitto = aree(cb, W, H, soglia * 0.8);
-      this.gAlone = aree(cb, W, H, soglia * 0.4);
-      // pascoli: segni su una griglia rada, rossi dove il pascolo è a rischio
+      // conflitto (livello 2): dal conflitto di sintesi (contatto × attrito), sfumato in
+      // macchie; rosso pieno oltre SOGLIA_SINTESI. Sotto, una macchia chiara solo
+      // appena prima della soglia (SOGLIA_EMERGE): il conflitto che sta per emergere
+      const cb = boxBlur(T.conflittoSintesi, W, H, 1);
+      this.gConflitto = aree(cb, W, H, SOGLIA_SINTESI);
+      this.gAlone = aree(cb, W, H, SOGLIA_EMERGE);
+      // pascoli: segni su una griglia rada, rossi dove il pascolo è dentro un'area di conflitto
       const pas = [];
       const passo = 9;
       for (let y = 3, r = 0; y < H; y += passo, r++) {
@@ -276,7 +283,7 @@
           const i = y * W + x;
           if (!T.pascolo[i] || U.hash2(x, y, 5) > 0.6) continue;
           if (T.dMalga && T.dMalga[i] < 2) continue;
-          const rischio = T.tipoConflitto[i] === CF.PREDAZIONE && T.conflitto[i] >= soglia * 0.6;
+          const rischio = cb[i] >= SOGLIA_SINTESI;
           pas.push({ x: x + 0.5, y: y + 0.5, rischio });
         }
       }
@@ -297,7 +304,7 @@
         const e = vicino(this.eventi.finestra(), 10 * this.u);
         if (e) return { tipo: 'evento', n: e };
       }
-      const nodo = this.livello >= 2 ? vicino(this.Co.nodi.filter((n) => n.tipo === 'stradale' || n.tipo === 'trappola'), 10 * this.u) : null;
+      const nodo = this.livello >= 3 ? vicino(this.Co.nodi.filter((n) => n.tipo === 'stradale' || n.tipo === 'trappola'), 10 * this.u) : null;
       if (nodo) return { tipo: 'nodo', n: nodo };
       const malga = vicino(T.malghe, 9 * this.u);
       let luogo = null, ld = Math.max(r(26), 1.5);
@@ -437,20 +444,18 @@
       g.strokeStyle = SPECIE.umano.bordo; g.lineWidth = 0.8 * q; g.stroke(this.gUmano.line);
       g.fillStyle = SPECIE.umanoAbitato.fill; g.fill(this.gUmanoAbitato.fill);
 
-      // aree di conflitto, con alone
+      // aree di conflitto: macchia chiara dove il conflitto sta per emergere
+      // (senza alone), poi il rosso pieno con una sfumatura stretta attorno
+      g.fillStyle = 'rgba(240,120,110,0.35)'; g.fill(this.gAlone.fill);
       g.save();
-      g.shadowColor = 'rgba(238,71,71,0.55)'; g.shadowBlur = 14 * u * dpr;
-      g.fillStyle = 'rgba(245,150,140,0.32)'; g.fill(this.gAlone.fill);
-      g.restore();
-      g.save();
-      g.shadowColor = 'rgba(238,71,71,0.7)'; g.shadowBlur = 7 * u * dpr;
+      g.shadowColor = 'rgba(238,71,71,0.6)'; g.shadowBlur = 4 * u * dpr;
       g.fillStyle = PAL.rosso; g.fill(this.gConflitto.fill);
       g.restore();
       this._mappa(g);
       g.strokeStyle = 'rgba(214,52,52,0.7)'; g.lineWidth = 1 * q; g.stroke(this.gConflitto.line);
 
       this._corridoi(g, q);
-      this._pascoli(g, q);
+      if (SEGNI_PASCOLO) this._pascoli(g, q);
       g.restore();
     }
 
@@ -458,6 +463,7 @@
     _disegnaConflitti() {
       const g = this._apri(this.fogli[2]);
       this._mappa(g);
+      this._segniCorridoi(g, this.u / this.k);
       this._marcatori(g, this.u / this.k);
       g.restore();
     }
@@ -483,35 +489,42 @@
       g.strokeStyle = cp; g.lineWidth = this._mm(wp); g.stroke(principali);
     }
 
+    /* lunghezze progressive di un percorso e punto alla distanza s (in celle) */
+    _lungo(pts) {
+      const lung = [0];
+      for (let i = 1; i < pts.length; i++) lung.push(lung[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const punto = (s) => {
+        let i = 1;
+        while (i < pts.length - 1 && lung[i] < s) i++;
+        const t = (s - lung[i - 1]) / Math.max(1e-6, lung[i] - lung[i - 1]);
+        const a = pts[i - 1], b = pts[i];
+        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
+      };
+      return { lung, punto };
+    }
+
+    /* foglio 2 — corridoi come tracce: una fila fitta di punti (uno ogni
+       PASSO_CORRIDOIO celle); visibili, ma non devono sembrare strade */
     _corridoi(g, q) {
+      const punti = new Path2D(), r = 2.6 * q;
       this.Co.percorsi.forEach((p) => {
         if (!p.disegna) return;
-        const pts = p.pts;
-        const path = new Path2D();
-        path.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i < pts.length - 1; i++) {
-          path.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+        const { lung, punto } = this._lungo(p.pts);
+        const tot = lung[lung.length - 1];
+        for (let s = 0.6; s < tot; s += PASSO_CORRIDOIO) {
+          const [x, y] = punto(s);
+          punti.moveTo(x + r, y); punti.arc(x, y, r, 0, 2 * Math.PI);
         }
-        path.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
-        // fascia bianca, poi doppio tratteggio beige: tratto spesso con un filo bianco al centro
-        g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 9 * q; g.stroke(path);
-        g.lineCap = 'butt';
-        g.setLineDash([7 * q, 4 * q]);
-        g.strokeStyle = PAL.corridoio; g.lineWidth = 5 * q; g.stroke(path);
-        g.setLineDash([]);
-        g.strokeStyle = PAL.carta; g.lineWidth = 1.5 * q; g.stroke(path);
-        g.lineCap = 'round';
+      });
+      g.fillStyle = PAL.corridoio; g.fill(punti);
+    }
 
-        // segni lungo i tratti contesi e trappola, a distanza costante sullo schermo
-        const lung = [0];
-        for (let i = 1; i < pts.length; i++) lung.push(lung[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-        const punto = (s) => {
-          let i = 1;
-          while (i < pts.length - 1 && lung[i] < s) i++;
-          const t = (s - lung[i - 1]) / Math.max(1e-6, lung[i] - lung[i - 1]);
-          const a = pts[i - 1], b = pts[i];
-          return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
-        };
+    /* foglio 3 — segni sugli attraversamenti: // rosse sui tratti contesi,
+       ▽ sui tratti trappola, × dove Canis lupus è ucciso */
+    _segniCorridoi(g, q) {
+      this.Co.percorsi.forEach((p) => {
+        if (!p.disegna) return;
+        const { lung, punto } = this._lungo(p.pts);
         const barre = new Path2D(), triangoli = new Path2D();
         p.tratti.forEach((t) => {
           const conteso = t.stato === 'conteso' || t.stato === 'interrotto';
