@@ -67,28 +67,22 @@
 					</g>
 					<g id="s-strada">
 						<path
-							d="M-20 -4H20M-20 4H20"
-							stroke="#5B5351"
-							stroke-width="2.4"
+							d="M-20 0H20"
+							stroke="#8C7F73"
+							stroke-width="3.9"
 							fill="none"
 						/>
 					</g>
-					<g id="s-sentiero">
+					<g id="s-strada-locale">
 						<path
 							d="M-20 0H20"
-							stroke="#5B5351"
-							stroke-width="2.4"
+							stroke="#9A938C"
+							stroke-width="1.8"
 							fill="none"
 						/>
 					</g>
 					<g id="s-malga">
-						<path
-							d="M-8.5 -1.5L0 -9L8.5 -1.5V8.5H-8.5Z"
-							fill="#fff"
-							stroke="#1D1B1B"
-							stroke-width="2.6"
-							stroke-linejoin="round"
-						/>
+						<rect x="-4.3" y="-4.3" width="8.6" height="8.6" fill="#1D2226" />
 					</g>
 					<g id="s-corridoio">
 						<path
@@ -156,30 +150,13 @@
 					<g id="s-isoipse">
 						<path
 							d="M-24 0H24"
-							stroke="#6D6D6D"
-							stroke-width="2.4"
+							stroke="#A8957C"
+							stroke-width="1.2"
 							fill="none"
 						/>
 					</g>
-					<g
-						id="s-bosco"
-						fill="none"
-						stroke="#2E2A29"
-						stroke-width="2.4"
-						stroke-linejoin="miter"
-					>
-						<path
-							d="M-15 -6L-9 -12L-3 -6M-15 -1L-9 -7L-3 -1M3 -6L9 -12L15 -6M3 -1L9 -7L15 -1M-6 7L0 1L6 7M-6 12L0 6L6 12"
-						/>
-					</g>
-					<g id="s-prateria">
-						<path
-							d="M-16 6L-10 -6M-9 6L-3 -6M3 6L9 -6M10 6L16 -6"
-							stroke="#2E2A29"
-							stroke-width="2.4"
-							fill="none"
-						/>
-					</g>
+					<g id="s-bosco"><rect x="-17" y="-10" width="34" height="20" fill="#CDDBC4" /></g>
+					<g id="s-prateria"><rect x="-17" y="-10" width="34" height="20" fill="#F1EBD2" /></g>
 				</defs>
 
 				<!-- ===================== LEGENDA ===================== -->
@@ -199,9 +176,11 @@
 					<text class="sezione" x="81" y="394">Collegamenti</text>
 					<text class="sezione" x="81" y="416">e strutture</text>
 					<use href="#s-strada" x="102" y="460" />
-					<text class="voce" x="149" y="465.5">Strada</text>
-					<use href="#s-sentiero" x="102" y="500" />
-					<text class="voce" x="149" y="504.5">Sentiero</text>
+					<text class="voce" x="149" y="456.5">Strada</text>
+					<text class="voce" x="149" y="473.5">principale</text>
+					<use href="#s-strada-locale" x="102" y="500" />
+					<text class="voce" x="149" y="496.5">Strada</text>
+					<text class="voce" x="149" y="513.5">locale</text>
 					<use href="#s-malga" x="101" y="550" />
 					<text class="voce" x="149" y="546.5">Malga</text>
 					<text class="voce" x="149" y="563.5">attiva</text>

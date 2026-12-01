@@ -2,9 +2,13 @@
    RENDER — la tavola (Canvas 2D), nello stile di "reference interfaccia.png".
    Tre fogli sovrapposti, ognuno ridisegnato solo quando cambia ciò che
    contiene, poi composti nell'ordine sulla tavola:
-     1. territorio (T.version): fondo bianco con il pattern del suolo
-        (^^ bosco, // prateria), isoipse, strade (doppia linea), sentieri,
-        malghe attive (casetta), nomi dei luoghi;
+     1. territorio (T.version): come il compositore dell'atlante
+        (reference-mappa-nuova.png) — aree piene di bosco, prateria,
+        arbusteto, roccia, abitato (vettori OSM, in cache: si ridisegnano
+        solo al ridimensionamento); sopra, le celle che gli slider cambiano
+        (pascolo abbandonato → arbusteto, pascolo nuovo, case nuove);
+        isoipse, strade principali e locali, malghe (■ attiva, □ senza
+        pascolo vicino), nomi dei centri abitati;
      2. presenze (T.presVersion, Co.version): aree con bordo — presenza di
         Canis lupus (beige) e di Homo sapiens (grigio), semitrasparenti
         così strade e nomi restano leggibili; aree di conflitto (rosso con
@@ -20,8 +24,11 @@
    calcolati perché, posati con trasparenza sul foglio 1, diano gli stessi
    colori delle aree piene.
 
-   Vista fissa (lo schermo dell'installazione non si tocca): la tavola
-   riempie il riquadro, centrata; si adatta al ridimensionamento.
+   Vista fissa (lo schermo dell'installazione non si tocca): la tavola sta
+   tutta nel riquadro, centrata, con la proporzione 4:3 dell'atlante (nessun
+   taglio, nessuna deformazione); si adatta al ridimensionamento.
+   Gli spessori del foglio 1 sono quelli del compositore, in mm del foglio
+   di riferimento (180 mm): 1 mm = meta.mm_m metri a terra.
    Schermo = (ox, oy) + mappa × k, con k in px per cella.
    I segni hanno una grandezza costante sullo schermo, misurata in "u":
    l'unità di disegno della pagina (1 u = 1 px del riferimento 2576×1449).
@@ -48,6 +55,22 @@
     isoBianco: 'rgba(0,0,0,0.12)',
     isoLupo: 'rgba(255,255,255,0.6)',
     isoUmano: 'rgba(255,255,255,0.3)'
+  };
+  /* foglio 1: colori, opacità e spessori del compositore dell'atlante
+     (Atlante-Lessinia/src/compositore.js), nell'ordine di disegno */
+  const TERRA = {
+    foglio: '#FBFBF8',
+    aree: [                                  // [chiave in dati.aree, colore, opacità]
+      ['bosco', '#B9CDAE', 0.7],
+      ['prateria', '#EEE7C8', 0.8],
+      ['arbusteto', '#DDE2C6', 0.8],         // arbusteto OSM e pascolo abbandonato insieme
+      ['roccia', '#E3E1DC', 0.8],
+      ['abitato', '#E2DEDA', 0.8]
+    ],
+    isoipse: ['#A8957C', 0.12],              // colore, mm
+    locali: ['#9A938C', 0.22],
+    principali: ['#8C7F73', 0.5],
+    malga: ['#1D2226', 1.1]                  // colore, lato del quadrato in mm
   };
   const FONT = '"JetBrains Mono", "IBM Plex Mono", Menlo, monospace';
   const SOGLIA_UMANO = 0.3;
@@ -204,16 +227,33 @@
         this.isoipse.moveTo(p[0], p[1]);
         for (let i = 2; i < p.length; i += 2) this.isoipse.lineTo(p[i], p[i + 1]);
       });
-      this.sentieri = new Path2D();
-      this.D.sentieri.forEach((p) => {
-        this.sentieri.moveTo(p[0], p[1]);
-        for (let i = 2; i < p.length; i += 2) this.sentieri.lineTo(p[i], p[i + 1]);
+      // aree di copertura: un Path2D per poligono (riempito evenodd, così i buchi
+      // restano buchi e poligoni sovrapposti dello stesso strato non si annullano)
+      this.mm = this.D.meta.mm_m / this.D.meta.cella_m;     // 1 mm del foglio, in celle
+      this.areeVet = {};
+      TERRA.aree.forEach(([key]) => {
+        this.areeVet[key] = (this.D.aree[key] || []).map((poly) => {
+          const p = new Path2D();
+          poly.forEach((r) => { this._linea(r, p); p.closePath(); });
+          return p;
+        });
       });
+      // colori delle aree già posati sul foglio (per le celle cambiate, dipinte piene)
+      const foglio = rgba(TERRA.foglio);
+      this.pieno = {};
+      TERRA.aree.forEach(([key, col, a]) => {
+        const c = rgba(col);
+        this.pieno[key] = 'rgb(' + [0, 1, 2].map((i) => Math.round(a * c[i] + (1 - a) * foglio[i])).join(',') + ')';
+      });
+      this.fondo = document.createElement('canvas');   // aree di base, in cache
+      this.lavoro = document.createElement('canvas');  // foglio di lavoro per le opacità
+      this.fondoKey = '';
       this.resize();
     }
 
     /* ---------------- vista fissa ---------------------------------------- */
-    // la tavola riempie il riquadro, centrata; ogni ridimensionamento ridisegna i tre fogli
+    // la tavola sta tutta nel riquadro (4:3 come nell'atlante), centrata;
+    // ogni ridimensionamento ridisegna i fogli e le aree di base
     resize() {
       const c = this.canvas, parent = c.parentElement;
       const r = parent.getBoundingClientRect();
@@ -223,9 +263,10 @@
       this.cw = Math.max(200, r.width); this.ch = Math.max(120, r.height);
       c.width = Math.round(this.cw * dpr); c.height = Math.round(this.ch * dpr);
       c.style.width = this.cw + 'px'; c.style.height = this.ch + 'px';
-      this.fogli.concat(this.velo).forEach((f) => { f.width = c.width; f.height = c.height; });
+      this.fogli.concat(this.velo, this.fondo, this.lavoro).forEach((f) => { f.width = c.width; f.height = c.height; });
       this.chiavi = ['', '', ''];
-      this.k = Math.max(this.cw / W, this.ch / H);
+      this.fondoKey = '';
+      this.k = Math.min(this.cw / W, this.ch / H);
       this.ox = (this.cw - W * this.k) / 2;
       this.oy = (this.ch - H * this.k) / 2;
       if (this.onView) this.onView(this);
@@ -305,6 +346,7 @@
 
       // composizione dei fogli del livello attivo, nell'ordine
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
       for (let i = 0; i < liv; i++) ctx.drawImage(this.fogli[i], 0, 0);
     }
 
@@ -324,48 +366,73 @@
       return g;
     }
 
-    /* pattern del suolo e isoipse, nei colori dati */
+    /* isoipse nel colore dato (il foglio 2 le ripete dentro le aree delle specie) */
     _suolo(g, colPat, colIso) {
-      this._schermo(g);
-      g.strokeStyle = colPat; g.fillStyle = colPat; g.lineWidth = this.lwPat;
-      g.stroke(this.pat); g.fill(this.punti);
       this._mappa(g);
-      g.strokeStyle = colIso; g.lineWidth = 0.8 * this.u / this.k; g.stroke(this.isoipse);
+      g.strokeStyle = colIso; g.lineWidth = this._mm(TERRA.isoipse[1]); g.stroke(this.isoipse);
     }
 
-    /* foglio 1 — territorio: suolo, isoipse, strade, sentieri, malghe, nomi */
+    /* spessore in mm del foglio di riferimento → celle (mai sotto mezzo pixel) */
+    _mm(v) { return Math.max(v * this.mm, 0.5 / this.k); }
+
+    /* un insieme di tracciati riempiti su un foglio di lavoro, poi posati con
+       opacità a: come il compositore (sovrapposizioni dello stesso strato non si sommano) */
+    _posa(g, paths, colore, a, maschera) {
+      const w = this.lavoro.getContext('2d');
+      w.setTransform(1, 0, 0, 1, 0, 0); w.clearRect(0, 0, this.lavoro.width, this.lavoro.height);
+      this._mappa(w);
+      w.fillStyle = colore;
+      paths.forEach((p) => w.fill(p, 'evenodd'));
+      if (maschera) { w.globalCompositeOperation = 'destination-in'; w.fill(maschera); w.globalCompositeOperation = 'source-over'; }
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalAlpha = a; g.drawImage(this.lavoro, 0, 0);
+      g.restore();
+    }
+
+    /* aree di base (dati OSM): si ridisegnano solo quando cambia la scala */
+    _disegnaFondo() {
+      const key = this.k + ':' + this.dpr + ':' + this.ox + ':' + this.oy;
+      if (key === this.fondoKey) return;
+      this.fondoKey = key;
+      const g = this._apri(this.fondo);
+      g.fillStyle = TERRA.foglio; g.fillRect(0, 0, this.cw, this.ch);
+      TERRA.aree.forEach(([key, col, a]) => this._posa(g, this.areeVet[key], col, a));
+      g.restore();
+    }
+
+    /* foglio 1 — territorio */
     _disegnaTerritorio() {
-      const T = this.T, W = T.W, H = T.H, k = this.k, u = this.u;
-      const q = u / k;   // un'unità u in celle
-
-      // pattern del suolo, in coordinate di schermo (serve anche al foglio 2)
-      const pat = new Path2D(), punti = new Path2D();
-      const sx = 17 * u, sy = 15 * u;
-      const x0 = Math.max(0, this.ox), x1 = Math.min(this.cw, this.ox + W * k);
-      const y0 = Math.max(0, this.oy), y1 = Math.min(this.ch, this.oy + H * k);
-      let riga = Math.floor((y0 - this.oy) / sy);
-      for (let y = this.oy + riga * sy; y < y1 + sy; y += sy, riga++) {
-        const off = (riga % 2) * sx / 2;
-        let col = Math.floor((x0 - this.ox - off) / sx);
-        for (let x = this.ox + off + col * sx; x < x1 + sx; x += sx, col++) {
-          const i = Math.floor((x - this.ox) / k), j = Math.floor((y - this.oy) / k);
-          if (i < 0 || j < 0 || i >= W || j >= H) continue;
-          const c = T.cls[j * W + i];
-          if (c === K.BOSCO) SEGNI.bosco(pat, x, y, u);
-          else if (c === K.PRATERIA) SEGNI.prateria(pat, x, y, u);
-          else if (c === K.ARBUSTO && (riga + col) % 2 === 0) { punti.moveTo(x + 0.9 * u, y); punti.arc(x, y, 0.9 * u, 0, Math.PI * 2); }
-        }
-      }
-      this.pat = pat; this.punti = punti;
-      this.lwPat = Math.max(0.6, 0.85 * u);
-
+      const T = this.T, q = this.u / this.k;   // un'unità u in celle
+      this._disegnaFondo();
       const g = this._apri(this.fogli[0]);
-      g.fillStyle = PAL.carta; g.fillRect(0, 0, this.cw, this.ch);
-      this._suolo(g, PAL.patternBianco, PAL.isoBianco);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.fondo, 0, 0); this._schermo(g);
+      this._cambiamenti(g);
+      this._suolo(g, null, TERRA.isoipse[0]);
       this._viabilita(g, q);
       this._malghe(g, q);
       this._luoghi(g, q);
       g.restore();
+    }
+
+    /* celle che gli slider hanno cambiato rispetto ai dati, nel colore pieno
+       della nuova classe; il contorno è ammorbidito (marching squares) così
+       non si vedono i quadretti da 120 m */
+    _cambiamenti(g) {
+      const T = this.T, N = T.N, W = T.W, H = T.H;
+      const abb = new Float32Array(N), pas = new Float32Array(N), ab = new Float32Array(N);
+      const n = [0, 0, 0];
+      for (let i = 0; i < N; i++) {
+        const c = T.cls[i], b = T.base[i];
+        if (c === b) continue;
+        if (c === K.ARBUSTO && b === K.PRATERIA) { abb[i] = 1; n[0]++; }
+        else if (c === K.PRATERIA) { pas[i] = 1; n[1]++; }
+        else if (c === K.ABITATO) { ab[i] = 1; n[2]++; }
+      }
+      // pascolo abbandonato: diventa arbusteto solo dentro i poligoni di prateria
+      if (n[0]) this._posa(g, this.areeVet.prateria, this.pieno.arbusteto, 1, aree(abb, W, H, 0.5).fill);
+      if (n[1]) this._posa(g, [aree(pas, W, H, 0.5).fill], this.pieno.prateria, 1);
+      if (n[2]) this._posa(g, [aree(ab, W, H, 0.5).fill], this.pieno.abitato, 1);
     }
 
     /* foglio 2 — presenze: aree delle specie, aree di conflitto, corridoi, pascoli */
@@ -424,23 +491,24 @@
       for (let i = 2; i < p.length; i += 2) path.lineTo(p[i], p[i + 1]);
     }
 
+    /* strade come nel compositore: locali (rango 2 e 3) sottili, principali
+       (rango 1) più spesse; una strada locale chiusa da ABITARE resta sulla
+       carta, tratteggiata e più chiara */
     _viabilita(g, q) {
       const T = this.T;
-      g.strokeStyle = PAL.strada; g.globalAlpha = 0.85; g.lineWidth = 1.1 * q; g.stroke(this.sentieri);
-      g.globalAlpha = 1;
-      const chiuse = new Path2D(), locali = new Path2D(), grandi = new Path2D();
+      this._mappa(g);
+      const chiuse = new Path2D(), locali = new Path2D(), principali = new Path2D();
       T.strade.forEach((s) => {
         if (!s.aperta) this._linea(s.p, chiuse);
-        else if (s.r === 3) this._linea(s.p, locali);
-        else this._linea(s.p, grandi);
+        else if (s.r === 1) this._linea(s.p, principali);
+        else this._linea(s.p, locali);
       });
-      g.setLineDash([2 * q, 4 * q]);
-      g.strokeStyle = 'rgba(91,83,81,0.45)'; g.lineWidth = 1 * q; g.stroke(chiuse);
-      g.setLineDash([]);
-      g.strokeStyle = PAL.strada; g.lineWidth = 1.5 * q; g.stroke(locali);
-      // strada: doppia linea
-      g.lineWidth = 4.4 * q; g.stroke(grandi);
-      g.strokeStyle = PAL.carta; g.lineWidth = 1.7 * q; g.stroke(grandi);
+      const [cl, wl] = TERRA.locali, [cp, wp] = TERRA.principali;
+      g.setLineDash([this._mm(0.6), this._mm(0.6)]);
+      g.globalAlpha = 0.55; g.strokeStyle = cl; g.lineWidth = this._mm(wl); g.stroke(chiuse);
+      g.globalAlpha = 1; g.setLineDash([]);
+      g.stroke(locali);
+      g.strokeStyle = cp; g.lineWidth = this._mm(wp); g.stroke(principali);
     }
 
     _corridoi(g, q) {
@@ -512,11 +580,18 @@
       g.strokeStyle = PAL.rosso; g.stroke(rosso);
     }
 
+    /* malghe: quadrato pieno se c'è pascolo vicino (attiva), vuoto se no */
     _malghe(g, q) {
-      const T = this.T, path = new Path2D();
-      T.malghe.forEach((m) => { if (T.dPascolo && T.dPascolo[m.idx] <= 1.5) SEGNI.casetta(path, m.x, m.y, q * 1.2); });
-      g.fillStyle = PAL.carta; g.fill(path);
-      g.strokeStyle = '#1D1B1B'; g.lineWidth = 2 * q; g.stroke(path);
+      const T = this.T, attive = new Path2D(), ferme = new Path2D();
+      const r = this._mm(TERRA.malga[1]) / 2;
+      T.malghe.forEach((m) => {
+        const p = T.dPascolo && T.dPascolo[m.idx] <= 1.5 ? attive : ferme;
+        p.rect(m.x - r, m.y - r, 2 * r, 2 * r);
+      });
+      this._mappa(g);
+      g.fillStyle = TERRA.malga[0]; g.fill(attive);
+      g.fillStyle = TERRA.foglio; g.fill(ferme);
+      g.strokeStyle = TERRA.malga[0]; g.lineWidth = this._mm(0.22); g.stroke(ferme);
     }
 
     /* eventi della seduta sulla tavola (ultime settimane) */
@@ -534,17 +609,11 @@
     }
 
     _luoghi(g, q) {
+      // solo i centri abitati (town, village), come nel compositore; le frazioni
+      // restano nei dati per i nomi degli eventi
+      this._mappa(g);
       g.textBaseline = 'middle'; g.textAlign = 'center';
       const sp = 'letterSpacing' in g;
-      if (this.k >= 22) {
-        g.font = `400 ${11 * q}px ${FONT}`;
-        this.D.luoghi.forEach((l) => {
-          if (l.tipo !== 'hamlet') return;
-          g.lineWidth = 3 * q; g.strokeStyle = 'rgba(255,255,255,0.85)';
-          g.strokeText(l.nome, l.x, l.y - 9 * q);
-          g.fillStyle = PAL.inchiostro; g.fillText(l.nome, l.x, l.y - 9 * q);
-        });
-      }
       g.font = `600 ${14 * q}px ${FONT}`;
       if (sp) g.letterSpacing = (1.1 * q) + 'px';
       this.D.luoghi.forEach((l) => {

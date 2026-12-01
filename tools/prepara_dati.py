@@ -5,7 +5,7 @@ Prepara i dati reali della Lessinia per il dispositivo.
 Legge i GeoJSON dell'Atlante della Lessinia (OpenStreetMap, ISTAT, TINITALY) e
 scrive data/lessinia.js: una griglia a matrice (classe di copertura per cella,
 come nella "tavola a matrice" dell'atlante) più i vettori ritagliati sulla
-finestra scelta (strade, sentieri, isoipse, malghe, paesi).
+finestra scelta (aree di copertura, strade, isoipse, malghe, paesi).
 
 Uso:
     python3 tools/prepara_dati.py [cartella dati atlante]
@@ -20,18 +20,26 @@ import os
 import sys
 
 # ------------------------------------------------------------------ finestra
-# Alta Lessinia centrale: Erbezzo, Bosco Chiesanuova, San Giorgio, le malghe
-# di Podestaria, Scortigara, Lago Boaro, Campolevà, Pealda, Boldera.
-W, S, E, N = 10.94, 45.615, 11.12, 45.722
+# Parte dall'inquadratura del compositore dell'atlante usata per
+# reference-mappa-nuova.png (foglio 4:3, 18,5 x 13,9 km; limiti ricavati dai
+# nomi dei paesi nel PNG: 10.92907 – 11.16724 E, 45.61163 – 45.73653 N),
+# ridotta in proporzione tenendo fermo l'angolo in basso a sinistra (Fosse,
+# Sant'Anna d'Alfaedo, Bosco Chiesanuova) finché a destra resta Giazza
+# (11.123 E) con un margine: escono Campofontana a destra e Avio in alto.
+# Celle da 120 m, proporzione 4:3 esatta: 132 x 99 celle = 15,84 x 11,88 km.
 CELLA_M = 120
+NX, NY = 132, 99
+W, S = 10.92907, 45.61163   # angolo in basso a sinistra del riferimento
+REF_FOGLIO_MM = 180         # gli spessori valgono per un foglio di 180 mm su questa finestra
 
+MY = 110574.0
+LARG_M = NX * CELLA_M
+ALT_M = NY * CELLA_M
+N = S + ALT_M / MY
 LAT0 = math.radians((S + N) / 2)
 MX = math.cos(LAT0) * 111320.0
-MY = 110574.0
-LARG_M = (E - W) * MX
-ALT_M = (N - S) * MY
-NX = math.ceil(LARG_M / CELLA_M)
-NY = math.ceil(ALT_M / CELLA_M)
+E = W + LARG_M / MX
+REF_LARG_M = LARG_M
 
 
 def g(lon, lat):
@@ -116,17 +124,25 @@ def riempi(campioni, poly):
                 campioni[row + t] = 1
 
 
-def griglia(cartella):
+def coperture(cartella):
+    """poligoni per classe della matrice, più quelli per classe OSM (per le aree vettoriali)"""
     boschi = carica(cartella, 'osm_boschi.geojson')['features']
     aperta = carica(cartella, 'osm_copertura_aperta.geojson')['features']
     per_classe = {k: [] for k in PRIORITA}
+    per_osm = {}
     for f in boschi:
         per_classe[BOSCO] += poligoni(f['geometry'])
+        per_osm.setdefault('bosco', []).extend(poligoni(f['geometry']))
     for f in aperta:
-        k = CLASSE_APERTA.get(f['properties'].get('classe'))
+        c = f['properties'].get('classe')
+        k = CLASSE_APERTA.get(c)
         if k is not None:
             per_classe[k] += poligoni(f['geometry'])
+        per_osm.setdefault(c, []).extend(poligoni(f['geometry']))
+    return per_classe, per_osm
 
+
+def griglia(per_classe):
     cls = bytearray(NX * NY)
     for k in PRIORITA:
         camp = bytearray(SX * SY)
@@ -185,6 +201,87 @@ def ritaglia(coords, tol):
     return res
 
 
+# ------------------------------------------------------------------ aree vettoriali
+# Le aree piene del livello 1, come le disegna il compositore dell'atlante:
+# chiave = classe OSM, nell'ordine di disegno del compositore (il bosco sotto,
+# le coperture aperte sopra). La cava non è tra gli strati scelti.
+AREE = [('bosco', 'bosco'), ('prateria', 'prateria / prato-pascolo'), ('arbusteto', 'arbusteto / brughiera'),
+        ('roccia', 'roccia / ghiaione'), ('abitato', 'abitato')]
+MARGINE = 0.5        # celle oltre il bordo della tavola
+TOLL_AREE = 0.1      # semplificazione, in celle (12 m: meno di un pixel sulla tavola)
+AREA_MIN = 0.02      # anelli più piccoli di così (in celle², ~290 m²) si scartano
+
+
+def ritaglia_anello(r):
+    """Sutherland–Hodgman contro il rettangolo della tavola (più il margine)"""
+    x0, y0, x1, y1 = -MARGINE, -MARGINE, NX + MARGINE, NY + MARGINE
+    lati = [
+        (lambda p: p[0] >= x0, lambda a, b: (x0, a[1] + (b[1] - a[1]) * (x0 - a[0]) / (b[0] - a[0]))),
+        (lambda p: p[0] <= x1, lambda a, b: (x1, a[1] + (b[1] - a[1]) * (x1 - a[0]) / (b[0] - a[0]))),
+        (lambda p: p[1] >= y0, lambda a, b: (a[0] + (b[0] - a[0]) * (y0 - a[1]) / (b[1] - a[1]), y0)),
+        (lambda p: p[1] <= y1, lambda a, b: (a[0] + (b[0] - a[0]) * (y1 - a[1]) / (b[1] - a[1]), y1)),
+    ]
+    out = r
+    for dentro_, taglio in lati:
+        if not out:
+            break
+        inp, out = out, []
+        for k in range(len(inp)):
+            a, b = inp[k - 1], inp[k]
+            if dentro_(b):
+                if not dentro_(a):
+                    out.append(taglio(a, b))
+                out.append(b)
+            elif dentro_(a):
+                out.append(taglio(a, b))
+    return out
+
+
+def rdp_anello(r, tol):
+    """RDP su un anello chiuso: lo si divide nel punto più lontano dal primo
+    (su una linea chiusa primo e ultimo punto coincidono e RDP la ridurrebbe a un punto)"""
+    m = max(range(len(r)), key=lambda k: (r[k][0] - r[0][0]) ** 2 + (r[k][1] - r[0][1]) ** 2)
+    if m == 0:
+        return []
+    a = rdp(r[:m + 1], tol)
+    b = rdp(r[m:] + [r[0]], tol)
+    return a[:-1] + b[:-1]
+
+
+def area_anello(r):
+    return abs(sum(r[k - 1][0] * r[k][1] - r[k][0] * r[k - 1][1] for k in range(len(r)))) / 2
+
+
+def aree_vettoriali(per_osm):
+    out = {}
+    for chiave, classe in AREE:
+        polys = []
+        for poly in per_osm.get(classe, []):
+            anelli = []
+            for n, ring in enumerate(poly):
+                r = [g(c[0], c[1]) for c in ring]
+                if r and r[0] == r[-1]:
+                    r = r[:-1]
+                ok = len(r) >= 3 and not (
+                    max(p[0] for p in r) < -MARGINE or min(p[0] for p in r) > NX + MARGINE or
+                    max(p[1] for p in r) < -MARGINE or min(p[1] for p in r) > NY + MARGINE)
+                if ok:
+                    r = ritaglia_anello(r)
+                    ok = len(r) >= 3 and area_anello(r) >= AREA_MIN
+                if ok:
+                    r = rdp_anello(r, TOLL_AREE)
+                    ok = len(r) >= 3
+                if not ok:
+                    if n == 0:
+                        break      # senza l'anello esterno i buchi diventerebbero aree piene
+                    continue
+                anelli.append([round(v, 1) for p in r for v in p])
+            if anelli:
+                polys.append(anelli)
+        out[chiave] = polys
+    return out
+
+
 def punto(geom):
     if geom and geom['type'] == 'Point':
         x, y = g(*geom['coordinates'][:2])
@@ -203,14 +300,20 @@ def main():
 
     out = {
         'meta': {
-            'bbox': [W, S, E, N], 'cella_m': CELLA_M, 'nx': NX, 'ny': NY,
+            'bbox': [round(W, 5), round(S, 5), round(E, 5), round(N, 5)], 'cella_m': CELLA_M, 'nx': NX, 'ny': NY,
+            # metri a terra per millimetro del foglio di riferimento: gli spessori del
+            # compositore (in mm) si convertono in celle con mm_m / cella_m
+            'mm_m': round(REF_LARG_M / REF_FOGLIO_MM, 3),
             'attribuzioni': '© OpenStreetMap contributors (ODbL) · Curve di livello da TINITALY 1.1, INGV (CC BY 4.0)'
         }
     }
-    out['classi'] = griglia(cartella)
+    per_classe, per_osm = coperture(cartella)
+    out['classi'] = griglia(per_classe)
+    out['aree'] = aree_vettoriali(per_osm)
 
-    # strade (rango: 1 secondaria, 2 terziaria, 3 locale / non classificata)
-    rango = {'motorway': 1, 'trunk': 1, 'primary': 1, 'secondary': 1, 'tertiary': 2, 'unclassified': 3}
+    # strade (rango 1: principali, come nel compositore; 2 terziaria e 3 locale
+    # o non classificata insieme sono le «strade locali» del compositore)
+    rango = {'motorway': 1, 'trunk': 1, 'primary': 1, 'secondary': 1, 'tertiary': 2, 'unclassified': 3, 'road': 3}
     strade = []
     for f in carica(cartella, 'osm_viabilita.geojson')['features']:
         r = rango.get(f['properties'].get('tipo'))
@@ -221,11 +324,7 @@ def main():
                 strade.append({'r': r, 'p': seg})
     out['strade'] = strade
 
-    sentieri = []
-    for f in carica(cartella, 'osm_sentieri.geojson')['features']:
-        for l in linee(f['geometry']):
-            sentieri += ritaglia(l, 0.2)
-    out['sentieri'] = sentieri
+    # sentieri, acqua, boschi al 1954 e confini non fanno parte della tavola
 
     iso = []
     for f in carica(cartella, 'dem_curve_livello_50m.geojson')['features']:
@@ -242,15 +341,22 @@ def main():
             malghe.append({'x': p[0], 'y': p[1], 'nome': f['properties'].get('nome'), 'quota': f['properties'].get('quota_m')})
     out['malghe'] = malghe
 
-    luoghi = []
+    # luoghi: town e village sono i «centri abitati» della tavola; gli hamlet
+    # restano nei dati (danno il nome ai luoghi degli eventi) ma non si disegnano.
+    # Un nome compare una volta sola (OSM ha due punti «Avio»): vince il rango più alto.
+    pref = {'town': 0, 'village': 1, 'hamlet': 2}
+    per_nome = {}
     for f in carica(cartella, 'osm_toponimi_punti.geojson')['features']:
         q = f['properties']
-        if q.get('place') not in ('town', 'village', 'hamlet'):
+        if q.get('place') not in pref:
             continue
         p = punto(f['geometry'])
         if p and q.get('name'):
-            luoghi.append({'x': p[0], 'y': p[1], 'nome': q['name'], 'tipo': q['place']})
-    out['luoghi'] = luoghi
+            l = {'x': p[0], 'y': p[1], 'nome': q['name'], 'tipo': q['place']}
+            v = per_nome.get(q['name'])
+            if v is None or pref[l['tipo']] < pref[v['tipo']]:
+                per_nome[q['name']] = l
+    out['luoghi'] = list(per_nome.values())
 
     dest = os.path.join(progetto, 'data', 'lessinia.js')
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -260,6 +366,7 @@ def main():
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
         f.write(';\n')
     conta = {k: len(v) for k, v in out.items() if isinstance(v, list)}
+    conta.update({'aree.' + k: len(v) for k, v in out['aree'].items()})
     print('scritto', dest, '(%d KB)' % (os.path.getsize(dest) // 1024), conta)
     from collections import Counter
     print('classi:', sorted(Counter(out['classi']).items()))
