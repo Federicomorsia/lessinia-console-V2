@@ -17,9 +17,18 @@
          "abbattimento" (sulla tavola il segno è sempre ×).
      Per entrambi, una quota (QUOTA_ROSSO) sceglie il luogo solo dentro
      il rosso del livello 2: la maggior parte cade lì, qualcuno resta isolato.
-   ▽ trappole e // corridoi contesi non sono eventi: sono segni fissi
-   (territory.trappole, stati dei corridoi).
-   Ogni evento porta il numero del gesto (momento 1, 2, 3...).
+   ▽ trappole e // corridoi contesi sono segni fissi sulla tavola
+   (territory.trappole, corridors.nodi), ma cambiano con gli slider: a ogni
+   gesto concluso ogni segno NUOVO (assente al gesto prima) diventa un caso
+     // corridoio conteso: un pascolo conteso (corridors.nodi) a più di
+        4 celle da quelli del gesto prima;
+     ▽ trappola: una trappola a più di 5 celle da quelle del gesto prima
+        (le trappole si ridistribuiscono quando cambia la pressione: chi si
+        sposta di poco resta la stessa trappola).
+   I segni che spariscono non fanno casi.
+   Ogni caso porta un numero progressivo (id) che non torna a zero, e il
+   numero del gesto (momento 1, 2, 3...). Il pannello CONFLITTI legge gli id
+   nuovi e li fa scorrere sulle corsie (js/ui.js).
    Il nome è quello del luogo più vicino. Gli eventi sono SIMULATI.
    Registro dei testi: LESSICO_TRATTATO.md.
    ===================================================================== */
@@ -37,7 +46,9 @@
   // tipo -> icona (stessi segni della legenda) e titolo
   const TIPI = {
     bestiame: { icona: 'bestiame', titolo: 'Animale da allevamento ucciso' },
-    ucciso:   { icona: 'ucciso',   titolo: 'Morte di ' + CL }
+    conteso:  { icona: 'conteso',  titolo: 'Corridoio conteso' },
+    ucciso:   { icona: 'ucciso',   titolo: 'Morte di ' + CL },
+    trappola: { icona: 'trappola', titolo: 'Trappola' }
   };
 
   class Eventi {
@@ -53,6 +64,10 @@
       // la tavola all'avvio è con tutti gli slider a 50: è il riferimento di □
       this.predazioneRif = territory.sommaPredazione || 1;
       this.quotaRosso = QUOTA_ROSSO;
+      this.seq = 0;             // id dell'ultimo caso: non torna a zero con il reset
+      // segni fissi del gesto prima, per riconoscere quelli nuovi
+      this._nodiPrec = corridors.nodi.map((n) => ({ x: n.x, y: n.y }));
+      this._trappolePrec = territory.trappole.map((t) => ({ x: t.x, y: t.y }));
     }
 
     reset() { this.lista = []; this.momento = 0; this.versione++; }
@@ -79,17 +94,53 @@
       this.momento++;
       const m = this.medie(res);
       const nB = this._poisson(m.bestiame), nU = this._poisson(m.ucciso);
-      for (let k = 0; k < nB; k++) this._prova('bestiame');
-      for (let k = 0; k < nU; k++) this._prova('ucciso');
+      const nuovi = [];
+      for (let k = 0; k < nB; k++) nuovi.push(this._crea('bestiame'));
+      for (let k = 0; k < nU; k++) nuovi.push(this._crea('ucciso'));
+      this._segniNuovi(nuovi);
+      // ordine casuale: le corsie si riempiono mescolate
+      const casi = nuovi.filter(Boolean);
+      for (let k = casi.length - 1; k > 0; k--) { const j = Math.floor(this.rng() * (k + 1)); [casi[k], casi[j]] = [casi[j], casi[k]]; }
+      casi.forEach((e) => this._aggiungi(e));
       this.versione++;   // anche senza eventi: gli eventi precedenti si attenuano
     }
 
-    _prova(tipo) {
-      const e = this._crea(tipo);
-      if (e) this._aggiungi(e);
+    /* // e ▽ comparsi in questo gesto */
+    _segniNuovi(nuovi) {
+      const T = this.T, rng = this.rng, pick = (a) => a[Math.floor(rng() * a.length)];
+      const caso = (tipo, x, y, intensita, testi) => {
+        const luogo = this._luogo(x, y);
+        nuovi.push({
+          tipo, causa: null, icona: TIPI[tipo].icona, titolo: TIPI[tipo].titolo,
+          momento: this.momento, intensita: U.clamp(intensita, 0.05, 1),
+          testo: pick(testi(luogo)), luogo, x, y
+        });
+      };
+      const nodi = this.Co.nodi.map((n) => ({ x: n.x, y: n.y }));
+      nodi.forEach((n) => {
+        if (this._nodiPrec.some((p) => Math.hypot(p.x - n.x, p.y - n.y) < 4)) return;
+        caso('conteso', n.x, n.y, T.attrito, (l) => [
+          `Presso ${l} il corridoio di ${CL} passa a ridosso del pascolo. Il passaggio è annotato da una sola delle parti.`,
+          `Presso ${l} corridoio di ${CL} e pascolo si sovrappongono. Il varco non è stato concordato.`
+        ]);
+      });
+      this._nodiPrec = nodi;
+      // ogni trappola del gesto prima "copre" al massimo una trappola di adesso
+      const libere = this._trappolePrec.slice();
+      T.trappole.forEach((t) => {
+        let k = -1, bd = 5;
+        libere.forEach((p, j) => { const d = Math.hypot(p.x - t.x, p.y - t.y); if (d < bd) { bd = d; k = j; } });
+        if (k >= 0) { libere.splice(k, 1); return; }
+        caso('trappola', t.x, t.y, T.pressione[t.i], (l) => [
+          `Trappola posata presso ${l}, sul passaggio di ${CL} tra pascoli e case. La posa è sottoscritta da una sola specie.`,
+          `Presso ${l} una trappola sul passaggio di ${CL}. Ogni ${CL} ucciso apre un debito.`
+        ]);
+      });
+      this._trappolePrec = T.trappole.map((t) => ({ x: t.x, y: t.y }));
     }
 
     _aggiungi(e) {
+      e.id = ++this.seq;
       this.lista.push(e);
       if (this.lista.length > this.cfg.EVENTI.MAX) this.lista.shift();
     }

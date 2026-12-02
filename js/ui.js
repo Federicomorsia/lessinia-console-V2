@@ -1,5 +1,5 @@
 /* =====================================================================
-   UI — pannello destro della tavola (NECESSITÀ, CONFLITTI), verbale,
+   UI — pannello destro della tavola (NECESSITÀ, CONFLITTI),
    schede sulla mappa, tasti, debug.
    Tutto il pannello è disegnato nell'SVG #carta sulle coordinate del
    riferimento (2576 × 1449): i numeri qui sotto sono misurati sull'immagine.
@@ -61,16 +61,38 @@
     [1922, 617, 1922, 681], [1993, 617, 1993, 729], [2058, 617, 2058, 681],
     [2221, 617, 2221, 682], [2325, 617, 2325, 747], [2307, 747, 2342, 747]
   ];
-  // grafico dei conflitti
-  const GR = { x: 1724, y: 954, w: 600, h: 189, colonne: [1786.5, 1863.3, 1938.9, 2015.8, 2092.7, 2169.6, 2246.5], righe: [999.9, 1049.4, 1095.2] };
-  const BARRE = { x: 2207, passo: 17.1, w: 11.2, y: 841, h: 49, n: 18 };
+  /* ---------------- CONFLITTI (Figma "Nuovo lato destro interfaccia") ------
+     Quattro corsie, una per segno (□ // × ▽). Ogni caso nuovo (eventi.js)
+     accende il pallino della sua corsia e parte come icona lungo la linea
+     tratteggiata, illuminandola. A destra c'è una sola porta per tutte le
+     corsie: un caso alla volta, il più vecchio fra quelli arrivati, passa
+     dal cerchio, scende lungo la linea verticale e diventa la prima riga
+     della tabella; il contatore della sua corsia sale di uno. Gli altri
+     restano in coda sulla corsia. La tabella è lo storico dei casi: a ogni
+     arrivo il caso della riga 1 scende in riga 2 e quello della riga 2 in
+     riga 3. Contatori e tabella si azzerano con il reset. */
+  const CF_BARRA = { x: 1726, y: 823.5, w: 370, h: 55, n: 18 };
+  const CF_BOX = { x: 1853.5, y: 918, w: 477.5, h: 187 };
+  const CF_ICONE = 1914.5;                       // bordo destro della colonna delle icone
+  const CF_PALLINO = 1780;
+  const CF_PORTA = 2422.5;                       // cerchi a destra e linea verso la tabella
+  const CF_CONT = { x: 2446, w: 62, h: 33 };
+  const CF_TAB = { x: 1731, y: 1120, w: 777, col: 2340.5, righe: [1120, 1231, 1310, 1383] };
+  const CF_TESTO_X = 1751;
+  const CORSIE = ['bestiame', 'conteso', 'ucciso', 'trappola'];
+  const CF_PARTENZA = CF_ICONE + 14, CF_TESTA = CF_BOX.x + CF_BOX.w - 14, CF_PASSO = 19;
+  const CF_SIMBOLO_Y = (CF_TAB.righe[0] + CF_TAB.righe[1]) / 2;
+  const CF_V_CORSA = 420;     // unità al secondo sulla corsia
+  const CF_V_PORTA = 480;     // unità al secondo dalla testa della coda alla tabella
+  const CF_PAUSA_MS = 450;    // porta chiusa dopo ogni passaggio
+  const CF_LUCE_MS = 900;     // dissolvenza della linea illuminata
+  const CF_ACCESO_MS = 1400;  // dissolvenza del pallino acceso
+  const CF_COMPARE_MS = 320;  // il segno grande della tabella cresce
+  const SPENTO = '#F7C9C9', ROSSO = '#EE4747';
+  // stato del conflitto: ultimi CF_MOMENTI gesti
+  const CF_MOMENTI = 6;
+  const TESTO_VUOTO = 'Nessun conflitto registrato nella seduta. L\'assenza di registrazioni non dimostra l\'assenza di <i>Canis lupus</i>.';
 
-  // icona del verbale per slider che spinge
-  const ICONA_VERBALE = {
-    allevare: 's-bestiame', presidiare: 's-bestiame', nutrirsi: 's-bestiame', monitorare: 's-ucciso',
-    abitare: 's-conteso', attraversare: 's-conteso', confinare: 's-trappola', riprodursi: 's-conteso'
-  };
-  const ICONA_EVENTO = { bestiame: 's-bestiame', ucciso: 's-ucciso' };
 
   const mk = (tag, attrs, parent) => {
     const e = document.createElementNS(NS, tag);
@@ -83,6 +105,19 @@
     const A = p(a), B = p(b);
     return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')';
   };
+
+  /* segni dei conflitti, centrati in 0,0: s = mezzo lato, sw = spessore */
+  function segno(parent, tipo, s, sw) {
+    const g = mk('g', {}, parent);
+    const st = { stroke: ROSSO, 'stroke-width': sw, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    const f = (n) => +n.toFixed(2);
+    if (tipo === 'bestiame') mk('rect', Object.assign(st, { x: -s, y: -s, width: 2 * s, height: 2 * s, fill: '#fff', 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter' }), g);
+    else if (tipo === 'conteso') mk('path', Object.assign(st, { d: `M${f(-s)} ${f(0.85 * s)}L${f(-0.15 * s)} ${f(-0.85 * s)}M${f(0.15 * s)} ${f(0.85 * s)}L${f(s)} ${f(-0.85 * s)}` }), g);
+    else if (tipo === 'ucciso') mk('path', Object.assign(st, { d: `M${-s} ${-s}L${s} ${s}M${s} ${-s}L${-s} ${s}` }), g);
+    else mk('path', Object.assign(st, { d: `M${-s} ${f(-0.7 * s)}H${s}L0 ${f(0.95 * s)}Z`, fill: '#fff' }), g);
+    return g;
+  }
+  const sposta = (g, x, y, k) => g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})` + (k !== undefined ? ` scale(${k.toFixed(3)})` : ''));
 
   /* testo con <i>…</i> → righe di frammenti {t, it}, a capo per numero di caratteri */
   function righe(html, max, maxRighe) {
@@ -133,8 +168,6 @@
       this.nomi = {}; this.slider = {};
       this.cfg.SLIDERS.forEach((s) => { this.nomi[s.id] = s.nome; this.slider[s.id] = s; });
       this.ultimoGesto = {};
-      this.verbale = [];          // frasi della negoziazione, la più recente per prima
-      this.verbaleChiavi = new Map();
       this.dir = {}; this.prec = {};
       this.cfg.SLIDERS.forEach((s) => { this.dir[s.id] = 1; this.prec[s.id] = 50; });
       this.inst = 0; this.conf = 0;
@@ -146,14 +179,14 @@
 
       this.bus.on('set', (id) => { this.ultimoGesto[id] = performance.now(); });
       this.bus.on('reset', () => {
-        this.verbale = []; this.verbaleChiavi.clear(); this._verbaleSporco = true;
         if (this.app.eventi) this.app.eventi.reset();
+        this._resetConflitti();
       });
     }
 
     /* ---------------------------------------------------------------
        Pannello: NECESSITÀ (stato della convivenza, schema, quadranti)
-       e CONFLITTI (barre, grafico, ultimo evento, verbale)
+       e CONFLITTI (stato, corsie, storico dei casi)
        --------------------------------------------------------------- */
     _buildPannello() {
       const P = document.getElementById('pannello');
@@ -229,112 +262,201 @@
       });
 
       // --- CONFLITTI -------------------------------------------------------
-      txt(1725, 890, 'titolo', 'CONFLITTI');
-      txt(2102, 868, 'etichetta', 'Stato del');
-      txt(2102, 889, 'etichetta', 'conflitto');
+      txt(1727, 816, 'titolo-s', 'STATO CONFLITTO');
+      const gb = mk('g', {}, P);
+      mk('rect', { x: CF_BARRA.x, y: CF_BARRA.y, width: CF_BARRA.w, height: CF_BARRA.h, class: 'cornice' }, gb);
       this.barre = [];
-      for (let i = 0; i < BARRE.n; i++) this.barre.push(mk('rect', { x: BARRE.x + i * BARRE.passo, y: BARRE.y, width: BARRE.w, height: BARRE.h, fill: '#F4F0EE' }, P));
-
-      mk('rect', { x: GR.x, y: GR.y, width: GR.w, height: GR.h, class: 'griglia' }, P);
-      GR.colonne.forEach((x) => mk('path', { d: `M${x} ${GR.y}V${GR.y + GR.h}`, class: 'griglia' }, P));
-      GR.righe.forEach((y) => mk('path', { d: `M${GR.x} ${y}H${GR.x + GR.w}`, class: 'griglia' }, P));
-      const clip = mk('clipPath', { id: 'clip-grafico' }, P);
-      mk('rect', { x: GR.x, y: GR.y - 12, width: GR.w, height: GR.h + 24 }, clip);
-      const gc = mk('g', { 'clip-path': 'url(#clip-grafico)' }, P);
-      this.punti = mk('g', {}, gc);
-      txt(2349, 1109, 'etichetta', 'Intensità');
-      txt(2349, 1125.5, 'etichetta', 'e punti di');
-      txt(2349, 1142, 'etichetta', 'conflitto');
-
-      mk('path', { d: 'M1724 1163.4H2510', class: 'linea-sez' }, P);
-      this.evIcona = mk('use', { href: '#s-bestiame', transform: 'translate(1788 1194) scale(1.375)' }, P);
-      this.evTitolo = mk('text', { x: 1825, y: 1201, class: 'ev-titolo' }, P);
-      this.evTesto = [mk('text', { x: 1825, y: 1223, class: 'ev-testo' }, P), mk('text', { x: 1825, y: 1244.5, class: 'ev-testo' }, P)];
-      mk('path', { d: 'M1724 1262.5H2510', class: 'linea-sez' }, P);
-      this.verbaleG = mk('g', {}, P);
-      this._evVer = -1;
-      this._verbaleSporco = true;
-    }
-
-    /* ---------------------------------------------------------------
-       Verbale: per ogni slider spinto da un gesto, il legame principale
-       e la sua frase (DN.config.W). Si mostrano le più recenti.
-       --------------------------------------------------------------- */
-    _scriviVerbale(fonte, html, chiave) {
-      const now = performance.now();
-      const last = this.verbaleChiavi.get(chiave);
-      if (last && now - last < 25000) return;
-      this.verbaleChiavi.set(chiave, now);
-      this.verbale.unshift({ fonte, html, t: now });
-      this.verbale = this.verbale.slice(0, 20);
-      this._verbaleSporco = true;
-    }
-
-    _risposte(now) {
-      const sim = this.app.sim, bus = this.bus, T = this.cfg.TEMPO;
-      // i contributi cambiano solo durante un gesto (sim.versione): si leggono lì
-      if (this._regT && now - this._regT < 400) return;
-      if (this._verVista === sim.versione) return;
-      this._regT = now;
-      this._verVista = sim.versione;
-      for (const j of bus.ids) {
-        if (bus.isHeld(j)) continue;
-        let best = null;
-        (sim.contributi[j] || []).forEach((o) => { if (Math.abs(o.c) >= T.SOGLIA_RISPOSTA && (!best || Math.abs(o.c) > Math.abs(best.c))) best = o; });
-        if (!best) continue;
-        const i = best.da, e = this.cfg.W[i][j];
-        const sale = best.c * e.w > 0;   // la sorgente è salita rispetto alla partenza del gesto
-        this._scriviVerbale(i, sale ? e.su : e.giu, i + '>' + j + (best.c > 0 ? '+' : '-'));
+      const pb = (CF_BARRA.w - 16) / CF_BARRA.n;
+      for (let i = 0; i < CF_BARRA.n; i++) {
+        this.barre.push(mk('rect', { x: (CF_BARRA.x + 8 + i * pb + 1.5).toFixed(1), y: CF_BARRA.y + 9, width: (pb - 4).toFixed(1), height: CF_BARRA.h - 18, class: 'tacca-c' }, gb));
       }
+      this.barraTitolo = mk('title', {}, gb);
+      txt(2508, 873, 'titolo', 'CONFLITTI', { 'text-anchor': 'end' });
+
+      const ys = CORSIE.map((_, k) => CF_BOX.y + CF_BOX.h * (k + 0.5) / CORSIE.length);
+      // cornice delle corsie, colonna delle icone, linea verso la tabella
+      mk('rect', { x: CF_BOX.x, y: CF_BOX.y, width: CF_BOX.w, height: CF_BOX.h, class: 'cornice' }, P);
+      mk('path', { d: `M${CF_ICONE} ${CF_BOX.y}V${CF_BOX.y + CF_BOX.h}`, class: 'cornice' }, P);
+      mk('path', { d: `M${CF_PORTA} ${ys[0]}V${CF_TAB.y}`, class: 'filo' }, P);
+
+      // tabella: storico dei casi, l'ultimo in alto
+      const TB = CF_TAB, fondo = TB.righe[3];
+      mk('rect', { x: TB.x, y: TB.y, width: TB.w, height: fondo - TB.y, class: 'tabella' }, P);
+      mk('path', { d: `M${TB.col} ${TB.y}V${fondo}`, class: 'tabella' }, P);
+      [1, 2].forEach((k) => mk('path', { d: `M${TB.x} ${TB.righe[k]}H${TB.x + TB.w}`, class: 'tabella' }, P));
+      this.evTitolo = mk('text', { x: CF_TESTO_X, y: 1150, class: 'ev-titolo' }, P);
+      this.evTesto = [0, 1, 2].map((k) => mk('text', { x: CF_TESTO_X, y: 1176 + k * 20, class: 'ev-testo' }, P));
+      this.evSegno = mk('g', {}, P);
+      this.storicoG = mk('g', {}, P);
+
+      // linea illuminata del caso che passa dalla porta
+      this.discesa = mk('path', { class: 'luce', opacity: 0 }, P);
+
+      this.corsie = {};
+      CORSIE.forEach((tipo, k) => {
+        const y = ys[k];
+        const nome = DN.eventi.TIPI[tipo].titolo.replace(/<[^>]+>/g, '');
+        mk('path', { d: `M${CF_PALLINO} ${y}H${CF_BOX.x}`, class: 'filo-rosso' }, P);
+        mk('path', { d: `M${CF_ICONE} ${y}H${CF_BOX.x + CF_BOX.w}`, class: 'tratteggio' }, P);
+        mk('path', { d: `M${CF_BOX.x + CF_BOX.w} ${y}H${CF_CONT.x}`, class: 'filo' }, P);
+        const luce = mk('path', { class: 'luce', opacity: 0 }, P);
+        const pallino = mk('circle', { cx: CF_PALLINO, cy: y, r: 7.5, fill: SPENTO }, P);
+        mk('title', {}, pallino).textContent = nome + ': si accende a ogni caso nuovo';
+        sposta(segno(P, tipo, 8.5, 2.4), (CF_BOX.x + CF_ICONE) / 2, y);
+        const porta = mk('circle', { cx: CF_PORTA, cy: y, r: 8, class: 'porta' }, P);
+        const g = mk('g', {}, P);
+        mk('rect', { x: CF_CONT.x, y: y - CF_CONT.h / 2, width: CF_CONT.w, height: CF_CONT.h, class: 'scatola' }, g);
+        const num = mk('text', { x: CF_CONT.x + CF_CONT.w / 2, y: y + 6.5, class: 'conta' }, g);
+        num.textContent = '00';
+        mk('title', {}, g).textContent = nome + ': casi registrati nella seduta (fino al reset)';
+        const resto = mk('text', { x: CF_PARTENZA - 5, y: y - 10, class: 'coda-n' }, P);
+        this.corsie[tipo] = { y, luce, pallino, porta, num, resto, coda: [], n: 0, acceso: -1e9, luceT: -1e9, qa: -1, nascosti: 0 };
+      });
+      this.gettoni = mk('g', {}, P);
+
+      this.porta = null; this.portaLibera = 0; this.discesaT = -1e9;
+      this.registrati = []; this.registratoT = -1e9; this._evSimbolo = null;   // più recente per primo
+      this.visto = this.app.eventi ? this.app.eventi.seq : 0;
+      this._confEventi = 0;
+      this._evVer = -1;
+      this._disegnaEvento();
     }
 
-    _disegnaVerbale() {
-      const G = this.verbaleG;
+    /* righe 2 e 3 della tabella: i due casi arrivati prima dell'ultimo */
+    _disegnaStorico() {
+      const G = this.storicoG;
       G.textContent = '';
-      let y = 1295.5;
-      const voci = this.verbale.length ? this.verbale.slice(0, 3) : [{ fonte: null, html: 'Alla seduta risulta assente <i>Canis lupus</i>. La sedia non è rimossa. Muovi uno slider sulla console per aprire il verbale.' }];
-      voci.forEach((v, n) => {
-        if (y > 1420) return;
-        const rr = righe(v.html, 82, 2);
-        if (v.fonte) mk('use', { href: '#' + ICONA_VERBALE[v.fonte], transform: `translate(1787 ${y - 4.5}) scale(0.95)` }, G);
+      this.registrati.slice(1, 3).forEach((e, n) => {
+        const c = (CF_TAB.righe[n + 1] + CF_TAB.righe[n + 2]) / 2;
+        const rr = righe(e.testo, 66, 3);
+        const y0 = c - (rr.length - 1) * 17 / 2 + 4.5;
         rr.forEach((r, k) => {
-          const t = mk('text', { x: 1826, y: y + k * 17, class: 'verbale' + (n === 0 && v.fonte ? ' nuova' : '') }, G);
+          const t = mk('text', { x: CF_TESTO_X, y: (y0 + k * 17).toFixed(1), class: 'storico' + (n === 0 ? ' recente' : '') }, G);
           scriviRiga(t, r);
         });
-        y += rr.length * 17 + 11;
+        sposta(segno(G, e.tipo, 10, 2.6), CF_PORTA, c);
       });
     }
 
-    /* ultimo evento della seduta */
+    /* riga 1 della tabella: l'ultimo caso passato dalla porta */
     _disegnaEvento() {
-      const E = this.app.eventi, e = E.ultimo;
+      this._disegnaStorico();
+      const e = this.registrati[0];
+      this.evSegno.textContent = '';
+      this._evSimbolo = null;
       if (!e) {
-        this.evIcona.setAttribute('visibility', 'hidden');
         scriviRiga(this.evTitolo, []);
-        const r = righe('Nessun conflitto registrato nella seduta. L\'assenza di registrazioni non dimostra l\'assenza di <i>Canis lupus</i>.', 68, 2);
+        const r = righe(TESTO_VUOTO, 58, 3);
         this.evTesto.forEach((t, k) => scriviRiga(t, r[k] || []));
         return;
       }
-      this.evIcona.setAttribute('visibility', 'visible');
-      this.evIcona.setAttribute('href', '#' + ICONA_EVENTO[e.icona]);
-      scriviRiga(this.evTitolo, righe(`${e.titolo} [momento ${e.momento}]`, 80, 1)[0]);
-      const r = righe(e.testo, 68, 2);
+      scriviRiga(this.evTitolo, righe(e.titolo, 70, 1)[0]);
+      const r = righe(e.testo, 58, 3);
       this.evTesto.forEach((t, k) => scriviRiga(t, r[k] || []));
+      this._evSimbolo = segno(this.evSegno, e.tipo, 17, 3.4);
+      sposta(this._evSimbolo, CF_PORTA, CF_SIMBOLO_Y, 0.35);
+      this._evFermo = false;
     }
 
-    /* grafico: un passo per momento (gesto), l'ultimo a destra */
-    _disegnaPunti() {
-      const E = this.app.eventi, G = this.punti, F = this.cfg.EVENTI.MOMENTI_GRAFICO;
-      G.textContent = '';
-      E.ultimi(F).forEach((e) => {
-        const x = GR.x + GR.w * (e.momento - E.momento + F - 0.5) / F;
-        const y = GR.y + 10 + (GR.h - 20) * (1 - e.intensita);
-        const g = mk('g', {}, G);
-        mk('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 9.5, fill: '#F5A3A3' }, g);
-        mk('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 4.6, fill: '#EE4747' }, g);
-        const t = mk('title', {}, g);
-        t.textContent = `${e.titolo.replace(/<[^>]+>/g, '')} [momento ${e.momento}] · intensità ${Math.round(e.intensita * 100)} · evento simulato`;
+    _resetConflitti() {
+      this.gettoni.textContent = '';
+      CORSIE.forEach((tipo) => {
+        const c = this.corsie[tipo];
+        c.coda = []; c.n = 0; c.num.textContent = '00'; c.resto.textContent = ''; c.nascosti = 0;
+        c.luceT = -1e9; c.acceso = -1e9; c.porta.classList.remove('attiva');
       });
+      this.porta = null; this.portaLibera = 0; this.discesaT = -1e9;
+      this.discesa.setAttribute('opacity', 0);
+      this.registrati = [];
+      this.visto = this.app.eventi.seq;
+      this._disegnaEvento();
+    }
+
+    /* corsie, coda e porta: a ogni frame */
+    _corsie(now) {
+      // passo di tempo mai negativo (tempi di frame fuori ordine)
+      const dt = U.clamp((now - (this._cfT || now)) / 1000, 0, 0.1);
+      this._cfT = Math.max(now, this._cfT || now);
+      const E = this.app.eventi;
+
+      // casi nuovi: un'icona all'inizio della corsia, il pallino si accende
+      if (E.seq > this.visto) {
+        E.lista.forEach((e) => {
+          if (e.id <= this.visto) return;
+          const c = this.corsie[e.tipo];
+          if (!c) return;
+          const tok = { e, x: CF_PARTENZA, el: segno(this.gettoni, e.tipo, 5, 1.8) };
+          sposta(tok.el, tok.x, c.y);
+          c.coda.push(tok);
+          c.acceso = now;
+        });
+        this.visto = E.seq;
+      }
+
+      CORSIE.forEach((tipo) => {
+        const c = this.corsie[tipo];
+        let testa = -Infinity, nascosti = 0;
+        c.coda.forEach((tok, k) => {
+          let meta = CF_TESTA - k * CF_PASSO;
+          if (meta < CF_PARTENZA) { meta = CF_PARTENZA; nascosti++; }
+          if (tok.x < meta) {
+            tok.x = Math.min(meta, tok.x + CF_V_CORSA * dt);
+            sposta(tok.el, tok.x, c.y);
+            testa = Math.max(testa, tok.x);
+          }
+        });
+        // icone ferme all'inizio, una sopra l'altra: "+n" ne dice quante sotto la prima
+        if (nascosti !== c.nascosti) { c.nascosti = nascosti; c.resto.textContent = nascosti > 1 ? '+' + (nascosti - 1) : ''; }
+        if (testa > -Infinity) { c.luceT = now; c.luce.setAttribute('d', `M${CF_PARTENZA} ${c.y}H${testa.toFixed(1)}`); }
+        c.luce.setAttribute('opacity', U.clamp(1 - (now - c.luceT) / CF_LUCE_MS, 0, 1).toFixed(2));
+        const qa = Math.round(U.clamp(1 - (now - c.acceso) / CF_ACCESO_MS, 0, 1) * 30);
+        if (qa !== c.qa) { c.qa = qa; c.pallino.setAttribute('fill', lerpColore(SPENTO, ROSSO, Math.sqrt(qa / 30))); }
+      });
+
+      // porta: passa il caso più vecchio fra le teste di coda arrivate
+      if (!this.porta && now >= this.portaLibera) {
+        let best = null, bc = null;
+        CORSIE.forEach((tipo) => {
+          const c = this.corsie[tipo], t = c.coda[0];
+          if (t && t.x >= CF_TESTA - 0.5 && (!best || t.e.id < best.e.id)) { best = t; bc = c; }
+        });
+        if (best) {
+          bc.coda.shift();
+          bc.porta.classList.add('attiva');
+          this.porta = { tok: best, c: bc, t0: now };
+        }
+      }
+      if (this.porta) {
+        const Po = this.porta, y0 = Po.c.y;
+        const l1 = CF_PORTA - CF_TESTA, l2 = CF_SIMBOLO_Y - y0;
+        const d = (now - Po.t0) / 1000 * CF_V_PORTA;
+        const x = Math.min(CF_PORTA, CF_TESTA + d), y = y0 + U.clamp(d - l1, 0, l2);
+        sposta(Po.tok.el, x, y);
+        this.discesa.setAttribute('d', `M${CF_TESTA} ${y0}H${x.toFixed(1)}` + (d > l1 ? `V${y.toFixed(1)}` : ''));
+        this.discesa.setAttribute('opacity', 1);
+        this.discesaT = now;
+        if (d >= l1 + l2) {
+          Po.c.n++;
+          Po.c.num.textContent = String(Po.c.n).padStart(2, '0');
+          Po.c.porta.classList.remove('attiva');
+          Po.tok.el.remove();
+          this.registrati.unshift(Po.tok.e);
+          this.registrati.length = Math.min(this.registrati.length, 3);
+          this.registratoT = now;
+          this._disegnaEvento();
+          this.porta = null;
+          this.portaLibera = now + CF_PAUSA_MS;
+        }
+      } else {
+        this.discesa.setAttribute('opacity', U.clamp(1 - (now - this.discesaT) / CF_LUCE_MS, 0, 1).toFixed(2));
+      }
+
+      // il segno grande della tabella cresce dall'icona che arriva
+      if (this._evSimbolo && !this._evFermo) {
+        const t = U.clamp((now - this.registratoT) / CF_COMPARE_MS, 0, 1);
+        sposta(this._evSimbolo, CF_PORTA, CF_SIMBOLO_Y, 0.35 + 0.65 * (1 - Math.pow(1 - t, 3)));
+        this._evFermo = t >= 1;
+      }
     }
 
     /* ---------------------------------------------------------------
@@ -488,11 +610,24 @@
         });
       }
 
+      // stato del conflitto (0–100): legge quello che mostrano le corsie
+      //   0,5 × eventi:    Σ intensità di □ e × negli ultimi CF_MOMENTI gesti / (1,5 × CF_MOMENTI)
+      //   0,3 × corridoi:  quota della lunghezza dei corridoi contesa / 40%
+      //   0,2 × trappole:  numero di ▽ / 10
+      // (ogni termine tagliato a 1)
+      const E = this.app.eventi;
+      if (E.versione !== this._evVer) {
+        this._evVer = E.versione;
+        this._confEventi = E.ultimi(CF_MOMENTI).reduce((t, e) => t + (e.tipo === 'bestiame' || e.tipo === 'ucciso' ? e.intensita : 0), 0);
+      }
+      const cEv = U.clamp(this._confEventi / (1.5 * CF_MOMENTI), 0, 1);
+      const cCo = U.clamp((this.app.corridors.stats.conteso || 0) / 40, 0, 1);
+      const cTr = U.clamp(this.app.territory.trappole.length / 10, 0, 1);
+      const conf = 100 * (0.5 * cEv + 0.3 * cCo + 0.2 * cTr);
+      this._confParti = [cEv, cCo, cTr];
+
       // stato della convivenza: squilibrio tra le necessità e conflitto
       const media = (o) => (o.risorse + o.spazi + o.limiti + o.continuita) / 4;
-      // PROVVISORIO: il fattore Conflitto non esiste più; finché il pannello CONFLITTI
-      // non avrà le sue formule, il conflitto si legge da Incontri e Uccisioni
-      const conf = (res.elementi.incontri + res.elementi.uccisioni) / 2;
       const squilibrio = Math.abs(media(res.umano) - media(res.lupo));
       const target = U.clamp((squilibrio - 6) / 30, 0, 1) * 0.6 + U.clamp((conf - 20) / 50, 0, 1) * 0.4;
       this.inst += (target - this.inst) * 0.05;
@@ -517,18 +652,17 @@
         this.convPunti.setAttribute('d', `M${a} 102h0M${b} 102h0`);
       }
 
-      // stato del conflitto
+      // stato del conflitto: barra a tacche
       this.conf += (conf - this.conf) * 0.08;
-      const nb = Math.round(this.conf / 100 * BARRE.n);
-      if (nb !== this._nb) { this._nb = nb; this.barre.forEach((b, i) => b.setAttribute('fill', i < nb ? '#EE4747' : '#F4F0EE')); }
+      const nb = Math.round(this.conf / 100 * CF_BARRA.n);
+      if (nb !== this._nb) {
+        this._nb = nb;
+        this.barre.forEach((b, i) => b.classList.toggle('piena', i < nb));
+        this.barraTitolo.textContent = `Stato del conflitto: ${Math.round(this.conf)} su 100 (simulato)`;
+      }
 
-      // eventi: grafico per momenti (gesti), ultimo evento
-      const E = this.app.eventi;
-      if (E.versione !== this._evVer) { this._evVer = E.versione; this._disegnaPunti(); this._disegnaEvento(); }
-
-      // verbale
-      this._risposte(now);
-      if (this._verbaleSporco) { this._verbaleSporco = false; this._disegnaVerbale(); }
+      // corsie dei conflitti e tabella
+      this._corsie(now);
 
       const Fp = this._fps;
       Fp.n++;
@@ -549,6 +683,9 @@
       this.cfg.NECESSITA.forEach(({ id: b }) => { s += b.padEnd(14) + f(res.umano[b]) + '  ' + f(res.lupo[b]) + '\n'; });
       s += '\nattrito (conflitto, livello 2) ' + app.territory.attrito.toFixed(2) + '\n';
       s += 'convivenza (instabilità) ' + this.inst.toFixed(2) + '\n';
+      const cp = this._confParti || [0, 0, 0];
+      s += 'conflitto ' + this.conf.toFixed(1) + '  (eventi ' + cp[0].toFixed(2) + '  corridoi ' + cp[1].toFixed(2) + '  trappole ' + cp[2].toFixed(2) + ')\n';
+      s += 'in coda  ' + CORSIE.map((t) => t + ' ' + this.corsie[t].coda.length).join('  ') + '\n';
       const st = app.corridors.stats;
       s += '\nCORRIDOI (% lunghezza)\n';
       DN.corridors.STATI.forEach((k) => { s += k.padEnd(14) + f(st[k]) + '\n'; });

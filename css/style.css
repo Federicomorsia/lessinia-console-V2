@@ -62,13 +62,23 @@ body {
 #carta .tacca { stroke-width: 5.5; }
 #carta .tag { cursor: default; }
 
-/* conflitti */
-#carta .griglia { stroke: #8C8C8C; stroke-width: 1; fill: none; }
-#carta .linea-sez { stroke: #4A4A4A; stroke-width: 1.2; }
+/* conflitti (Figma "Nuovo lato destro interfaccia") */
+#carta .titolo-s { font-size: 26px; font-weight: 800; letter-spacing: -0.3px; }
+#carta .cornice { fill: none; stroke: #8C8C8C; stroke-width: 1.2; }
+#carta .tacca-c { fill: #fff; stroke: #CFC9C7; stroke-width: 1; transition: fill .3s, stroke .3s; }
+#carta .tacca-c.piena { fill: var(--rosso); stroke: var(--rosso); }
+#carta .tratteggio { fill: none; stroke: #9A9A9A; stroke-width: 1; stroke-dasharray: 6 5; }
+#carta .filo-rosso { fill: none; stroke: #F5A3A3; stroke-width: 1; }
+#carta .luce { fill: none; stroke: var(--rosso); stroke-width: 2.2; stroke-linecap: round; }
+#carta .porta { fill: #fff; stroke: #8C8C8C; stroke-width: 1.2; transition: fill .25s, stroke .25s; }
+#carta .porta.attiva { fill: var(--rosso); stroke: var(--rosso); }
+#carta .conta { font-family: var(--plex); font-size: 17.5px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+#carta .coda-n { font-family: var(--plex); font-size: 11px; fill: var(--rosso); }
+#carta .tabella { fill: none; stroke: #4A4A4A; stroke-width: 1.2; }
 #carta .ev-titolo { font-family: var(--plex); font-size: 13.3px; font-weight: 700; fill: var(--rosso); }
 #carta .ev-testo { font-family: var(--plex); font-size: 16px; fill: #1F1D1D; }
-#carta .verbale { font-family: var(--plex); font-size: 13.4px; fill: var(--grigio); letter-spacing: 0.2px; }
-#carta .verbale.nuova { fill: #3E3A39; }
+#carta .storico { font-family: var(--plex); font-size: 13.4px; fill: var(--grigio); letter-spacing: 0.2px; }
+#carta .storico.recente { fill: #3E3A39; }
 #carta tspan.it { font-style: italic; }
 
 /* ---------- tavola ---------- */

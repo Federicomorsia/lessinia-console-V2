@@ -152,7 +152,6 @@
     EVENTI: {
       // medie per gesto (Poisson) e luoghi: vedi js/eventi.js (8a, 8b)
       MOMENTI_EVIDENTI: 3,          // ultimo gesto in evidenza, i due precedenti attenuati
-      MOMENTI_GRAFICO: 12,          // ampiezza dell'asse dei momenti nel grafico
       MAX: 120
     }
   };
