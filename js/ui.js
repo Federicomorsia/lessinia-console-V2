@@ -65,7 +65,11 @@
      della tabella; il contatore della sua corsia sale di uno. Gli altri
      restano in coda sulla corsia. La tabella è lo storico dei casi: a ogni
      arrivo il caso della riga 1 scende in riga 2 e quello della riga 2 in
-     riga 3. Contatori e tabella si azzerano con il reset. */
+     riga 3. Contatori e tabella si azzerano con il reset.
+     La sezione si vede solo al livello 3 della mappa. Ai livelli 1 e 2
+     è spenta (quasi trasparente, in grigio) e un'etichetta invita ad
+     attivare il livello 3; intanto gira lo stesso, e il pallino rosso
+     dell'etichetta si accende a ogni caso nuovo. */
   const CF_BARRA = { x: 1726, y: 823.5, w: 370, h: 55, n: 18 };
   const CF_BOX = { x: 1853.5, y: 918, w: 477.5, h: 187 };
   const CF_ICONE = 1914.5;                       // bordo destro della colonna delle icone
@@ -77,12 +81,12 @@
   const CORSIE = ['bestiame', 'conteso', 'ucciso', 'trappola'];
   const CF_PARTENZA = CF_ICONE + 14, CF_TESTA = CF_BOX.x + CF_BOX.w - 14, CF_PASSO = 19;
   const CF_SIMBOLO_Y = (CF_TAB.righe[0] + CF_TAB.righe[1]) / 2;
-  const CF_V_CORSA = 420;     // unità al secondo sulla corsia
-  const CF_V_PORTA = 480;     // unità al secondo dalla testa della coda alla tabella
-  const CF_PAUSA_MS = 450;    // porta chiusa dopo ogni passaggio
-  const CF_LUCE_MS = 900;     // dissolvenza della linea illuminata
-  const CF_ACCESO_MS = 1400;  // dissolvenza del pallino acceso
-  const CF_COMPARE_MS = 320;  // il segno grande della tabella cresce
+  const CF_V_CORSA = 220;     // unità al secondo sulla corsia
+  const CF_V_PORTA = 240;     // unità al secondo dalla testa della coda alla tabella
+  const CF_PAUSA_MS = 3500;   // porta chiusa dopo ogni passaggio: il tempo per leggere la riga 1
+  const CF_LUCE_MS = 1500;    // dissolvenza della linea illuminata
+  const CF_ACCESO_MS = 2000;  // dissolvenza del pallino acceso
+  const CF_COMPARE_MS = 500;  // il segno grande della tabella cresce
   const SPENTO = '#F7C9C9', ROSSO = '#EE4747';
   // stato del conflitto: ultimi CF_MOMENTI gesti
   const CF_MOMENTI = 6;
@@ -250,8 +254,12 @@
       });
 
       // --- CONFLITTI -------------------------------------------------------
-      txt(1727, 816, 'titolo-s', 'STATO CONFLITTO');
-      const gb = mk('g', {}, P);
+      // tutta la sezione sta in un gruppo: ai livelli 1 e 2 della mappa è spenta
+      // (gira lo stesso: i casi si accumulano e si vedono al livello 3)
+      const PC = mk('g', { class: 'sez-conflitti' }, P);
+      const txtC = (x, y, cls, t, extra) => { const e = mk('text', Object.assign({ x, y, class: cls }, extra || {}), PC); e.textContent = t; return e; };
+      txtC(1727, 816, 'titolo-s', 'STATO CONFLITTO');
+      const gb = mk('g', {}, PC);
       mk('rect', { x: CF_BARRA.x, y: CF_BARRA.y, width: CF_BARRA.w, height: CF_BARRA.h, class: 'cornice' }, gb);
       this.barre = [];
       const pb = (CF_BARRA.w - 16) / CF_BARRA.n;
@@ -259,48 +267,59 @@
         this.barre.push(mk('rect', { x: (CF_BARRA.x + 8 + i * pb + 1.5).toFixed(1), y: CF_BARRA.y + 9, width: (pb - 4).toFixed(1), height: CF_BARRA.h - 18, class: 'tacca-c' }, gb));
       }
       this.barraTitolo = mk('title', {}, gb);
-      txt(2508, 873, 'titolo', 'CONFLITTI', { 'text-anchor': 'end' });
+      txtC(2508, 873, 'titolo', 'CONFLITTI', { 'text-anchor': 'end' });
 
       const ys = CORSIE.map((_, k) => CF_BOX.y + CF_BOX.h * (k + 0.5) / CORSIE.length);
       // cornice delle corsie, colonna delle icone, linea verso la tabella
-      mk('rect', { x: CF_BOX.x, y: CF_BOX.y, width: CF_BOX.w, height: CF_BOX.h, class: 'cornice' }, P);
-      mk('path', { d: `M${CF_ICONE} ${CF_BOX.y}V${CF_BOX.y + CF_BOX.h}`, class: 'cornice' }, P);
-      mk('path', { d: `M${CF_PORTA} ${ys[0]}V${CF_TAB.y}`, class: 'filo' }, P);
+      mk('rect', { x: CF_BOX.x, y: CF_BOX.y, width: CF_BOX.w, height: CF_BOX.h, class: 'cornice' }, PC);
+      mk('path', { d: `M${CF_ICONE} ${CF_BOX.y}V${CF_BOX.y + CF_BOX.h}`, class: 'cornice' }, PC);
+      mk('path', { d: `M${CF_PORTA} ${ys[0]}V${CF_TAB.y}`, class: 'filo' }, PC);
 
       // tabella: storico dei casi, l'ultimo in alto
       const TB = CF_TAB, fondo = TB.righe[3];
-      mk('rect', { x: TB.x, y: TB.y, width: TB.w, height: fondo - TB.y, class: 'tabella' }, P);
-      mk('path', { d: `M${TB.col} ${TB.y}V${fondo}`, class: 'tabella' }, P);
-      [1, 2].forEach((k) => mk('path', { d: `M${TB.x} ${TB.righe[k]}H${TB.x + TB.w}`, class: 'tabella' }, P));
-      this.evTitolo = mk('text', { x: CF_TESTO_X, y: 1150, class: 'ev-titolo' }, P);
-      this.evTesto = [0, 1, 2].map((k) => mk('text', { x: CF_TESTO_X, y: 1176 + k * 20, class: 'ev-testo' }, P));
-      this.evSegno = mk('g', {}, P);
-      this.storicoG = mk('g', {}, P);
+      mk('rect', { x: TB.x, y: TB.y, width: TB.w, height: fondo - TB.y, class: 'tabella' }, PC);
+      mk('path', { d: `M${TB.col} ${TB.y}V${fondo}`, class: 'tabella' }, PC);
+      [1, 2].forEach((k) => mk('path', { d: `M${TB.x} ${TB.righe[k]}H${TB.x + TB.w}`, class: 'tabella' }, PC));
+      this.evTitolo = mk('text', { x: CF_TESTO_X, y: 1150, class: 'ev-titolo' }, PC);
+      this.evTesto = [0, 1, 2].map((k) => mk('text', { x: CF_TESTO_X, y: 1176 + k * 20, class: 'ev-testo' }, PC));
+      this.evSegno = mk('g', {}, PC);
+      this.storicoG = mk('g', {}, PC);
 
       // linea illuminata del caso che passa dalla porta
-      this.discesa = mk('path', { class: 'luce', opacity: 0 }, P);
+      this.discesa = mk('path', { class: 'luce', opacity: 0 }, PC);
 
       this.corsie = {};
       CORSIE.forEach((tipo, k) => {
         const y = ys[k];
         const nome = DN.eventi.TIPI[tipo].titolo.replace(/<[^>]+>/g, '');
-        mk('path', { d: `M${CF_PALLINO} ${y}H${CF_BOX.x}`, class: 'filo-rosso' }, P);
-        mk('path', { d: `M${CF_ICONE} ${y}H${CF_BOX.x + CF_BOX.w}`, class: 'tratteggio' }, P);
-        mk('path', { d: `M${CF_BOX.x + CF_BOX.w} ${y}H${CF_CONT.x}`, class: 'filo' }, P);
-        const luce = mk('path', { class: 'luce', opacity: 0 }, P);
-        const pallino = mk('circle', { cx: CF_PALLINO, cy: y, r: 7.5, fill: SPENTO }, P);
+        mk('path', { d: `M${CF_PALLINO} ${y}H${CF_BOX.x}`, class: 'filo-rosso' }, PC);
+        mk('path', { d: `M${CF_ICONE} ${y}H${CF_BOX.x + CF_BOX.w}`, class: 'tratteggio' }, PC);
+        mk('path', { d: `M${CF_BOX.x + CF_BOX.w} ${y}H${CF_CONT.x}`, class: 'filo' }, PC);
+        const luce = mk('path', { class: 'luce', opacity: 0 }, PC);
+        const pallino = mk('circle', { cx: CF_PALLINO, cy: y, r: 7.5, fill: SPENTO }, PC);
         mk('title', {}, pallino).textContent = nome + ': si accende a ogni caso nuovo';
-        sposta(segno(P, tipo, 8.5, 2.4), (CF_BOX.x + CF_ICONE) / 2, y);
-        const porta = mk('circle', { cx: CF_PORTA, cy: y, r: 8, class: 'porta' }, P);
-        const g = mk('g', {}, P);
+        sposta(segno(PC, tipo, 8.5, 2.4), (CF_BOX.x + CF_ICONE) / 2, y);
+        const porta = mk('circle', { cx: CF_PORTA, cy: y, r: 8, class: 'porta' }, PC);
+        const g = mk('g', {}, PC);
         mk('rect', { x: CF_CONT.x, y: y - CF_CONT.h / 2, width: CF_CONT.w, height: CF_CONT.h, class: 'scatola' }, g);
         const num = mk('text', { x: CF_CONT.x + CF_CONT.w / 2, y: y + 6.5, class: 'conta' }, g);
         num.textContent = '00';
         mk('title', {}, g).textContent = nome + ': casi registrati nella seduta (fino al reset)';
-        const resto = mk('text', { x: CF_PARTENZA - 5, y: y - 10, class: 'coda-n' }, P);
+        const resto = mk('text', { x: CF_PARTENZA - 5, y: y - 10, class: 'coda-n' }, PC);
         this.corsie[tipo] = { y, luce, pallino, porta, num, resto, coda: [], n: 0, acceso: -1e9, luceT: -1e9, qa: -1, nascosti: 0 };
       });
-      this.gettoni = mk('g', {}, P);
+      this.gettoni = mk('g', {}, PC);
+
+      // etichetta in sovraimpressione quando la sezione è spenta
+      this.cfSezione = PC;
+      const GO = this.cfAvviso = mk('g', { class: 'avviso-conflitti' }, P);
+      const AV = { x: 1898, y: 1020, w: 440, h: 132 };
+      mk('rect', { x: AV.x, y: AV.y, width: AV.w, height: AV.h, class: 'avviso-box' }, GO);
+      this.cfAvvisoPallino = mk('circle', { cx: AV.x + 30, cy: AV.y + 39, r: 7.5, class: 'avviso-pallino' }, GO);
+      mk('text', { x: AV.x + 50, y: AV.y + 48, class: 'titolo-s avviso-t' }, GO).textContent = 'IN REGISTRAZIONE';
+      mk('text', { x: AV.x + 22, y: AV.y + 82, class: 'avviso-r' }, GO).textContent = 'I casi della seduta si accumulano anche ora.';
+      mk('text', { x: AV.x + 22, y: AV.y + 106, class: 'avviso-r' }, GO).textContent = 'Attiva il livello 3 per consultarli · tasto 3';
+      this._cfVisibile = null;
 
       this.porta = null; this.portaLibera = 0; this.discesaT = -1e9;
       this.registrati = []; this.registratoT = -1e9; this._evSimbolo = null;   // più recente per primo
@@ -647,6 +666,19 @@
 
       // corsie dei conflitti e tabella
       this._corsie(now);
+
+      // sezione CONFLITTI: visibile solo al livello 3 della mappa
+      const cfVisibile = (this.app.renderer.livello || 3) >= 3;
+      if (cfVisibile !== this._cfVisibile) {
+        this._cfVisibile = cfVisibile;
+        this.cfSezione.classList.toggle('spenta', !cfVisibile);
+        this.cfAvviso.classList.toggle('visibile', !cfVisibile);
+      }
+      if (!cfVisibile) {
+        // il pallino dell'avviso si accende a ogni caso nuovo, anche a sezione spenta
+        const acceso = CORSIE.some((t) => now - this.corsie[t].acceso < CF_ACCESO_MS);
+        if (acceso !== this._cfAvvisoAcceso) { this._cfAvvisoAcceso = acceso; this.cfAvvisoPallino.classList.toggle('acceso', acceso); }
+      }
 
       const Fp = this._fps;
       Fp.n++;

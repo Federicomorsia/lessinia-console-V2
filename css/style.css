@@ -148,3 +148,14 @@ button {
 }
 button:hover { background: var(--inchiostro); color: var(--carta); }
 button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px; }
+
+/* CONFLITTI spenta ai livelli 1 e 2 della mappa */
+#carta .sez-conflitti { transition: opacity .6s, filter .6s; }
+#carta .sez-conflitti.spenta { opacity: 0.12; filter: grayscale(1); }
+#carta .avviso-conflitti { opacity: 0; transition: opacity .6s; pointer-events: none; }
+#carta .avviso-conflitti.visibile { opacity: 1; }
+#carta .avviso-box { fill: #fff; stroke: var(--inchiostro); stroke-width: 1.3; }
+#carta .avviso-t { font-size: 22px; }
+#carta .avviso-r { font-family: var(--plex); font-size: 14.5px; fill: #1F1D1D; }
+#carta .avviso-pallino { fill: #F7C9C9; transition: fill .3s; }
+#carta .avviso-pallino.acceso { fill: var(--rosso); }
