@@ -50,7 +50,10 @@
              Canis lupus:         target = 50 + Σ_i w(i→j) · (v_i − 50)
        su  = cosa succede quando la sorgente SALE
        giu = cosa succede quando la sorgente SCENDE
-       Le frasi compaiono nel "Verbale" sotto il bilancio.
+       [SOSPESO, 2/12/2026] Le frasi su/giu non compaiono più sulla tavola:
+       il verbale è uscito dal pannello CONFLITTI con il nuovo layout.
+       Restano qui, pronte da ricollegare (console, Trattato o altro):
+       decisione rimandata.
        Registro: LESSICO_TRATTATO.md. "Il modello assume" segna i legami
        che non hanno appoggio nelle schede delle fonti.
        --------------------------------------------------------------- */

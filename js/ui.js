@@ -10,57 +10,52 @@
   const U = DN.util;
   const NS = 'http://www.w3.org/2000/svg';
 
-  /* ---------------- geometria del pannello (unità del riferimento) ------- */
-  // elementi del territorio (calcolaElementi) in alto: lato Homo sapiens.
-  // Su ogni fila la prima scatola parte da sinistra e l'ultima finisce a 2102;
-  // s = attacco del filo: i fili della prima fila passano tra le scatole della seconda.
-  const TAG_SU = [
-    { t: 'Cani da guardiania', v: 'cani',           x: 1724, y: 227, w: 177, s: 1841 },
-    { t: 'Infrastrutture',     v: 'infrastrutture', x: 1931, y: 227, w: 171, s: 1969 },
-    { t: 'Animali',            v: 'animali',        x: 1724, y: 275, w: 107, s: 1777 },
-    { t: 'Incontri',           v: 'incontri',       x: 1986, y: 275, w: 116, s: 2044 }
+  /* ---------------- NECESSITÀ (Figma "Nuovo lato destro interfaccia") -----
+     Quattro colonne, una per necessità. In ogni colonna, dall'alto: verbo
+     di Homo sapiens (valore dello slider), elemento del territorio, pallino
+     e barra della necessità di Homo sapiens, nome della necessità, barra e
+     pallino di Canis lupus, elemento, verbo di Canis lupus.
+     Ogni elemento sta sotto lo slider che lo muove di più (simulation.js,
+     ELEMENTI). Quando uno slider si muove si accendono (bordo nero
+     più spesso, pallino pieno di nero):
+       - il riquadro del verbo;
+       - gli elementi che cambiano, e il filo verbo → elemento se l'elemento
+         dipende da quel verbo;
+       - il pallino delle necessità che cambiano, e il filo elemento →
+         pallino se l'elemento pesa su quella necessità (NECESSITA).
+     Barre: 25 tacche fini; piene nel colore della specie (lo stesso della
+     mappa e della legenda), vuote nello stesso colore al 15%.
+     Stato della convivenza: STABILE / INSTABILE; con STABILE le due teste
+     sono piene, con INSTABILE solo contorno. Misure in unità del riferimento (2576 × 1449). */
+  const NE_COL = { x: 1725, passo: 203, w: 177 };
+  const NE_Y = {
+    umano: { verbo: 215, elem: 272.3, gomito: 321.2, pallino: 355.9, barra: 376 },
+    lupo:  { verbo: 642.4, elem: 586.3, gomito: 568.8, pallino: 532.3, barra: 482.6 },
+    nome: 451.1
+  };
+  const NE_H = 35, NE_BARRA_H = 30.4, NE_R = 7.9, NE_PX = 7.5;
+  const NE_TACCHE = 25, NE_TACCA_W = 3.8;
+  const NE_ACCESO_MS = 1200;   // quanto resta acceso dopo l'ultimo cambiamento
+  const NE_PASSO_MS = 150;     // ogni quanto si confrontano i valori
+  const COLONNE = [
+    { id: 'risorse',    umano: { verbo: 'allevare',   el: 'animali',        t: 'Greggi e pascoli' },
+                        lupo:  { verbo: 'nutrirsi',     el: 'selvaggina', t: 'Selvaggina' } },
+    { id: 'spazi',      umano: { verbo: 'abitare',    el: 'infrastrutture', t: 'Infrastrutture' },
+                        lupo:  { verbo: 'attraversare', el: 'corridoi',   t: 'Corridoi' } },
+    { id: 'limiti',     umano: { verbo: 'presidiare', el: 'cani',           t: 'Cani da guardiania' },
+                        lupo:  { verbo: 'confinare',    el: 'incontri',   t: 'Incontri' } },
+    { id: 'continuita', umano: { verbo: 'monitorare', el: 'uccisioni',      t: 'Uccisioni' },
+                        lupo:  { verbo: 'riprodursi',   el: 'branchi',    t: 'Gruppi' } }
   ];
-  // in basso: lato Canis lupus (il filo di Uccisioni passa tra Corridoi e Branchi)
-  const TAG_GIU = [
-    { t: 'Selvaggina', v: 'selvaggina', x: 1724, y: 681, w: 106, s: 1769 },
-    { t: 'Corridoi',   v: 'corridoi',   x: 1872, y: 681, w: 100, s: 1922 },
-    { t: 'Branchi',    v: 'branchi',    x: 2014, y: 681, w: 88,  s: 2058 },
-    { t: 'Uccisioni',  v: 'uccisioni',  x: 1943, y: 729, w: 100, s: 1993 }
-  ];
-  const VERBI = [
-    { id: 'monitorare',  x: 2136, y: 228, alto: true },
-    { id: 'presidiare',  x: 2342, y: 227, alto: true },
-    { id: 'abitare',     x: 2136, y: 275, alto: true },
-    { id: 'allevare',    x: 2342, y: 275, alto: true },
-    { id: 'nutrirsi',    x: 2136, y: 682, alto: false },
-    { id: 'attraversare', x: 2342, y: 681, alto: false },
-    { id: 'confinare', x: 2136, y: 729, alto: false },
-    { id: 'riprodursi',  x: 2342, y: 729, alto: false }
-  ];
-  const H_SCATOLA = 35;
-  // quadranti delle necessità: i nomi sono in config.NECESSITA
-  const QUADRANTI = [
-    { id: 'risorse',    cx: 1808 },
-    { id: 'spazi',      cx: 2015 },
-    { id: 'limiti',     cx: 2221 },
-    { id: 'continuita', cx: 2428 }
-  ];
-  const CY = 496, R_IN = 61, R_OUT = 81, TACCHE = 15;
-  // fili dello schema: [x1, y1, x2, y2]
-  // (tolti quelli delle scatole eliminate; il ridisegno secondo le formule è un lavoro a parte)
-  const FILI = [
-    [1901, 244.6, 1931, 244.6], [2307, 244.6, 2342, 244.6], [2325, 244.6, 2325, 375.5],
-    [1777, 332.3, 2430, 332.3], [2430, 310, 2430, 332.3],
-    [1777, 310, 1777, 375.5], [1841, 262, 1841, 375.5], [2044, 310, 2044, 375.5],
-    [1969, 262, 1969, 375.5], [2221, 310, 2221, 375.5],
-    [1730, 375.5, 2350, 375.5],
-    [1730, 375.5, 1730, 420.5], [1937, 375.5, 1937, 420.5], [2143, 375.5, 2143, 420.5], [2350, 375.5, 2350, 420.5],
-    [1730, 572, 1730, 617], [1937, 572, 1937, 617], [2143, 572, 2143, 617], [2350, 572, 2350, 617],
-    [1730, 617, 2350, 617],
-    [1769, 617, 1769, 681], [1769, 660.6, 2433, 660.6], [2433, 660.6, 2433, 681],
-    [1922, 617, 1922, 681], [1993, 617, 1993, 729], [2058, 617, 2058, 681],
-    [2221, 617, 2221, 682], [2325, 617, 2325, 747], [2307, 747, 2342, 747]
-  ];
+  const NOME_SPECIE = { umano: 'Homo sapiens', lupo: 'Canis lupus' };
+  // stato della convivenza: riquadro, linea, testo
+  const SC = { x: 1725.4, y: 106.4, w: 370.7, h: 53.5, linea: 135.9, testo: 1915.6, base: 143, a: 1785, b: 2030 };
+  // teste delle due specie (unità del Figma, scala 1,1684), stesso colore della mappa
+  const TESTE = {
+    umano: { x: 1749.4, y: 112.8, d: 'M0 30V11C0 4.5 5 0 11.5 0C17 0 20.5 3.5 21.5 8L26 15L22.5 16V23H20V30Z', occhio: [17, 9.5, 1.8] },
+    lupo:  { x: 2034.8, y: 114, d: 'M0 7.5H2.5L3 11L24.5 0L27 7.5L36 0V28.5H0Z', occhio: [26.3, 15.3, 2.6], denti: [3.5, 7.5, 11.5, 15.5] }
+  };
+
   /* ---------------- CONFLITTI (Figma "Nuovo lato destro interfaccia") ------
      Quattro corsie, una per segno (□ // × ▽). Ogni caso nuovo (eventi.js)
      accende il pallino della sua corsia e parte come icona lungo la linea
@@ -117,6 +112,14 @@
     else mk('path', Object.assign(st, { d: `M${-s} ${f(-0.7 * s)}H${s}L0 ${f(0.95 * s)}Z`, fill: '#fff' }), g);
     return g;
   }
+  function testa(parent, chi) {
+    const T = TESTE[chi], g = mk('g', { transform: `translate(${T.x} ${T.y}) scale(1.1684)`, class: 'testa ' + chi }, parent);
+    mk('path', { d: T.d }, g);
+    mk('circle', { cx: T.occhio[0], cy: T.occhio[1], r: T.occhio[2], class: 'buco' }, g);
+    (T.denti || []).forEach((dx) => mk('path', { d: `M${dx - 1.8} 19.5L${dx} 17.7L${dx + 1.8} 19.5L${dx} 21.3Z`, class: 'buco' }, g));
+    mk('title', {}, g).textContent = NOME_SPECIE[chi];
+    return g;
+  }
   const sposta = (g, x, y, k) => g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})` + (k !== undefined ? ` scale(${k.toFixed(3)})` : ''));
 
   /* testo con <i>…</i> → righe di frammenti {t, it}, a capo per numero di caratteri */
@@ -168,8 +171,6 @@
       this.nomi = {}; this.slider = {};
       this.cfg.SLIDERS.forEach((s) => { this.nomi[s.id] = s.nome; this.slider[s.id] = s; });
       this.ultimoGesto = {};
-      this.dir = {}; this.prec = {};
-      this.cfg.SLIDERS.forEach((s) => { this.dir[s.id] = 1; this.prec[s.id] = 50; });
       this.inst = 0; this.conf = 0;
 
       this._buildPannello();
@@ -185,7 +186,7 @@
     }
 
     /* ---------------------------------------------------------------
-       Pannello: NECESSITÀ (stato della convivenza, schema, quadranti)
+       Pannello: NECESSITÀ (stato della convivenza, quattro colonne)
        e CONFLITTI (stato, corsie, storico dei casi)
        --------------------------------------------------------------- */
     _buildPannello() {
@@ -193,72 +194,59 @@
       const txt = (x, y, cls, s, extra) => { const t = mk('text', Object.assign({ x, y, class: cls }, extra || {}), P); t.textContent = s; return t; };
 
       // --- NECESSITÀ -----------------------------------------------------
-      txt(1722, 120, 'titolo', 'NECESSITÀ');
-      txt(2195, 97, 'etichetta', 'Stato della', { 'text-anchor': 'end' });
-      txt(2195, 119, 'etichetta', 'convivenza', { 'text-anchor': 'end' });
-      this.convLinee = mk('path', { fill: 'none', stroke: '#8C8C8C', 'stroke-width': 1, 'stroke-linejoin': 'round' }, P);
+      txt(2508, 151, 'titolo', 'NECESSITÀ', { 'text-anchor': 'end' });
+      txt(1727, 99, 'titolo-s', 'STATO CONVIVENZA');
+      mk('rect', { x: SC.x, y: SC.y, width: SC.w, height: SC.h, class: 'cornice' }, P);
+      this.convLinee = mk('path', { class: 'filo', 'stroke-linejoin': 'round' }, P);
       this.convPunti = mk('path', { fill: 'none', stroke: '#8C8C8C', 'stroke-width': 2.4, 'stroke-linecap': 'round' }, P);
-      mk('circle', { cx: 2226, cy: 102, r: 11.5, fill: '#fff', stroke: '#3B3534', 'stroke-width': 5 }, P);
-      mk('circle', { cx: 2497, cy: 102, r: 11.5, fill: '#fff', stroke: '#A89287', 'stroke-width': 5 }, P);
-      this.convTesto = txt(2361, 108.5, 'stato-conv', 'STABILE');
+      this.teste = [testa(P, 'umano'), testa(P, 'lupo')];
+      this.convTesto = txt(SC.testo, SC.base, 'stato-conv', 'STABILE');
 
-      FILI.forEach(([x1, y1, x2, y2]) => mk('path', { d: `M${x1} ${y1}L${x2} ${y2}`, class: 'filo' }, P));
-
-      // elementi del territorio
-      this.tags = [];
-      const tag = (d, lupo) => {
-        const g = mk('g', { class: 'tag' }, P);
-        mk('rect', { x: d.x, y: d.y, width: d.w, height: H_SCATOLA, class: 'scatola' }, g);
-        mk('text', { x: d.x + d.w / 2, y: d.y + 23.2, class: 'scatola-t' }, g).textContent = d.t;
-        const sy = lupo ? d.y - 1.5 : d.y + H_SCATOLA - 1.5;
-        const piolo = mk('rect', { x: d.s - 9, y: sy, width: 18, height: 3, class: 'piolo' + (lupo ? ' lupo' : '') }, g);
-        const title = mk('title', {}, g);
-        this.tags.push({ d, piolo, title, prec: null, t: -1e9 });
-      };
-      TAG_SU.forEach((d) => tag(d, false));
-      TAG_GIU.forEach((d) => tag(d, true));
-
-      // verbi (gli slider della console, letti qui)
-      this.verbi = {};
-      VERBI.forEach((v) => {
-        const w = v.x === 2136 ? 171 : 172;
-        const g = mk('g', {}, P);
-        mk('rect', { x: v.x, y: v.y, width: w, height: H_SCATOLA, class: 'scatola' }, g);
-        const num = mk('text', { x: v.x + 24, y: v.y + 24.5, class: 'verbo-n' }, g);
-        const freccia = mk('path', { class: 'verbo-f' }, g);
-        mk('text', { x: v.x + 66, y: v.y + 23.5, class: 'verbo-t' }, g).textContent = this.nomi[v.id][0] + this.nomi[v.id].slice(1).toLowerCase();
-        const sx = v.x + w / 2 - 7;
-        mk('rect', { x: sx - 9, y: v.alto ? v.y + H_SCATOLA - 1.5 : v.y - 1.5, width: 18, height: 3, class: 'piolo' }, g);
-        const s = this.slider[v.id];
-        mk('title', {}, g).textContent = `${this.nomi[v.id]}: 0 = ${s.sx}, 100 = ${s.dx}`;
-        this.verbi[v.id] = { num, freccia, fx: v.x + 55, fy: v.y + 16.5, ultimo: null };
-      });
-
-      // quadranti: sopra Homo sapiens (nero), sotto Canis lupus (bruno)
-      this.quadranti = {};
-      QUADRANTI.forEach((q) => {
-        const nome = this.cfg.NECESSITA.find((n) => n.id === q.id).nome;
-        const g = mk('g', {}, P);
-        mk('circle', { cx: q.cx - 78, cy: CY - 75.5, r: 7, fill: '#3B3534' }, g);
-        mk('circle', { cx: q.cx - 78, cy: CY + 76, r: 7, fill: '#A89287' }, g);
-        const tacche = { umano: [], lupo: [] };
-        for (let k = 0; k < TACCHE; k++) {
-          const a = (169.5 - k * 159 / (TACCHE - 1)) * Math.PI / 180;
-          ['umano', 'lupo'].forEach((who) => {
-            const s = who === 'umano' ? -1 : 1;
-            const c = Math.cos(a), sn = Math.sin(a) * s;
-            tacche[who].push(mk('line', {
-              x1: (q.cx + c * R_IN).toFixed(2), y1: (CY + sn * R_IN).toFixed(2),
-              x2: (q.cx + c * R_OUT).toFixed(2), y2: (CY + sn * R_OUT).toFixed(2),
-              class: 'tacca', stroke: '#F3F0EE'
-            }, g));
-          });
-        }
-        const vu = mk('text', { x: q.cx, y: CY - 37.5, class: 'quadrante-v' }, g); vu.textContent = 'XX';
-        mk('text', { x: q.cx, y: CY + 9, class: 'quadrante-nome' }, g).textContent = nome;
-        const vl = mk('text', { x: q.cx, y: CY + 50.5, class: 'quadrante-v lupo' }, g); vl.textContent = 'XX';
-        mk('title', {}, g).textContent = `${nome}: sopra Homo sapiens, sotto Canis lupus (0–100, simulati)`;
-        this.quadranti[q.id] = { tacche, vu, vl, nu: -1, nl: -1 };
+      const SIM = DN.simulation;
+      this.colonne = COLONNE.map((C, k) => {
+        const x0 = NE_COL.x + k * NE_COL.passo, w = NE_COL.w, cx = x0 + w / 2, px = x0 + NE_PX;
+        const nomeN = this.cfg.NECESSITA.find((n) => n.id === C.id).nome;
+        const col = { id: C.id };
+        txt(cx, NE_Y.nome, 'nec-nome', nomeN);
+        ['umano', 'lupo'].forEach((chi) => {
+          const D = C[chi], Y = NE_Y[chi], su = chi === 'umano';
+          const filo = (d) => mk('path', { d, class: 'filo ' + chi }, P);
+          // fili sotto le scatole
+          const f1 = filo(su ? `M${cx} ${Y.verbo + NE_H}V${Y.elem}` : `M${cx} ${Y.verbo}V${Y.elem + NE_H}`);
+          const f2 = filo(su ? `M${cx} ${Y.elem + NE_H}V${Y.gomito}H${px}V${Y.pallino - NE_R}`
+            : `M${cx} ${Y.elem}V${Y.gomito}H${px}V${Y.pallino + NE_R}`);
+          // verbo: valore dello slider e nome
+          const gv = mk('g', { class: 'ne-scatola ' + chi }, P);
+          mk('rect', { x: x0, y: Y.verbo, width: w, height: NE_H, class: 'scatola' }, gv);
+          const num = mk('text', { x: x0 + 34, y: Y.verbo + 24.5, class: 'verbo-n' }, gv);
+          num.textContent = '50';
+          const nomeV = this.nomi[D.verbo];
+          mk('text', { x: x0 + 62, y: Y.verbo + 23.2, class: 'verbo-t' }, gv).textContent = nomeV[0] + nomeV.slice(1).toLowerCase();
+          const sl = this.slider[D.verbo];
+          mk('title', {}, gv).textContent = `${nomeV}: 0 = ${sl.sx}, 100 = ${sl.dx}`;
+          // elemento del territorio
+          const ge = mk('g', { class: 'ne-scatola ' + chi }, P);
+          mk('rect', { x: x0, y: Y.elem, width: w, height: NE_H, class: 'scatola' }, ge);
+          mk('text', { x: cx, y: Y.elem + 23.2, class: 'scatola-t' }, ge).textContent = D.t;
+          const te = mk('title', {}, ge);
+          // pallino e barra della necessità
+          const pallino = mk('circle', { cx: px, cy: Y.pallino, r: NE_R, class: 'ne-pallino ' + chi }, P);
+          const gb = mk('g', {}, P);
+          const tacche = [];
+          const passo = (w - NE_TACCA_W) / (NE_TACCHE - 1);
+          for (let i = 0; i < NE_TACCHE; i++) {
+            tacche.push(mk('rect', { x: (x0 + i * passo).toFixed(2), y: Y.barra, width: NE_TACCA_W, height: NE_BARRA_H, class: 'ne-tacca ' + chi }, gb));
+          }
+          const tb = mk('title', {}, gb);
+          col[chi] = {
+            D, num, gv, ge, te, pallino, tacche, tb, f1, f2, nomeN,
+            // legami del modello: l'elemento dipende dal verbo? pesa sulla necessità?
+            lega1: !!(SIM.ELEMENTI[D.el] && SIM.ELEMENTI[D.el][D.verbo]),
+            lega2: !!(SIM.NECESSITA[chi][C.id] && SIM.NECESSITA[chi][C.id][D.el]),
+            vT: -1e9, eT: -1e9, nT: -1e9, vP: null, eP: null, nP: null, n: -1, testo: ''
+          };
+        });
+        return col;
       });
 
       // --- CONFLITTI -------------------------------------------------------
@@ -568,47 +556,41 @@
     frame(now) {
       const sim = this.app.sim, bus = this.bus, res = sim.result;
 
-      // verbi: valore e direzione dell'ultimo movimento (pieno mentre si muove)
-      for (const id in this.verbi) {
-        const v = bus.values[id], o = this.verbi[id];
-        const d = v - this.prec[id];
-        const muove = Math.abs(d) > 0.01;
-        if (muove) this.dir[id] = d > 0 ? 1 : -1;
-        this.prec[id] = v;
-        const n = String(Math.round(v)).padStart(2, '0');
-        const chiave = n + this.dir[id] + muove;
-        if (o.ultimo === chiave) continue;
-        o.ultimo = chiave;
-        o.num.textContent = n;
-        const x = o.fx, y = o.fy;
-        o.freccia.setAttribute('d', this.dir[id] > 0 ? `M${x - 3.6} ${y + 3}L${x} ${y - 3.6}L${x + 3.6} ${y + 3}Z` : `M${x - 3.6} ${y - 3}L${x} ${y + 3.6}L${x + 3.6} ${y - 3}Z`);
-        o.freccia.setAttribute('class', 'verbo-f' + (muove ? ' muove' : ''));
-      }
-
-      // quadranti
-      QUADRANTI.forEach((q) => {
-        const o = this.quadranti[q.id];
-        const vu = res.umano[q.id], vl = res.lupo[q.id];
-        const nu = Math.round(vu / 100 * TACCHE), nl = Math.round(vl / 100 * TACCHE);
-        if (nu !== o.nu) { o.tacche.umano.forEach((t, k) => t.setAttribute('stroke', k < nu ? '#3B3534' : '#F3F0EE')); o.nu = nu; }
-        if (nl !== o.nl) { o.tacche.lupo.forEach((t, k) => t.setAttribute('stroke', k < nl ? '#A89287' : '#F3F0EE')); o.nl = nl; }
-        const tu = String(Math.round(vu)), tl = String(Math.round(vl));
-        if (o.vu.textContent !== tu) o.vu.textContent = tu;
-        if (o.vl.textContent !== tl) o.vl.textContent = tl;
-      });
-
-      // elementi: il piolo diventa rosso mentre il valore cambia
-      if (!this._tagT || now - this._tagT > 250) {
-        this._tagT = now;
-        this.tags.forEach((g) => {
-          const v = res.elementi[g.d.v];
-          if (g.prec !== null && Math.abs(v - g.prec) > 0.15) g.t = now;
-          g.prec = v;
-          g.piolo.classList.toggle('cambia', now - g.t < 1200);
-          const s = `${g.d.t}: ${Math.round(v)} (simulato)`;
-          if (g.title.textContent !== s) g.title.textContent = s;
+      // NECESSITÀ: valori degli slider, barre, accensioni
+      const campiona = !this._neT || now - this._neT >= NE_PASSO_MS;
+      if (campiona) this._neT = now;
+      this.colonne.forEach((col) => {
+        ['umano', 'lupo'].forEach((chi) => {
+          const o = col[chi], D = o.D;
+          const v = bus.values[D.verbo], e = res.elementi[D.el], n = res[chi][col.id];
+          if (campiona) {
+            if (o.vP !== null && Math.abs(v - o.vP) > 0.05) o.vT = now;
+            if (o.eP !== null && Math.abs(e - o.eP) > 0.05) o.eT = now;
+            if (o.nP !== null && Math.abs(n - o.nP) > 0.05) o.nT = now;
+            o.vP = v; o.eP = e; o.nP = n;
+          }
+          const t = String(Math.round(v)).padStart(2, '0');
+          if (o.num.textContent !== t) o.num.textContent = t;
+          const vOn = now - o.vT < NE_ACCESO_MS, eOn = now - o.eT < NE_ACCESO_MS, nOn = now - o.nT < NE_ACCESO_MS;
+          const chiave = '' + +vOn + +eOn + +nOn;
+          if (o.acceso !== chiave) {
+            o.acceso = chiave;
+            o.gv.classList.toggle('acceso', vOn);
+            o.ge.classList.toggle('acceso', eOn);
+            o.pallino.classList.toggle('acceso', nOn);
+            o.f1.classList.toggle('acceso', vOn && eOn && o.lega1);
+            o.f2.classList.toggle('acceso', eOn && nOn && o.lega2);
+          }
+          const nt = Math.round(n / 100 * NE_TACCHE);
+          if (nt !== o.n) { o.n = nt; o.tacche.forEach((r, i) => r.classList.toggle('piena', i < nt)); }
+          if (campiona) {
+            const s = `${o.nomeN} di ${NOME_SPECIE[chi]}: ${Math.round(n)} su 100 (simulato)`;
+            if (o.tb.textContent !== s) o.tb.textContent = s;
+            const se = `${o.D.t}: ${Math.round(e)} su 100 (simulato)`;
+            if (o.te.textContent !== se) o.te.textContent = se;
+          }
         });
-      }
+      });
 
       // stato del conflitto (0–100): legge quello che mostrano le corsie
       //   0,5 × eventi:    Σ intensità di □ e × negli ultimi CF_MOMENTI gesti / (1,5 × CF_MOMENTI)
@@ -637,19 +619,21 @@
       if (this._convKey !== etichetta + qi) {
         this._convKey = etichetta + qi;
         this.convTesto.textContent = etichetta;
+        this.teste.forEach((g) => g.classList.toggle('vuota', instabile));
         this.convTesto.style.fill = lerpColore('#3B3534', '#D6D6D6', U.clamp(this.inst / 0.8, 0, 1));
-        const meta = (etichetta.length * 0.6 * 18 + (etichetta.length - 1) * 1.5) / 2;
-        const a = 2361 - meta - 8, b = 2361 + meta + 8;
+        const meta = (etichetta.length * 0.6 * 20 + (etichetta.length - 1) * 1.5) / 2;
+        const a = SC.testo - meta - 8, b = SC.testo + meta + 8;
         const amp = this.inst * 7;
         const zig = (x0, x1) => {
-          if (amp < 0.3) return `M${x0} 102H${x1}`;
+          const Y = SC.linea;
+          if (amp < 0.3) return `M${x0} ${Y}H${x1}`;
           const n = Math.max(2, Math.round((x1 - x0) / 7));
-          let d = `M${x0} 102`;
-          for (let i = 1; i <= n; i++) d += `L${(x0 + (x1 - x0) * i / n).toFixed(1)} ${i === n ? 102 : (102 + (i % 2 ? -amp : amp)).toFixed(1)}`;
+          let d = `M${x0} ${Y}`;
+          for (let i = 1; i <= n; i++) d += `L${(x0 + (x1 - x0) * i / n).toFixed(1)} ${i === n ? Y : (Y + (i % 2 ? -amp : amp)).toFixed(1)}`;
           return d;
         };
-        this.convLinee.setAttribute('d', zig(2241, a) + zig(b, 2482));
-        this.convPunti.setAttribute('d', `M${a} 102h0M${b} 102h0`);
+        this.convLinee.setAttribute('d', zig(SC.a, a) + zig(b, SC.b));
+        this.convPunti.setAttribute('d', `M${a} ${SC.linea}h0M${b} ${SC.linea}h0`);
       }
 
       // stato del conflitto: barra a tacche

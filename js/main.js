@@ -82,6 +82,10 @@
         app.eventi.gesto(app.sim.result);
       }
       app.bus.emitOutput();   // gli slider sono anche output (fader motorizzati)
+      // lo stato parte anche da qui: se la finestra della tavola è nascosta o
+      // coperta, il browser ferma requestAnimationFrame ma non questo passo,
+      // e console e Trattato restano collegati
+      invia(performance.now());
     }, 1000 / cfg.TEMPO.TICK_HZ);
 
     const loop = (now) => {
