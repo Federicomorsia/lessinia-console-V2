@@ -88,6 +88,39 @@
     },
 
     /* ---------------------------------------------------------------
+       Console MIDI (Behringer BCF2000, 8 fader motorizzati).
+       La tavola (index.html) legge i fader e li muove: quando il
+       sistema risponde, i motori portano i fader nella nuova posizione.
+       Gli slider a schermo (console.html) restano attivi in parallelo.
+       I fader di Canis lupus si possono toccare ma il gesto non entra:
+       al rilascio il motore li riporta dove li vuole il sistema.
+       MODO:
+         'auto' — riconosce da solo i messaggi in arrivo (consigliato)
+         'cc'   — modo BC standard: Control Change, rilascio a tempo
+         'mc'   — modo Mackie Control: pitch bend a 14 bit e tocco del
+                  fader (presa e rilascio esatti, i motori non lottano
+                  con la mano)
+       --------------------------------------------------------------- */
+    MIDI: {
+      AUTO: true,                   // prova a collegarsi all'apertura della tavola
+      DISPOSITIVO: 'BCF2000',       // parte del nome della porta; se manca usa tutte le porte
+      MODO: 'auto',
+      // fader 1→8 da sinistra a destra. null = stesso ordine della console a
+      // schermo (MONITORARE PRESIDIARE ABITARE ALLEVARE | NUTRIRSI ATTRAVERSARE
+      // CONFINARE RIPRODURSI)
+      ORDINE: null,
+      // modo BC: due schemi di Control Change, riconosciuti da soli
+      //  - per canale: fader n = CC_PER_CANALE sul canale n (preset da mixer, CC 7 = volume)
+      //  - consecutivi: fader n = CC_PRIMO + n − 1 sul canale CC_CANALE
+      CC_PER_CANALE: 7,
+      CC_CANALE: 1,                 // 1–16; null = qualsiasi canale
+      CC_PRIMO: 81,
+      TOCCO_NOTA: 104,              // modo MC: tocco dei fader su note 104–111
+      RILASCIO_MS: 700,             // modo CC: senza messaggi per questo tempo il fader è lasciato
+      ECO_MS: 400                   // ignora i valori che il fader rimanda mentre lo muove il motore
+    },
+
+        /* ---------------------------------------------------------------
        Tempo e dinamica degli slider
        --------------------------------------------------------------- */
     TEMPO: {

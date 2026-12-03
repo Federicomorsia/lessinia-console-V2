@@ -553,9 +553,7 @@
     _bindButtons() {
       document.getElementById('btn-console').addEventListener('click', () => this.apriConsole());
       document.getElementById('btn-midi').addEventListener('click', async () => {
-        const a = new DN.input.MidiAdapter(this.bus);
-        try { await a.connect(); } catch (e) { a.status = 'errore: ' + e.message; }
-        document.getElementById('dev-status').textContent = 'MIDI — ' + a.status;
+        document.getElementById('dev-status').textContent = 'MIDI — ' + await this.app.collegaMidi();
       });
       document.getElementById('btn-serial').addEventListener('click', async () => {
         const a = new DN.input.SerialAdapter(this.bus, { livello: (n) => this.app.setLivello(n) });
@@ -710,6 +708,9 @@
       s += '\nTAVOLA\n';
       Object.entries(app.territory.stats).forEach(([k, v]) => { s += k.padEnd(16) + (typeof v === 'number' ? f(v) : v) + '\n'; });
       s += '\nEVENTI  momento ' + app.eventi.momento + '  (gesti conclusi ' + sim.gestiConclusi + ')  totale ' + app.eventi.lista.length + '\n';
+      s += 'MIDI ' + (app.midi ? app.midi.status : '-') + '\n';
+      if (app.midi && app.midi.access) s += 'MIDI ricevuti ' + (app.midi.ricevuti || 0) + ', ultimo ' + (app.midi.ultimoMsg ? ((performance.now() - app.midi.ultimoMsg) / 1000).toFixed(1) + ' s fa' : 'mai') + ', cambi di porta ' + (app.midi.cambiPorte - 1) + '\n';
+      s += 'mappa ' + (app.tickHz || 0).toFixed(1) + ' tick/s (atteso ' + this.cfg.TEMPO.TICK_HZ + ')\n';
       s += 'console ' + (performance.now() - (app.consoleVista || -1e9) < 3000 ? 'collegata' : 'non collegata') + '\n';
       s += '\nfps ' + this._fps.v.toFixed(0) + '\n';
       document.getElementById('debug-text').textContent = s;

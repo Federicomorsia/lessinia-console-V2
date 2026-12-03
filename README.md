@@ -112,7 +112,7 @@ data/lessinia.js        griglia e vettori reali (generato)
 tools/prepara_dati.py   dai GeoJSON dell'Atlante alla griglia
 js/config.js            matrice W con le frasi delle risposte, tempi, parametri di tavola e corridoi
 js/util.js              rumore, heap, A*, campi di distanza
-js/input.js             SliderBus (stato separato dalla sorgente) + adattatori MIDI e seriale
+js/input.js             SliderBus (stato separato dalla sorgente) + adattatori MIDI (BCF2000) e seriale
 js/link.js              collegamento tavola ↔ console
 js/eventi.js            calendario simulato ed eventi di conflitto
 js/console.js           la pagina degli slider
@@ -134,9 +134,32 @@ js/main.js              simulazione a 10 Hz, disegno a ogni frame
 
 ## Slider fisici
 
-`SliderBus` (`js/input.js`) separa lo stato degli slider dalla sorgente. Ogni tick `emitOutput()` manda le posizioni alle uscite, così i fader motorizzati seguono il sistema. Gli adattatori pronti si collegano dal pannello debug:
+`SliderBus` (`js/input.js`) separa lo stato degli slider dalla sorgente. Ogni tick `emitOutput()` manda le posizioni alle uscite, così i fader motorizzati seguono il sistema. Mouse, tastiera, console a schermo e fader fisici lavorano insieme sullo stesso stato.
 
-- **MIDI**: CC 0–7 in ingresso e in uscita.
+### Behringer BCF2000
+
+La BCF2000 si collega alla **tavola** (`index.html`), dove gira la simulazione. Funziona anche con `console.html` chiusa; se è aperta, gli slider a schermo seguono i fader e viceversa.
+
+1. Collega la BCF2000 via USB e apri la tavola in **Chrome o Edge** da `http://localhost` o `http://127.0.0.1` (Web MIDI non funziona da `file://` né in Safari o Firefox). Tavola e console vanno aperte dallo stesso indirizzo, altrimenti non si parlano.
+2. Al primo avvio il browser chiede il permesso per i dispositivi MIDI: consentilo. La tavola si collega da sola (`DN.config.MIDI.AUTO`) e aggancia la BCF2000 anche se la colleghi dopo. In alternativa: pannello debug (`D`) → *collega MIDI*.
+3. Lo stato è nel pannello debug (righe `MIDI`, messaggi ricevuti, tick al secondo) e nell'intestazione di `console.html` (*fader MIDI collegati*). Per vedere i messaggi grezzi del preset caricato: `tools/midi-monitor.html`.
+
+**Fader 1→8**, da sinistra a destra, come sulla console a schermo: MONITORARE · PRESIDIARE · ABITARE · ALLEVARE | NUTRIRSI · ATTRAVERSARE · CONFINARE · RIPRODURSI. Si cambia con `DN.config.MIDI.ORDINE`.
+
+**Fader di *Canis lupus*.** Si possono toccare, ma il gesto non entra nel sistema: mentre la mano è sul fader il motore non spinge, quando la mano si stacca il motore lo riporta dove lo vuole il sistema.
+
+**Modi della BCF2000** (`DN.config.MIDI.MODO`, di default `auto`: il modo si riconosce dal primo fader mosso):
+
+- **BC standard** (`cc`): Control Change, in uno di due schemi riconosciuti da soli: fader *n* = CC 7 sul canale *n* (preset da mixer, `CC_PER_CANALE`), oppure fader su CC 81–88 sul canale 1 (`CC_PRIMO`, `CC_CANALE`). In questo modo la BCF2000 non dice quando la mano tocca o lascia il fader: il fader si considera lasciato dopo 700 ms senza movimento (`RILASCIO_MS`).
+- **Mackie Control** (`mc`): fader in pitch bend a 14 bit sui canali 1–8, tocco sulle note 104–111. Presa e rilascio sono esatti: finché la mano è sul fader il motore non lo muove. **È il modo consigliato per l'installazione.** Si sceglie all'accensione della BCF2000 (vedi il manuale Behringer).
+
+Quando il fader si muove sotto il motore rimanda la sua posizione: l'adattatore la riconosce e non la scambia per una mano (`ECO_MS`).
+
+**Finestre coperte.** Chrome rallenta i timer delle pagine nascoste o coperte. Gli orologi della simulazione girano in un Web Worker (`orologio()` in `js/main.js`), così la tavola e i motori rispondono anche quando davanti c'è la console.
+
+### Altri dispositivi
+
+- **MIDI generico**: imposta in `DN.config.MIDI` `DISPOSITIVO` (parte del nome della porta, `null` = tutte), `CC_PRIMO` e `CC_CANALE`.
 - **Seriale** (Web Serial, 115200 baud): righe `allevare:73`, più `touch:allevare:1/0` facoltativi; `livello:2` sceglie il livello della tavola come i tasti `1` `2` `3`.
 
 ## Scelte di modellazione

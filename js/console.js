@@ -46,7 +46,7 @@
       this._bindKeys();
       this.stato = document.getElementById('collegamento');
       this.canale.send({ t: 'ciao' });
-      setInterval(() => { if (performance.now() - this.ultimoStato > 2000) this.canale.send({ t: 'ciao' }); }, 1500);
+      setInterval(() => { if (performance.now() - this.ultimoStato > 1500) this.canale.send({ t: 'ciao' }); }, 1500);
       window.addEventListener('beforeunload', () => { Object.keys(this.mano).forEach((id) => this.canale.send({ t: 'release', id })); });
 
       const loop = (now) => { this.frame(now); requestAnimationFrame(loop); };
@@ -66,6 +66,7 @@
       this.motion = m.motion || this.motion;
       this.gesti = m.gesti || this.gesti;
       this.contributi = m.contributi || [];
+      this.midi = m.midi || '';
       // il livello cambiato altrove (tasti sulla tavola, seriale): la manopola si gira da sola
       if (m.livello && !this.trascinaLivello && performance.now() - this.livelloGesto > ECO_LIVELLO_MS) this._mostraLivello(m.livello);
     }
@@ -313,11 +314,14 @@
     }
 
     frame(now) {
-      const collegata = performance.now() - this.ultimoStato < 2000;
-      if (this.stato && this._collegata !== collegata) {
-        this._collegata = collegata;
+      const collegata = performance.now() - this.ultimoStato < 4000;
+      const bcf = collegata && /^collegato/.test(this.midi || '');
+      const chiave = collegata + '|' + bcf;
+      if (this.stato && this._collegata !== chiave) {
+        this._collegata = chiave;
         this.stato.className = 'collegamento ' + (collegata ? 'attivo' : 'assente');
-        this.stato.textContent = collegata ? 'tavola collegata' : 'in attesa della tavola: apri index.html';
+        this.stato.textContent = collegata ? 'tavola collegata' + (bcf ? ' · fader MIDI collegati' : '') : 'in attesa della tavola: apri index.html';
+        this.stato.title = this.midi || '';
       }
       // gli slider spinti: la console anima da sé verso la posizione d'arrivo
       // (targets) con la stessa curva della tavola, a ogni fotogramma, senza

@@ -13,6 +13,21 @@
   // grandezza di un'unità del riferimento (2576 × 1449), come --u nel CSS
   const unita = () => Math.min(window.innerWidth / 2576, window.innerHeight / 1449);
 
+  /* Orologi. Chrome rallenta i timer di una pagina nascosta o coperta
+     (1 volta al secondo, poi 1 al minuto): mentre il visitatore usa la
+     console, la tavola resterebbe quasi ferma e i fader motorizzati
+     risponderebbero in ritardo. I timer di un Web Worker non vengono
+     rallentati: il worker batte il tempo, la pagina esegue. */
+  function orologio(hz, fn) {
+    try {
+      const src = 'setInterval(function () { postMessage(0); }, ' + (1000 / hz) + ');';
+      const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      w.onmessage = fn;
+      return;
+    } catch (e) { console.warn('orologio: worker non disponibile, uso setInterval', e); }
+    setInterval(fn, 1000 / hz);
+  }
+
   function start() {
     const cfg = DN.config;
     const ids = cfg.SLIDERS.map((s) => s.id);
@@ -39,6 +54,16 @@
     // --- collegamento con la console degli slider ---------------------------
     const gesti = {};
     app.bus.on('set', (id) => { gesti[id] = performance.now(); });
+    // --- console MIDI (BCF2000): stesso ordine dei fader a schermo -----------
+    const mc = cfg.MIDI || {};
+    const ordine = mc.ORDINE || cfg.COPPIE.map((c) => c.umano).reverse().concat(cfg.COPPIE.map((c) => c.lupo));
+    app.midi = new DN.input.MidiAdapter(app.bus, Object.assign({}, mc, { ORDINE: ordine }));
+    app.collegaMidi = async () => {
+      try { await app.midi.connect(); } catch (e) { app.midi.status = 'errore: ' + e.message; }
+      return app.midi.status;
+    };
+    if (mc.AUTO) app.collegaMidi();
+
     const canale = new DN.link.Canale((m) => {
       if (!m) return;
       app.consoleVista = performance.now();
@@ -46,29 +71,34 @@
       else if (m.t === 'release' && ids.includes(m.id)) app.bus.release(m.id, 'console');
       else if (m.t === 'reset') app.reset();
       else if (m.t === 'livello') app.setLivello(m.n);
+      else if (m.t === 'ciao') invia(performance.now(), true);   // la console chiede lo stato
     });
     let ultimoInvio = 0;
-    const invia = (now) => {
-      if (now - ultimoInvio < 40) return;
+    const invia = (now, subito) => {
+      if (!subito && now - ultimoInvio < 40) return;
       ultimoInvio = now;
       const held = {}, eta = {};
       ids.forEach((id) => { held[id] = app.bus.isHeld(id); eta[id] = now - (gesti[id] || -1e9); });
       const contributi = [];
       ids.forEach((j) => (app.sim.contributi[j] || []).forEach((o) => { if (Math.abs(o.c) >= 1) contributi.push([o.da, j, +o.c.toFixed(2)]); }));
-      canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, held, motion: app.sim.motion, gesti: eta, contributi, livello: app.renderer.livello });
+      canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, held, motion: app.sim.motion, gesti: eta, contributi, livello: app.renderer.livello, midi: app.midi.status });
     };
 
     // slider: passo rapido, così la corsa degli slider spinti è continua
     let tSlider = performance.now();
-    setInterval(() => {
+    orologio(cfg.TEMPO.SLIDER_HZ, () => {
       const now = performance.now();
       app.sim.tick(Math.min(0.1, (now - tSlider) / 1000));
       tSlider = now;
-    }, 1000 / cfg.TEMPO.SLIDER_HZ);
+    });
     // mappa, corridoi, eventi: passo fisso TICK_HZ sullo stato più recente
     const dt = 1 / cfg.TEMPO.TICK_HZ;
     let gestiVisti = 0;
-    setInterval(() => {
+    let nTick = 0, tTick = performance.now();
+    app.tickHz = 0;
+    orologio(cfg.TEMPO.TICK_HZ, () => {
+      nTick++;
+      if (performance.now() - tTick >= 1000) { app.tickHz = nTick * 1000 / (performance.now() - tTick); nTick = 0; tTick = performance.now(); }
       const res = app.sim.result;
       app.territory.update(res, app.bus.values, dt);
       // i corridoi disegnati sulla mappa seguono gli slider; non tornano nei numeri
@@ -86,7 +116,7 @@
       // coperta, il browser ferma requestAnimationFrame ma non questo passo,
       // e console e Trattato restano collegati
       invia(performance.now());
-    }, 1000 / cfg.TEMPO.TICK_HZ);
+    });
 
     const loop = (now) => {
       app.renderer.draw();
