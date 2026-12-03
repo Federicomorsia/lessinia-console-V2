@@ -120,15 +120,21 @@
     const cx = [0, 1, 1, 0], cy = [0, 0, 1, 1];
     const val = [0, 0, 0, 0], dentro = [false, false, false, false];
     const pts = [];
+    // le celle piene consecutive di una riga diventano un solo rettangolo
+    // (migliaia di sottotracciati in meno: è il costo maggiore del riempimento)
+    let run = -1;
+    const chiudi = (b, a) => { if (run >= 0) { fill.rect(X(run), Y(b), (a - run) * s, s); run = -1; } };
     for (let b = 0; b < NY - 1; b++) {
+      chiudi(b - 1, NX - 1);
       for (let a = 0; a < NX - 1; a++) {
         val[0] = G[b * NX + a]; val[1] = G[b * NX + a + 1];
         val[2] = G[(b + 1) * NX + a + 1]; val[3] = G[(b + 1) * NX + a];
         let n = 0;
         for (let c = 0; c < 4; c++) { dentro[c] = val[c] >= L; if (dentro[c]) n++; }
+        if (n === 4) { if (run < 0) run = a; continue; }
+        chiudi(b, a);
         if (!n) continue;
         const x0 = X(a), y0 = Y(b);
-        if (n === 4) { fill.rect(x0, y0, s, s); continue; }
         pts.length = 0;
         for (let c = 0; c < 4; c++) {
           const d = (c + 1) % 4;
@@ -147,6 +153,7 @@
           if (pts[k + 2] && pts[q + 2]) { line.moveTo(pts[k], pts[k + 1]); line.lineTo(pts[q], pts[q + 1]); }
         }
       }
+      chiudi(b, NX - 1);
     }
     return { fill, line };
   }
@@ -313,14 +320,17 @@
       ];
       // un foglio nascosto non si ridisegna: la sua chiave resta vecchia e
       // lo si ridisegna quando torna visibile
+      // al massimo un foglio per fotogramma: il lavoro si spezza e il thread
+      // resta libero per slider e motori tra un foglio e l'altro
+      const mis = this.misura || ((n, fn) => fn());
       let cambiato = liv !== this._livelloMostrato;
-      if (chiavi[0] !== this.chiavi[0]) { this._disegnaTerritorio(); this.chiavi[0] = chiavi[0]; cambiato = true; }
-      if (liv >= 2 && chiavi[1] !== this.chiavi[1]) {
+      if (chiavi[0] !== this.chiavi[0]) { mis('foglio 1', () => this._disegnaTerritorio()); this.chiavi[0] = chiavi[0]; cambiato = true; }
+      else if (liv >= 2 && chiavi[1] !== this.chiavi[1]) {
         const gk = T.version + ':' + T.presVersion;
-        if (gk !== this.geomKey) { this._geometrie(); this.geomKey = gk; }
-        this._disegnaPresenze(); this.chiavi[1] = chiavi[1]; cambiato = true;
+        if (gk !== this.geomKey) { mis('geometrie', () => this._geometrie()); this.geomKey = gk; }
+        mis('foglio 2', () => this._disegnaPresenze()); this.chiavi[1] = chiavi[1]; cambiato = true;
       }
-      if (liv >= 3 && chiavi[2] !== this.chiavi[2]) { this._disegnaConflitti(); this.chiavi[2] = chiavi[2]; cambiato = true; }
+      else if (liv >= 3 && chiavi[2] !== this.chiavi[2]) { mis('foglio 3', () => this._disegnaConflitti()); this.chiavi[2] = chiavi[2]; cambiato = true; }
       if (!cambiato) return;
       this._livelloMostrato = liv;
 
@@ -442,11 +452,11 @@
       // aree di conflitto: macchia chiara dove il conflitto sta per emergere
       // (senza alone), poi il rosso pieno con una sfumatura stretta attorno
       g.fillStyle = 'rgba(240,120,110,0.35)'; g.fill(this.gAlone.fill);
-      g.save();
-      g.shadowColor = 'rgba(238,71,71,0.6)'; g.shadowBlur = 4 * u * dpr;
+      // sfumatura stretta attorno al rosso: due bordi larghi e trasparenti
+      // (al posto di shadowBlur, che su tutta la tela costava centinaia di ms)
+      g.strokeStyle = 'rgba(238,71,71,0.18)'; g.lineWidth = 7 * q; g.stroke(this.gConflitto.line);
+      g.strokeStyle = 'rgba(238,71,71,0.28)'; g.lineWidth = 3.5 * q; g.stroke(this.gConflitto.line);
       g.fillStyle = PAL.rosso; g.fill(this.gConflitto.fill);
-      g.restore();
-      this._mappa(g);
       g.strokeStyle = 'rgba(214,52,52,0.7)'; g.lineWidth = 1 * q; g.stroke(this.gConflitto.line);
 
       this._corridoi(g, q);

@@ -58,6 +58,7 @@
       if (d >= m.max || performance.now() - m.tMax > 3000) { m.max = d; m.tMax = performance.now(); }
       return r;
     };
+    app.renderer.misura = app.misura;
     DN.app = app;   // accessibile dalla console del browser per calibrare
 
     // --- collegamento con la console degli slider ---------------------------
