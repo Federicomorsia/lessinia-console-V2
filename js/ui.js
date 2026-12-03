@@ -540,6 +540,8 @@
         const k = e.key.toLowerCase();
         if (k === 'd') this.toggleDebug();
         else if (k === 'r') this.app.reset();
+        else if (k === 'a') this.app.seduta.avvia();       // come il tasto DEBUG della console
+        else if (k === 'x') this.app.seduta.concludi();    // come il tasto di chiusura
         else if (k === 'c') this.apriConsole();
         else if (k === 't') window.open('trattato.html', 'dn-trattato', 'popup,width=1500,height=1000');
         else if (k === '1' || k === '2' || k === '3') this.app.setLivello(+k);

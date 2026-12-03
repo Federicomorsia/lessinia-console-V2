@@ -146,8 +146,16 @@
         DISPOSITIVO: null, MODO: 'auto', ORDINE: null,
         CC_PER_CANALE: 7, CC_CANALE: null, CC_PRIMO: 0, TOCCO_NOTA: 104,
         RILASCIO_MS: 700, ECO_MS: 250, ENCODER: null, CALIBRAZIONE: null,
-        posizioni: null
+        posizioni: null, TASTI: null
       }, opts || {});
+      // tasti della seduta (opzionale): TASTI = { CANALE, AVVIA: cc, CONCLUDI: cc },
+      // opts.tasto(nome) riceve la pressione, opts.aperta() dice se i fader
+      // di Homo sapiens entrano nel sistema (seduta aperta)
+      this.tasti = o.TASTI;
+      this.onTasto = o.tasto || null;
+      this.aperta = o.aperta || null;
+      this.luci = {};           // nome del tasto -> spia accesa
+      this.onda = null;         // allineamento: (k) -> posizione 0–100 del fader k, comanda i motori
       // posizioni per i motori (opzionale): opts.posizioni() dà dove va ora
       // ogni slider (sim.mete: il target al suo turno). Senza, i motori
       // ricevono i valori animati del bus.
@@ -197,6 +205,7 @@
       this.ins.forEach((i) => { i.onmidimessage = (m) => this.onMessage(m.data); });
       this.lastCC = {}; this.lastPB = {};   // risincronizza i motori
       this.anello = null;                   // e l'anello dell'encoder
+      for (const n in this.luci) this._mandaLuce(n);   // e le spie dei tasti
       this.status = this.ins.length || this.outs.length
         ? 'collegato: ' + (this.ins.concat(this.outs).map((p) => p.name).filter((n, i, a) => a.indexOf(n) === i).join(', ')) + ' · modo ' + (this.rilevato || 'da riconoscere')
         : (nome ? this.o.DISPOSITIVO + ' non trovato: collegalo, la tavola lo aggancia da sola' : 'nessuna porta MIDI');
@@ -207,6 +216,7 @@
       this.ricevuti = (this.ricevuti || 0) + 1;
       this.ultimoMsg = performance.now();
       const tipo = d[0] & 0xf0, ch = d[0] & 0x0f;
+      if (tipo === 0xb0 && this._tasto(ch, d[1])) return;
       if (tipo === 0xb0 && this._encoder(ch, d[1], d[2])) return;
       if (tipo === 0xb0) {                                   // Control Change (modo cc)
         if (this.rilevato === 'mc') return;
@@ -240,13 +250,40 @@
       this.status = this.status.replace('modo da riconoscere', 'modo ' + m + (this.schema ? ' (' + this.schema + ')' : ''));
     }
 
+    /* tasti on/off della BCF2000: ogni messaggio (127 o 0) è una pressione.
+       La spia la rimette la seduta subito dopo (luce). */
+    _tasto(ch, cc) {
+      const T = this.tasti;
+      if (!T || !this.onTasto || (T.CANALE && ch !== T.CANALE - 1)) return false;
+      const nome = cc === T.AVVIA ? 'AVVIA' : cc === T.CONCLUDI ? 'CONCLUDI' : null;
+      if (!nome) return false;
+      this.onTasto(nome);
+      return true;
+    }
+    luce(nome, accesa) { this.luci[nome] = !!accesa; this._mandaLuce(nome); }
+    _mandaLuce(nome) {
+      const T = this.tasti;
+      if (!T || T[nome] == null) return;
+      this.outs.forEach((o) => o.send([0xb0 | ((T.CANALE || 1) - 1), T[nome], this.luci[nome] ? 127 : 0]));
+    }
+    /* fine dell'allineamento: i motori tornano a seguire il sistema */
+    fineOnda() {
+      this.onda = null;
+      this.lastCC = {}; this.lastPB = {};
+      for (const id in this.manoLupo) this._lasciaLupo(id);
+    }
+    /* seduta chiusa (attesa, allineamento, conclusa): anche i fader di Homo
+       sapiens si comportano come quelli di Canis lupus */
+    _bloccato(id) { return !this.bus.manovrabile(id) || (this.aperta && !this.aperta()); }
+
     _mossa(id, v) {
+      if (this.onda) return;                                 // durante l'onda nessun fader è una mano
       // il fader rimanda la posizione mentre lo muove il motore: non è una mano
       // (valori tra la posizione di partenza e quella di arrivo del motore)
       const s = this.inviato[id];
       if (!this.tocco[id] && !this.bus.holds[id].has('midi') && !this.manoLupo[id] && s && performance.now() - s.t < this.o.ECO_MS &&
           v >= Math.min(s.da, s.a) - 2 && v <= Math.max(s.da, s.a) + 2) return;
-      if (!this.bus.manovrabile(id)) {                       // Canis lupus: non entra nel bus
+      if (this._bloccato(id)) {                              // Canis lupus (o seduta chiusa): non entra nel bus
         this.manoLupo[id] = true;
         if (this.tocco[id]) return;
         clearTimeout(this.timers[id]);
@@ -262,7 +299,7 @@
     _tocco(id, giu) {
       clearTimeout(this.timers[id]);
       this.tocco[id] = giu;
-      if (!this.bus.manovrabile(id)) { if (giu) this.manoLupo[id] = true; else this._lasciaLupo(id); return; }
+      if (this._bloccato(id)) { if (giu) this.manoLupo[id] = true; else this._lasciaLupo(id); return; }
       if (giu) this.bus.hold(id, 'midi');
       else this.bus.release(id, 'midi');
     }
@@ -371,8 +408,9 @@
       const now = performance.now();
       const cc = this.rilevato !== 'mc', pb = this.rilevato !== 'cc';
       this.ordine.forEach((id, k) => {
-        if (this.bus.holds[id].has('midi') || this.manoLupo[id]) return;
-        const v = values[id];
+        const forzato = this.onda ? this.onda(k) : null;   // allineamento: comanda l'onda
+        if (forzato == null && (this.bus.holds[id].has('midi') || this.manoLupo[id])) return;
+        const v = forzato != null ? forzato : values[id];
         let mandato = false;
         if (cc) {
           const c = Math.round(this._aFader(k, v) * 127);

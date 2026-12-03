@@ -141,6 +141,11 @@
       CALIBRAZIONE: {
         4: [11, 127]
       },
+      // Tasti della seduta (js/seduta.js), sul canale 1. Sono on/off: ogni
+      // pressione conta, la spia la decide la tavola (accesa = da premere).
+      //   AVVIA    "debug": dall'attesa, allineamento a onda e apertura
+      //   CONCLUDI chiude la negoziazione: avviso "in stampa", poi attesa
+      TASTI: { CANALE: 1, AVVIA: 91, CONCLUDI: 92 },
       // Encoder 1: livello della tavola (1 territorio, 2 presenze, 3 conflitti),
       // come la manopola della console. Sulla BCF2000 l'anello dell'encoder va
       // impostato in modo "barra": i tre livelli accendono 5, 10, 15 LED.
@@ -151,6 +156,21 @@
         ANELLO: [42, 85, 127],      // valori che accendono 5, 10, 15 LED
         MC_ANELLO: [0x24, 0x28, 0x2b] // modo mc: anello a barra, 4, 8, 11 posizioni su 11
       }
+    },
+
+    /* ---------------------------------------------------------------
+       Seduta (js/seduta.js): attesa → allineamento → negoziazione →
+       conclusa → attesa. ATTIVA: false salta l'attesa (tavola sempre aperta).
+       Onda dell'allineamento: ogni fader va alle ONDA_POSIZIONI, una ogni
+       ONDA_PASSO_MS, e parte ONDA_SFALSAMENTO_MS dopo quello alla sua sinistra.
+       RITORNO_MS: durata dell'avviso "in stampa" prima di tornare in attesa.
+       --------------------------------------------------------------- */
+    SEDUTA: {
+      ATTIVA: true,
+      ONDA_POSIZIONI: [100, 0, 50],
+      ONDA_PASSO_MS: 400,
+      ONDA_SFALSAMENTO_MS: 110,
+      RITORNO_MS: 10000
     },
 
     /* ---------------------------------------------------------------

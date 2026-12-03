@@ -71,12 +71,15 @@
       ORDINE: ordine,
       posizioni: () => app.sim.mete,             // i motori vanno dritti alla posizione d'arrivo, al loro turno
       livello: (n) => app.setLivello(n),          // encoder 1 → livello della tavola
+      tasto: (nome) => { if (nome === 'AVVIA') app.seduta.avvia(); else app.seduta.concludi(); },
+      aperta: () => app.seduta.aperta,
       leggiLivello: () => app.renderer.livello
     }));
     app.collegaMidi = async () => {
       try { await app.midi.connect(); } catch (e) { app.midi.status = 'errore: ' + e.message; }
       return app.midi.status;
     };
+    app.seduta = new DN.seduta.Seduta(app, cfg);   // dopo il MIDI: accende le spie
     if (mc.AUTO) app.collegaMidi();
 
     const canale = new DN.link.Canale((m) => {

@@ -212,6 +212,14 @@
 			</main>
 		</div>
 
+		<div id="seduta" class="seduta" aria-live="polite">
+			<div class="seduta-box">
+				<div class="seduta-testa"><span class="seduta-pallino"></span><span class="seduta-t"></span></div>
+				<p class="seduta-r"></p>
+				<p class="seduta-r"></p>
+			</div>
+		</div>
+
 		<div id="debug" hidden>
 			<div class="debug-head">DEBUG <span>(D per chiudere)</span></div>
 			<pre id="debug-text"></pre>
@@ -223,7 +231,7 @@
 				<div id="dev-status"></div>
 			</div>
 			<p class="hint">
-				C console · T trattato · 1 2 3 livello · R reset
+				C console · T trattato · 1 2 3 livello · R reset · A apri seduta · X chiudi seduta
 				· F schermo intero · D debug
 			</p>
 		</div>
@@ -239,6 +247,7 @@
 		<script src="js/eventi.js"></script>
 		<script src="js/render.js"></script>
 		<script src="js/ui.js"></script>
+		<script src="js/seduta.js"></script>
 		<script src="js/main.js"></script>
 	</body>
 </html>

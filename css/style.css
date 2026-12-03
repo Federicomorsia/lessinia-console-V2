@@ -159,3 +159,31 @@ button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px
 #carta .avviso-r { font-family: var(--plex); font-size: 14.5px; fill: #1F1D1D; }
 #carta .avviso-pallino { fill: #F7C9C9; transition: fill .3s; }
 #carta .avviso-pallino.acceso { fill: var(--rosso); }
+
+/* ---------- seduta: attesa, allineamento, in stampa (js/seduta.js) ----------
+   Stesso disegno dell'avviso della sezione CONFLITTI ai livelli 1 e 2 */
+.seduta {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.72);
+  opacity: 0; pointer-events: none; transition: opacity .6s;
+}
+.seduta.visibile { opacity: 1; }
+.seduta-box {
+  background: #fff; border: 1.3px solid var(--inchiostro);
+  width: calc(560 * var(--u)); padding: calc(24 * var(--u)) calc(26 * var(--u)) calc(20 * var(--u));
+}
+.seduta-testa { display: flex; align-items: center; gap: calc(14 * var(--u)); margin-bottom: calc(14 * var(--u)); }
+.seduta-pallino {
+  width: calc(15 * var(--u)); height: calc(15 * var(--u)); border-radius: 50%;
+  background: var(--rosso); flex: none;
+}
+.seduta[data-stato="attesa"] .seduta-pallino { animation: seduta-pulsa 1.6s ease-in-out infinite; }
+.seduta[data-stato="allineamento"] .seduta-pallino { animation: seduta-pulsa .5s ease-in-out infinite; }
+@keyframes seduta-pulsa { 50% { background: #F7C9C9; } }
+.seduta-t {
+  font-family: var(--jet); font-weight: 800; font-size: calc(30 * var(--u)); letter-spacing: -0.3px; color: var(--inchiostro);
+}
+.seduta-r {
+  font-family: var(--plex); font-size: calc(18 * var(--u)); line-height: 1.45; color: #1F1D1D; margin: 0;
+}

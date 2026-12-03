@@ -32,6 +32,9 @@
     const t = d[0] & 0xf0, ch = (d[0] & 0x0f) + 1;
     if (t === 0xb0) {
       const E = C.ENCODER;
+      const TS = C.TASTI;
+      if (TS && (!TS.CANALE || ch === TS.CANALE) && (d[1] === TS.AVVIA || d[1] === TS.CONCLUDI))
+        return ['CC ' + d[1] + ' = ' + d[2] + ' (canale ' + ch + ') → tasto ' + (d[1] === TS.AVVIA ? 'DEBUG (apre la seduta)' : 'chiusura della seduta'), 'ok'];
       if (E && d[1] === E.CC && (!E.CANALE || ch === E.CANALE)) return ['CC ' + d[1] + ' = ' + d[2] + ' (canale ' + ch + ') → encoder del livello della tavola', 'ok'];
       if (d[1] === C.CC_PER_CANALE && ch <= 8) return ['CC ' + d[1] + ' = ' + d[2] + ' (canale ' + ch + ') → fader ' + ch + ' ' + ordine[ch - 1] + ' (schema per canale)', 'ok'];
       const k = d[1] - C.CC_PRIMO;
