@@ -117,7 +117,40 @@
       CC_PRIMO: 81,
       TOCCO_NOTA: 104,              // modo MC: tocco dei fader su note 104–111
       RILASCIO_MS: 700,             // modo CC: senza messaggi per questo tempo il fader è lasciato
-      ECO_MS: 400                   // ignora i valori che il fader rimanda mentre lo muove il motore
+      ECO_MS: 400,                  // ignora i valori che il fader rimanda mentre lo muove il motore
+
+      // CALIBRAZIONE DEI FADER FISICI — correzione solo hardware.
+      // Serve quando un fader legge male la propria posizione: la logica e i
+      // valori degli slider (0–100) non cambiano, la correzione sta tutta
+      // nell'adattatore MIDI (js/input.js, _daFader / _aFader).
+      //   chiave  = numero del fader fisico, 1–8 da sinistra (non il nome
+      //             dello slider: se cambia ORDINE la correzione resta sul
+      //             fader difettoso)
+      //   valore  = [minimo, massimo] letti dal fader in fondo e in cima alla
+      //             corsa, in valori MIDI 0–127 (si leggono con
+      //             tools/midi-monitor.html)
+      // In ingresso la lettura [minimo, massimo] diventa 0–100; in uscita i
+      // motori ricevono posizioni dentro [minimo, massimo], così non cercano
+      // un valore che il fader non legge mai (il motore si posiziona con la
+      // stessa lettura). La correzione è lineare: presuppone che l'errore sia
+      // uno spostamento uniforme lungo tutta la corsa.
+      //
+      // Fader 4 (oggi ALLEVARE), dicembre 2026: scorre per tutta la corsa ma
+      // in fondo legge 11 invece di 0. Da riparare; dopo la riparazione,
+      // togliere la riga (o mettere [0, 127]) e controllare con il monitor.
+      CALIBRAZIONE: {
+        4: [11, 127]
+      },
+      // Encoder 1: livello della tavola (1 territorio, 2 presenze, 3 conflitti),
+      // come la manopola della console. Sulla BCF2000 l'anello dell'encoder va
+      // impostato in modo "barra": i tre livelli accendono 5, 10, 15 LED.
+      ENCODER: {
+        CC: 1, CANALE: 1,           // modo cc: CC dell'encoder 1 nel preset caricato (vedi tools/midi-monitor.html)
+        TIPO: 'assoluto',           // 'assoluto' (0–127) o 'relativo' (64 ± scatti)
+        GESTO_MS: 180,              // un gesto = un livello; il gesto finisce dopo questa pausa
+        ANELLO: [42, 85, 127],      // valori che accendono 5, 10, 15 LED
+        MC_ANELLO: [0x24, 0x28, 0x2b] // modo mc: anello a barra, 4, 8, 11 posizioni su 11
+      }
     },
 
         /* ---------------------------------------------------------------

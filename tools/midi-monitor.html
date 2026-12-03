@@ -14,7 +14,7 @@
 </head>
 <body>
   <h1>Monitor MIDI · diagnosi BCF2000</h1>
-  <p>Muovi un fader: qui sotto compare il messaggio grezzo e come lo legge la tavola con la configurazione attuale (<code>DN.config.MIDI</code>).</p>
+  <p>Muovi un fader o gira l'encoder 1: qui sotto compare il messaggio grezzo e come lo legge la tavola con la configurazione attuale (<code>DN.config.MIDI</code>).</p>
   <button id="go" type="button">collega MIDI</button>
   <button id="test" type="button">prova i motori (fader 1 → 100 → 0)</button>
   <div id="stato">—</div>
@@ -31,11 +31,13 @@
   function lettura(d) {
     const t = d[0] & 0xf0, ch = (d[0] & 0x0f) + 1;
     if (t === 0xb0) {
+      const E = C.ENCODER;
+      if (E && d[1] === E.CC && (!E.CANALE || ch === E.CANALE)) return ['CC ' + d[1] + ' = ' + d[2] + ' (canale ' + ch + ') → encoder del livello della tavola', 'ok'];
       if (d[1] === C.CC_PER_CANALE && ch <= 8) return ['CC ' + d[1] + ' = ' + d[2] + ' (canale ' + ch + ') → fader ' + ch + ' ' + ordine[ch - 1] + ' (schema per canale)', 'ok'];
       const k = d[1] - C.CC_PRIMO;
       const canaleOk = !C.CC_CANALE || ch === C.CC_CANALE;
       if (k >= 0 && k < 8 && canaleOk) return ['CC ' + d[1] + ' = ' + d[2] + ' (canale ' + ch + ') → fader ' + (k + 1) + ' ' + ordine[k], 'ok'];
-      return ['CC ' + d[1] + ' = ' + d[2] + ' (canale ' + ch + ') → IGNORATO: la tavola si aspetta CC ' + C.CC_PRIMO + '–' + (C.CC_PRIMO + 7) + (C.CC_CANALE ? ' sul canale ' + C.CC_CANALE : ''), 'no'];
+      return ['CC ' + d[1] + ' = ' + d[2] + ' (canale ' + ch + ') → IGNORATO: la tavola si aspetta CC ' + C.CC_PER_CANALE + ' sui canali 1–8 (fader), CC ' + (C.ENCODER ? C.ENCODER.CC : '-') + ' (encoder) oppure CC ' + C.CC_PRIMO + '–' + (C.CC_PRIMO + 7) + (C.CC_CANALE ? ' sul canale ' + C.CC_CANALE : ''), 'no'];
     }
     if (t === 0xe0) return ['pitch bend canale ' + ch + ' = ' + (d[1] | (d[2] << 7)) + ' → fader ' + ch + ' ' + (ordine[ch - 1] || '?') + ' (modo Mackie Control)', 'ok'];
     if (t === 0x90 || t === 0x80) return ['nota ' + d[1] + ' vel ' + d[2] + ' (canale ' + ch + ')' + (d[1] >= C.TOCCO_NOTA && d[1] < C.TOCCO_NOTA + 8 ? ' → tocco fader ' + (d[1] - C.TOCCO_NOTA + 1) : ''), ''];

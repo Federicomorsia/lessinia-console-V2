@@ -57,7 +57,11 @@
     // --- console MIDI (BCF2000): stesso ordine dei fader a schermo -----------
     const mc = cfg.MIDI || {};
     const ordine = mc.ORDINE || cfg.COPPIE.map((c) => c.umano).reverse().concat(cfg.COPPIE.map((c) => c.lupo));
-    app.midi = new DN.input.MidiAdapter(app.bus, Object.assign({}, mc, { ORDINE: ordine }));
+    app.midi = new DN.input.MidiAdapter(app.bus, Object.assign({}, mc, {
+      ORDINE: ordine,
+      livello: (n) => app.setLivello(n),          // encoder 1 → livello della tavola
+      leggiLivello: () => app.renderer.livello
+    }));
     app.collegaMidi = async () => {
       try { await app.midi.connect(); } catch (e) { app.midi.status = 'errore: ' + e.message; }
       return app.midi.status;

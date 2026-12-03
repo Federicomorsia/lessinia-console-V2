@@ -146,12 +146,16 @@ La BCF2000 si collega alla **tavola** (`index.html`), dove gira la simulazione. 
 
 **Fader 1→8**, da sinistra a destra, come sulla console a schermo: MONITORARE · PRESIDIARE · ABITARE · ALLEVARE | NUTRIRSI · ATTRAVERSARE · CONFINARE · RIPRODURSI. Si cambia con `DN.config.MIDI.ORDINE`.
 
+**Encoder 1: livello della tavola.** Come la manopola della console, a tre posizioni: un gesto, un livello. Basta un minimo movimento per passare al livello successivo o precedente; una rotazione lunga sposta comunque di un solo livello. Il gesto finisce dopo una pausa di 180 ms (`GESTO_MS`) (1 territorio, 2 presenze, 3 conflitti). L'anello di LED mostra il livello: 5, 10 o 15 LED accesi, anche quando il livello cambia dalla console o dai tasti `1` `2` `3`. Sulla BCF2000 l'anello dell'encoder 1 va impostato in modo **barra** nel preset. Il CC dell'encoder si regola in `DN.config.MIDI.ENCODER` (di default CC 10 sul canale 1; per verificarlo, girare l'encoder in `tools/midi-monitor.html`).
+
 **Fader di *Canis lupus*.** Si possono toccare, ma il gesto non entra nel sistema: mentre la mano è sul fader il motore non spinge, quando la mano si stacca il motore lo riporta dove lo vuole il sistema.
 
 **Modi della BCF2000** (`DN.config.MIDI.MODO`, di default `auto`: il modo si riconosce dal primo fader mosso):
 
 - **BC standard** (`cc`): Control Change, in uno di due schemi riconosciuti da soli: fader *n* = CC 7 sul canale *n* (preset da mixer, `CC_PER_CANALE`), oppure fader su CC 81–88 sul canale 1 (`CC_PRIMO`, `CC_CANALE`). In questo modo la BCF2000 non dice quando la mano tocca o lascia il fader: il fader si considera lasciato dopo 700 ms senza movimento (`RILASCIO_MS`).
 - **Mackie Control** (`mc`): fader in pitch bend a 14 bit sui canali 1–8, tocco sulle note 104–111. Presa e rilascio sono esatti: finché la mano è sul fader il motore non lo muove. **È il modo consigliato per l'installazione.** Si sceglie all'accensione della BCF2000 (vedi il manuale Behringer).
+
+**Calibrazione dei fader fisici.** Se un fader legge male la propria posizione, si corregge in `DN.config.MIDI.CALIBRAZIONE` con il numero del fader fisico (1–8) e il minimo e il massimo che legge davvero (in valori MIDI 0–127, da `tools/midi-monitor.html`). La correzione è solo hardware: la simulazione continua a vedere 0–100. **Oggi il fader 4 (ALLEVARE) legge 11 invece di 0 in fondo alla corsa ed è calibrato `[11, 127]`**: dopo la riparazione va tolta quella riga. Il codice è in `js/input.js` (`_daFader`, `_aFader`), con i commenti per passare a una correzione non lineare.
 
 Quando il fader si muove sotto il motore rimanda la sua posizione: l'adattatore la riconosce e non la scambia per una mano (`ECO_MS`).
 

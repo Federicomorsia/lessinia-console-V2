@@ -145,8 +145,17 @@
       const o = Object.assign({
         DISPOSITIVO: null, MODO: 'auto', ORDINE: null,
         CC_PER_CANALE: 7, CC_CANALE: null, CC_PRIMO: 0, TOCCO_NOTA: 104,
-        RILASCIO_MS: 700, ECO_MS: 250
+        RILASCIO_MS: 700, ECO_MS: 250, ENCODER: null, CALIBRAZIONE: null
       }, opts || {});
+      // encoder del livello della tavola (opzionale): ENCODER = config MIDI.ENCODER,
+      // opts.livello(n) lo applica, opts.leggiLivello() dice quello attuale
+      this.enc = o.ENCODER ? Object.assign({
+        CC: 1, CANALE: 1, TIPO: 'assoluto', GESTO_MS: 180, ANELLO: [42, 85, 127],
+        MC_CC: 16, MC_ANELLO_CC: 48, MC_ANELLO: [0x24, 0x28, 0x2b]
+      }, o.ENCODER) : null;
+      this.onLivello = o.livello || null;
+      this.leggiLivello = o.leggiLivello || null;
+      this.encAcc = 0; this.encGiro = -1e9; this.anello = null;
       this.bus = bus;
       this.o = o;
       this.ordine = (o.ORDINE && o.ORDINE.length ? o.ORDINE : bus.ids).filter((id) => bus.ids.includes(id)).slice(0, 8);
@@ -182,6 +191,7 @@
       this.outs = Array.from(this.access.outputs.values()).filter(scelta);
       this.ins.forEach((i) => { i.onmidimessage = (m) => this.onMessage(m.data); });
       this.lastCC = {}; this.lastPB = {};   // risincronizza i motori
+      this.anello = null;                   // e l'anello dell'encoder
       this.status = this.ins.length || this.outs.length
         ? 'collegato: ' + (this.ins.concat(this.outs).map((p) => p.name).filter((n, i, a) => a.indexOf(n) === i).join(', ')) + ' · modo ' + (this.rilevato || 'da riconoscere')
         : (nome ? this.o.DISPOSITIVO + ' non trovato: collegalo, la tavola lo aggancia da sola' : 'nessuna porta MIDI');
@@ -192,6 +202,7 @@
       this.ricevuti = (this.ricevuti || 0) + 1;
       this.ultimoMsg = performance.now();
       const tipo = d[0] & 0xf0, ch = d[0] & 0x0f;
+      if (tipo === 0xb0 && this._encoder(ch, d[1], d[2])) return;
       if (tipo === 0xb0) {                                   // Control Change (modo cc)
         if (this.rilevato === 'mc') return;
         let k = -1, schema = null;
@@ -204,11 +215,11 @@
         if (k < 0) return;
         if (!this.schema) this.schema = schema;
         this._modo('cc');
-        this._mossa(this.ordine[k], (d[2] / 127) * 100);
+        this._mossa(this.ordine[k], this._daFader(k, d[2] / 127));
       } else if (tipo === 0xe0) {                            // pitch bend (modo mc)
         if (this.rilevato === 'cc' || ch >= this.ordine.length) return;
         this._modo('mc');
-        this._mossa(this.ordine[ch], ((d[1] | (d[2] << 7)) / 16383) * 100);
+        this._mossa(this.ordine[ch], this._daFader(ch, (d[1] | (d[2] << 7)) / 16383));
       } else if (tipo === 0x90 || tipo === 0x80) {           // tocco del fader (modo mc)
         if (this.rilevato === 'cc') return;
         const k = d[1] - this.o.TOCCO_NOTA;
@@ -257,9 +268,97 @@
       delete this.lastCC[id]; delete this.lastPB[id];
     }
 
+    /* ---------------- calibrazione dei fader fisici ------------------------
+       Correzione solo hardware (DN.config.MIDI.CALIBRAZIONE): la simulazione
+       vede sempre 0–100, i fader fisici possono leggere su una corsa più
+       corta. k = indice del fader fisico 0–7 (in config i fader sono 1–8).
+       Le due funzioni sono una l'inversa dell'altra:
+         _daFader: lettura del fader (0–1)  → valore dello slider (0–100)
+         _aFader:  valore dello slider (0–100) → posizione per il motore (0–1)
+       Senza calibrazione per quel fader valgono 0–127, cioè nessuna
+       correzione. La scala 0–1 vale per entrambi i modi: in cc è v/127, in mc
+       (pitch bend a 14 bit) è v/16383, quindi la stessa riga corregge tutti e
+       due. Per una correzione non lineare (es. errore solo in fondo alla
+       corsa) basta cambiare queste due funzioni, il resto non va toccato.    */
+    _calibrazione(k) {
+      const c = this.o.CALIBRAZIONE && this.o.CALIBRAZIONE[k + 1];
+      if (!c || c.length < 2 || !(c[1] > c[0])) return null;   // riga assente o sbagliata: nessuna correzione
+      return [c[0] / 127, c[1] / 127];
+    }
+    _daFader(k, f) {
+      const c = this._calibrazione(k);
+      if (c) f = (f - c[0]) / (c[1] - c[0]);
+      return Math.max(0, Math.min(100, f * 100));
+    }
+    _aFader(k, v) {
+      const c = this._calibrazione(k);
+      const f = Math.max(0, Math.min(1, v / 100));
+      return c ? c[0] + f * (c[1] - c[0]) : f;
+    }
+
+    /* ---------------- encoder 1: livello della tavola (1–3) ------------------
+       Un gesto, un livello: il primo scatto di un gesto sposta il livello di
+       uno nel verso della rotazione; il resto del gesto non conta. Un gesto
+       finisce dopo GESTO_MS senza messaggi. L'anello di LED mostra il
+       livello (in modo barra 5, 10, 15 LED: ANELLO = valori CC).
+       Modo cc assoluto: il verso si legge dal valore precedente. Come
+       riferimento vale il più vicino tra l'ultimo valore ricevuto e l'ultimo
+       mandato all'anello: così funziona sia se la BCF2000 adotta il valore
+       mandato, sia se tiene il suo. Modo cc relativo: 64 ± n.
+       Modo mc: V-Pot 1 relativo su MC_CC, anello su MC_ANELLO_CC.          */
+    _encoder(ch, cc, v) {
+      const E = this.enc;
+      if (!E || !this.onLivello) return false;
+      let d = 0;
+      const mcEnc = this.rilevato !== 'cc' && ch === 0 && cc === E.MC_CC && cc !== E.CC;
+      if (mcEnc) {
+        d = v & 0x40 ? -(v & 0x3f) : (v & 0x3f);
+      } else if (this.rilevato !== 'mc' && cc === E.CC && (!E.CANALE || ch === E.CANALE - 1)) {
+        if (E.TIPO === 'relativo') d = v - 64;
+        else {
+          const rx = this.encRx, tx = this.encTx;
+          const rif = rx === undefined ? tx : tx === undefined ? rx : (Math.abs(v - rx) <= Math.abs(v - tx) ? rx : tx);
+          d = rif === undefined ? 0 : v - rif;
+          // agli estremi la BCF2000 ripete 0 o 127: vale come scatto in quel verso
+          if (d === 0 && v === 127) d = 1;
+          if (d === 0 && v === 0) d = -1;
+          this.encRx = v;
+        }
+      } else return false;
+      const ora = performance.now();
+      const nuovoGesto = ora - (this.encUltimo || -1e9) > E.GESTO_MS;
+      this.encUltimo = ora;
+      this.encGiro = ora;
+      if (nuovoGesto) this.encFatto = false;
+      if (d !== 0 && !this.encFatto) {
+        this.encFatto = true;                  // il resto del gesto non conta
+        const liv = this._livello();
+        const n = Math.max(1, Math.min(3, liv + Math.sign(d)));
+        if (n !== liv) this.onLivello(n);
+      }
+      // a gesto finito l'anello (e il valore dell'encoder) tornano sul gradino
+      clearTimeout(this.encTimer);
+      this.encTimer = setTimeout(() => this._anello(this._livello()), E.GESTO_MS);
+      return true;
+    }
+    _livello() { return Math.max(1, Math.min(3, Math.round((this.leggiLivello && this.leggiLivello()) || 3))); }
+    _anello(n) {
+      const E = this.enc;
+      if (!E || !this.outs.length) return;
+      this.anello = n;
+      this.encTx = E.ANELLO[n - 1];
+      if (this.rilevato !== 'mc') this.outs.forEach((o) => o.send([0xb0 | ((E.CANALE || 1) - 1), E.CC, E.ANELLO[n - 1]]));
+      if (this.rilevato !== 'cc') this.outs.forEach((o) => o.send([0xb0, E.MC_ANELLO_CC, E.MC_ANELLO[n - 1]]));
+    }
+
     /* uscita: porta i motori sulla posizione corrente, tranne i fader in mano */
     send(values) {
       if (!this.outs.length) return;
+      // livello cambiato altrove (console, tasti 1/2/3): l'anello lo segue
+      if (this.enc && this.leggiLivello && performance.now() - this.encGiro > this.enc.GESTO_MS) {
+        const liv = this._livello();
+        if (liv !== this.anello) this._anello(liv);
+      }
       const now = performance.now();
       const cc = this.rilevato !== 'mc', pb = this.rilevato !== 'cc';
       this.ordine.forEach((id, k) => {
@@ -267,7 +366,7 @@
         const v = values[id];
         let mandato = false;
         if (cc) {
-          const c = Math.round((v / 100) * 127);
+          const c = Math.round(this._aFader(k, v) * 127);
           if (this.lastCC[id] !== c) {
             this.lastCC[id] = c; mandato = true;
             if (this.schema !== 'consecutivi' && this.o.CC_PER_CANALE != null) this.outs.forEach((o) => o.send([0xb0 | k, this.o.CC_PER_CANALE, c]));
@@ -275,7 +374,7 @@
           }
         }
         if (pb) {
-          const p = Math.round((v / 100) * 16383);
+          const p = Math.round(this._aFader(k, v) * 16383);
           if (this.lastPB[id] === undefined || Math.abs(this.lastPB[id] - p) >= 16) {
             this.lastPB[id] = p; mandato = true;
             this.outs.forEach((o) => o.send([0xe0 | k, p & 0x7f, (p >> 7) & 0x7f]));
