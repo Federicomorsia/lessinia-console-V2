@@ -145,8 +145,13 @@
       const o = Object.assign({
         DISPOSITIVO: null, MODO: 'auto', ORDINE: null,
         CC_PER_CANALE: 7, CC_CANALE: null, CC_PRIMO: 0, TOCCO_NOTA: 104,
-        RILASCIO_MS: 700, ECO_MS: 250, ENCODER: null, CALIBRAZIONE: null
+        RILASCIO_MS: 700, ECO_MS: 250, ENCODER: null, CALIBRAZIONE: null,
+        posizioni: null
       }, opts || {});
+      // posizioni per i motori (opzionale): opts.posizioni() dà dove va ora
+      // ogni slider (sim.mete: il target al suo turno). Senza, i motori
+      // ricevono i valori animati del bus.
+      this.posizioni = o.posizioni;
       // encoder del livello della tavola (opzionale): ENCODER = config MIDI.ENCODER,
       // opts.livello(n) lo applica, opts.leggiLivello() dice quello attuale
       this.enc = o.ENCODER ? Object.assign({
@@ -177,7 +182,7 @@
       this.access = await navigator.requestMIDIAccess({ sysex: false });
       this.access.onstatechange = () => this._porte();
       this._porte();
-      if (!this._uscita) { this._uscita = true; this.bus.addOutput((values) => this.send(values)); }
+      if (!this._uscita) { this._uscita = true; this.bus.addOutput((values) => this.send(this.posizioni ? this.posizioni() : values)); }
       return true;
     }
 
@@ -351,7 +356,11 @@
       if (this.rilevato !== 'cc') this.outs.forEach((o) => o.send([0xb0, E.MC_ANELLO_CC, E.MC_ANELLO[n - 1]]));
     }
 
-    /* uscita: porta i motori sulla posizione corrente, tranne i fader in mano */
+    /* uscita: porta i motori sulla posizione d'arrivo, tranne i fader in mano.
+       Ai motori va il target, non la corsa animata dello schermo: il motore
+       riceve una posizione sola e ci arriva con la sua corsa, continua
+       (come i fader di Canis lupus quando la mano si stacca). Mandare la
+       corsa animata a passi produce un movimento a scatti. */
     send(values) {
       if (!this.outs.length) return;
       // livello cambiato altrove (console, tasti 1/2/3): l'anello lo segue

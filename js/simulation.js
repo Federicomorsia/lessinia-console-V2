@@ -78,8 +78,18 @@
          (le catene, es. ABITARE → ALLEVARE → PRESIDIARE, si risolvono qui);
        - Canis lupus, formula assoluta, sulle posizioni d'arrivo:
            target = 50 + Σ_i W[i][j] · (v_i − 50).
-     Gli slider spinti vanno verso il target con una corsa continua
-     (costante di tempo CORSA_MS, circa 0,3 s per arrivare).
+     Risposta uno alla volta: durante il gesto gli slider spinti restano
+     fermi (i target si calcolano, ma nessuno si muove). Quando la mano è
+     ferma da RISPOSTA_ATTESA_MS (o lascia lo slider), gli slider da
+     spostare partono uno alla volta, a catena, la spinta più grande per
+     prima: il successivo parte quando il precedente è arrivato
+     (RISPOSTA_ARRIVO della sua corsa) e sono passati almeno
+     RISPOSTA_SFALSAMENTO_MS dalla sua partenza. Al suo turno ognuno va
+     dritto alla posizione d'arrivo (costante di tempo CORSA_MS). Se la
+     mano riprende a muoversi, chi non è ancora partito resta fermo e
+     aspetta la pausa successiva. mete[j] è dove lo slider va adesso:
+     il target se è libero, la posizione attuale se aspetta il turno
+     (la leggono i motori e la console).
      Fine del gesto: lo slider viene lasciato, oppure FINE_GESTO_MS senza
      cambiamenti. Gli slider spinti finiscono la corsa e si fermano.
      Gesto concluso: finito, nessuno slider tenuto e tutti gli slider fermi
@@ -105,12 +115,18 @@
       this.gesto = null;  // { partenza: {id: valore}, mossi: Set, ultimo: ms }
       this.gestiConclusi = 0;
       this._inCorso = false;  // un gesto è iniziato e non è ancora concluso
+      this._ultimoCambio = -Infinity;
+      this._coda = null;      // { t0, turni: {id: ms di partenza} }
+      this._liberi = new Set(this.ids);   // slider che possono andare verso il target
+      this.mete = Object.assign({}, this._targets);
 
       bus.on('set', (id) => this._cambio(id));
       bus.on('release', () => this._forseFine());
       bus.on('reset', () => {
         this.gesto = null; this._inCorso = false; this.gestiConclusi = 0;
         this.ids.forEach((id) => { this._targets[id] = bus.values[id]; this.contributi[id] = []; this.motion[id] = 0; });
+        this._coda = null; this._liberi = new Set(this.ids); this._ultimoCambio = -Infinity;
+        Object.assign(this.mete, this._targets);
         this.versione++;
       });
       this.result = calcolaStato(bus.values);
@@ -134,7 +150,10 @@
       }
       this._inCorso = true;
       this.gesto.mossi.add(id);
-      this.gesto.ultimo = performance.now();
+      this.gesto.ultimo = this._ultimoCambio = performance.now();
+      // la mano si muove: chi non è ancora arrivato si ferma e aspetta la pausa
+      this._coda = null;
+      this._liberi.clear();
       this._calcola();
     }
 
@@ -191,11 +210,42 @@
       dt = dt || 1 / T.SLIDER_HZ;
       const k = 1 - Math.exp(-dt * 1000 / T.CORSA_MS);
       const smorza = Math.pow(0.85, dt * 10), lascia = Math.pow(0.7, dt * 10);
-      if (this.gesto && performance.now() - this.gesto.ultimo > T.FINE_GESTO_MS) this.gesto = null;
+      const ora = performance.now();
+      if (this.gesto && ora - this.gesto.ultimo > T.FINE_GESTO_MS) this.gesto = null;
+
+      // in mano o mossi dal gesto: seguono la mano, il target è la loro posizione
+      this.ids.forEach((j) => {
+        if (bus.isHeld(j) || (this.gesto && this.gesto.mossi.has(j))) { this._targets[j] = v[j]; this._liberi.add(j); }
+      });
+      // la mano è ferma (o ha lasciato): si prepara la coda delle risposte
+      if (!this._coda && ora - this._ultimoCambio > (T.RISPOSTA_ATTESA_MS || 0)) {
+        const attesa = this.ids.filter((j) => !this._liberi.has(j))
+          .sort((a, b) => Math.abs(this._targets[b] - v[b]) - Math.abs(this._targets[a] - v[a]));
+        const fila = [];
+        attesa.forEach((j) => {
+          if (Math.abs(this._targets[j] - v[j]) < T.SOGLIA_QUIETE) this._liberi.add(j);
+          else fila.push({ id: j, da: v[j] });
+        });
+        this._coda = { fila, n: 0, t: -Infinity };
+      }
+      // a catena: parte il primo; il successivo quando il precedente è arrivato
+      const q = this._coda;
+      while (q && q.n < q.fila.length) {
+        const prec = q.n > 0 ? q.fila[q.n - 1] : null;
+        if (prec) {
+          const corsa = Math.abs(this._targets[prec.id] - prec.da) || 1;
+          const fatto = 1 - Math.abs(this._targets[prec.id] - v[prec.id]) / corsa;
+          if (fatto < (T.RISPOSTA_ARRIVO || 1) || ora - q.t < (T.RISPOSTA_SFALSAMENTO_MS || 0)) break;
+        }
+        this._liberi.add(q.fila[q.n].id);
+        q.t = ora; q.n++;
+        break;   // al massimo una partenza per passo
+      }
 
       this.ids.forEach((j) => {
-        if (bus.isHeld(j)) { this._targets[j] = v[j]; this.motion[j] *= lascia; return; }
-        if (this.gesto && this.gesto.mossi.has(j)) { this._targets[j] = v[j]; }
+        this.mete[j] = this._liberi.has(j) ? this._targets[j] : v[j];
+        if (bus.isHeld(j)) { this.motion[j] *= lascia; return; }
+        if (!this._liberi.has(j)) { this.motion[j] *= smorza; return; }   // aspetta il suo turno
         const target = this._targets[j], d = target - v[j];
         // vicino al target si ferma del tutto: niente micro-movimenti infiniti
         const next = Math.abs(d) < T.SOGLIA_QUIETE ? target : v[j] + d * k;

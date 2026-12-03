@@ -153,7 +153,17 @@
       }
     },
 
-        /* ---------------------------------------------------------------
+    /* ---------------------------------------------------------------
+       Disegno della mappa
+       DPR_MAX: risoluzione massima della tela rispetto ai pixel CSS.
+       1 = un pixel per pixel CSS (leggero); 2 = nitido su Retina ma
+       circa 4 volte più lento da disegnare.
+       --------------------------------------------------------------- */
+    RENDER: {
+      DPR_MAX: 1
+    },
+
+    /* ---------------------------------------------------------------
        Tempo e dinamica degli slider
        --------------------------------------------------------------- */
     TEMPO: {
@@ -166,6 +176,15 @@
       CORSA_MS: 90,
       SOGLIA_QUIETE: 0.25,          // sotto questa distanza dal target lo slider si ferma
       FINE_GESTO_MS: 600,           // senza cambiamenti per questo tempo il gesto è finito
+      // Risposta uno alla volta (simulation.js): mentre la mano si muove gli
+      // slider spinti restano fermi; quando la mano è ferma da ATTESA partono
+      // a catena e vanno dritti alla posizione d'arrivo. Il successivo parte
+      // quando il precedente ha fatto ARRIVO della sua corsa (0–1) e sono
+      // passati almeno SFALSAMENTO ms dalla sua partenza.
+      // Valgono per tavola, console e motori.
+      RISPOSTA_ATTESA_MS: 200,
+      RISPOSTA_SFALSAMENTO_MS: 100,
+      RISPOSTA_ARRIVO: 0.6,
       RITORNO_MS: 500,              // ritorno di uno slider non manovrabile dopo il rilascio
       SOGLIA_RISPOSTA: 2.5          // spinta minima (punti) per mostrare un legame o una frase
     },

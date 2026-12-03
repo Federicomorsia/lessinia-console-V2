@@ -243,7 +243,10 @@
     resize() {
       const c = this.canvas, parent = c.parentElement;
       const r = parent.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // risoluzione della tela: su schermi Retina il doppio dei pixel costa
+      // circa 4 volte il disegno. Limite in config (RENDER.DPR_MAX)
+      const dmax = (this.cfg.RENDER && this.cfg.RENDER.DPR_MAX) || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, dmax);
       const W = this.T.W, H = this.T.H;
       this.dpr = dpr;
       this.cw = Math.max(200, r.width); this.ch = Math.max(120, r.height);

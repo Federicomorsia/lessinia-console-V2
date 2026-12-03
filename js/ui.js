@@ -712,7 +712,10 @@
       if (app.midi && app.midi.access) s += 'MIDI ricevuti ' + (app.midi.ricevuti || 0) + ', ultimo ' + (app.midi.ultimoMsg ? ((performance.now() - app.midi.ultimoMsg) / 1000).toFixed(1) + ' s fa' : 'mai') + ', cambi di porta ' + (app.midi.cambiPorte - 1) + '\n';
       s += 'mappa ' + (app.tickHz || 0).toFixed(1) + ' tick/s (atteso ' + this.cfg.TEMPO.TICK_HZ + ')\n';
       s += 'console ' + (performance.now() - (app.consoleVista || -1e9) < 3000 ? 'collegata' : 'non collegata') + '\n';
-      s += '\nfps ' + this._fps.v.toFixed(0) + '\n';
+      s += '\nfps ' + this._fps.v.toFixed(0) + '   risoluzione mappa ' + app.renderer.canvas.width + '×' + app.renderer.canvas.height + ' (dpr ' + app.renderer.dpr + ')\n';
+      s += 'TEMPI (ms)       media    max 3 s\n';
+      Object.entries(app.tempi || {}).forEach(([k, m]) => { s += k.padEnd(14) + f(m.media) + '  ' + f(m.max) + '\n'; });
+      s += 'passi slider in ritardo (>50 ms) ' + (app.sliderRitardi || 0) + '\n';
       document.getElementById('debug-text').textContent = s;
     }
   }

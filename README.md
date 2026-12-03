@@ -157,6 +157,8 @@ La BCF2000 si collega alla **tavola** (`index.html`), dove gira la simulazione. 
 
 **Calibrazione dei fader fisici.** Se un fader legge male la propria posizione, si corregge in `DN.config.MIDI.CALIBRAZIONE` con il numero del fader fisico (1–8) e il minimo e il massimo che legge davvero (in valori MIDI 0–127, da `tools/midi-monitor.html`). La correzione è solo hardware: la simulazione continua a vedere 0–100. **Oggi il fader 4 (ALLEVARE) legge 11 invece di 0 in fondo alla corsa ed è calibrato `[11, 127]`**: dopo la riparazione va tolta quella riga. Il codice è in `js/input.js` (`_daFader`, `_aFader`), con i commenti per passare a una correzione non lineare.
 
+**Movimento dei motori.** Mentre la mano si muove, gli slider in risposta restano fermi. Quando la mano è ferma da `RISPOSTA_ATTESA_MS`, partono uno alla volta, a catena (la spinta più grande per prima): il successivo parte quando il precedente è quasi arrivato (`RISPOSTA_ARRIVO`) e dopo almeno `RISPOSTA_SFALSAMENTO_MS` dalla sua partenza (`TEMPO` in `js/config.js`). Al suo turno ogni motore riceve una posizione sola, quella d'arrivo, e ci arriva con la sua corsa continua, come i fader di *Canis lupus* quando la mano si stacca. Tavola e console a schermo seguono la stessa sequenza. L'uscita gira al passo degli slider (`SLIDER_HZ`) e manda solo i valori cambiati.
+
 Quando il fader si muove sotto il motore rimanda la sua posizione: l'adattatore la riconosce e non la scambia per una mano (`ECO_MS`).
 
 **Finestre coperte.** Chrome rallenta i timer delle pagine nascoste o coperte. Gli orologi della simulazione girano in un Web Worker (`orologio()` in `js/main.js`), così la tavola e i motori rispondono anche quando davanti c'è la console.

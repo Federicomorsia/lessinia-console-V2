@@ -62,6 +62,7 @@
       this.ultimoStato = performance.now();
       Object.assign(this.values, m.values);
       this.targets = m.targets || {};
+      this.mete = m.mete || this.targets;   // dove va adesso ogni slider (al suo turno)
       this.held = m.held || {};
       this.motion = m.motion || this.motion;
       this.gesti = m.gesti || this.gesti;
@@ -324,7 +325,7 @@
         this.stato.title = this.midi || '';
       }
       // gli slider spinti: la console anima da sé verso la posizione d'arrivo
-      // (targets) con la stessa curva della tavola, a ogni fotogramma, senza
+      // (mete: il target, quando arriva il turno dello slider) con la stessa curva della tavola, a ogni fotogramma, senza
       // aspettare i valori della tavola (arrivano a scatti)
       const passo = 1 - Math.exp(-Math.min(100, now - (this._tPrec || now)) / this.cfg.TEMPO.CORSA_MS);
       this._tPrec = now;
@@ -332,7 +333,7 @@
         const f = this.faders[id];
         let v = this._mostrato(id, now);
         const held = this._tenuto(id);
-        const meta = this.targets[id] !== undefined ? this.targets[id] : v;
+        const meta = this.mete && this.mete[id] !== undefined ? this.mete[id] : v;
         if (held || id in this.finto || this.ritorno[id] || f.vis === undefined) f.vis = v;
         else {
           f.vis += (meta - f.vis) * passo;

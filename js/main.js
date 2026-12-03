@@ -49,6 +49,15 @@
       if (n >= 1 && n <= 3) app.renderer.livello = n;
     };
     app.ui = new DN.ui.UI(app);
+    // tempi di calcolo e disegno (ms, media mobile e massimo recente): pannello debug
+    app.tempi = {};
+    app.misura = (nome, fn) => {
+      const t0 = performance.now(), r = fn(), d = performance.now() - t0;
+      const m = app.tempi[nome] || (app.tempi[nome] = { media: 0, max: 0, tMax: 0 });
+      m.media = m.media * 0.9 + d * 0.1;
+      if (d >= m.max || performance.now() - m.tMax > 3000) { m.max = d; m.tMax = performance.now(); }
+      return r;
+    };
     DN.app = app;   // accessibile dalla console del browser per calibrare
 
     // --- collegamento con la console degli slider ---------------------------
@@ -59,6 +68,7 @@
     const ordine = mc.ORDINE || cfg.COPPIE.map((c) => c.umano).reverse().concat(cfg.COPPIE.map((c) => c.lupo));
     app.midi = new DN.input.MidiAdapter(app.bus, Object.assign({}, mc, {
       ORDINE: ordine,
+      posizioni: () => app.sim.mete,             // i motori vanno dritti alla posizione d'arrivo, al loro turno
       livello: (n) => app.setLivello(n),          // encoder 1 → livello della tavola
       leggiLivello: () => app.renderer.livello
     }));
@@ -85,15 +95,19 @@
       ids.forEach((id) => { held[id] = app.bus.isHeld(id); eta[id] = now - (gesti[id] || -1e9); });
       const contributi = [];
       ids.forEach((j) => (app.sim.contributi[j] || []).forEach((o) => { if (Math.abs(o.c) >= 1) contributi.push([o.da, j, +o.c.toFixed(2)]); }));
-      canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, held, motion: app.sim.motion, gesti: eta, contributi, livello: app.renderer.livello, midi: app.midi.status });
+      canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, mete: app.sim.mete, held, motion: app.sim.motion, gesti: eta, contributi, livello: app.renderer.livello, midi: app.midi.status });
     };
 
     // slider: passo rapido, così la corsa degli slider spinti è continua
     let tSlider = performance.now();
     orologio(cfg.TEMPO.SLIDER_HZ, () => {
       const now = performance.now();
-      app.sim.tick(Math.min(0.1, (now - tSlider) / 1000));
+      if (now - tSlider > 50) app.sliderRitardi = (app.sliderRitardi || 0) + 1;   // passo saltato: main thread occupato
+      app.misura('slider', () => app.sim.tick(Math.min(0.1, (now - tSlider) / 1000)));
       tSlider = now;
+      // gli slider sono anche output (fader motorizzati): stesso passo degli
+      // slider, così i motori ricevono ogni nuova posizione d'arrivo subito
+      app.bus.emitOutput();
     });
     // mappa, corridoi, eventi: passo fisso TICK_HZ sullo stato più recente
     const dt = 1 / cfg.TEMPO.TICK_HZ;
@@ -104,9 +118,9 @@
       nTick++;
       if (performance.now() - tTick >= 1000) { app.tickHz = nTick * 1000 / (performance.now() - tTick); nTick = 0; tTick = performance.now(); }
       const res = app.sim.result;
-      app.territory.update(res, app.bus.values, dt);
+      app.misura('territorio', () => app.territory.update(res, app.bus.values, dt));
       // i corridoi disegnati sulla mappa seguono gli slider; non tornano nei numeri
-      app.corridors.maybeCompute(performance.now(), app.bus.values, false);
+      app.misura('corridoi', () => app.corridors.maybeCompute(performance.now(), app.bus.values, false));
       // eventi: uno per gesto concluso, quando anche il suolo ha finito di cambiare
       // (così □ e × cadono sulle aree rosse finali del gesto)
       if (app.sim.gestiConclusi < gestiVisti) gestiVisti = app.sim.gestiConclusi;   // reset
@@ -115,7 +129,6 @@
         app.corridors.maybeCompute(performance.now(), app.bus.values, true);
         app.eventi.gesto(app.sim.result);
       }
-      app.bus.emitOutput();   // gli slider sono anche output (fader motorizzati)
       // lo stato parte anche da qui: se la finestra della tavola è nascosta o
       // coperta, il browser ferma requestAnimationFrame ma non questo passo,
       // e console e Trattato restano collegati
@@ -123,7 +136,7 @@
     });
 
     const loop = (now) => {
-      app.renderer.draw();
+      app.misura('disegno', () => app.renderer.draw());
       app.ui.frame(now);
       invia(now);
       requestAnimationFrame(loop);
