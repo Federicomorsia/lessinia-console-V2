@@ -179,7 +179,6 @@ button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px
   background: var(--rosso); flex: none;
 }
 .seduta[data-stato="attesa"] .seduta-pallino { animation: seduta-pulsa 1.6s ease-in-out infinite; }
-.seduta[data-stato="allineamento"] .seduta-pallino { animation: seduta-pulsa .5s ease-in-out infinite; }
 @keyframes seduta-pulsa { 50% { background: #F7C9C9; } }
 .seduta-t {
   font-family: var(--jet); font-weight: 800; font-size: calc(30 * var(--u)); letter-spacing: -0.3px; color: var(--inchiostro);
@@ -187,3 +186,7 @@ button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px
 .seduta-r {
   font-family: var(--plex); font-size: calc(18 * var(--u)); line-height: 1.45; color: #1F1D1D; margin: 0;
 }
+
+/* durante l'allineamento le tacche scattano, senza dissolvenza */
+body[data-seduta="allineamento"] #carta .ne-tacca,
+body[data-seduta="allineamento"] #carta .tacca-c { transition: none; }

@@ -37,6 +37,9 @@
   const NE_TACCHE = 25, NE_TACCA_W = 3.8;
   const NE_ACCESO_MS = 1200;   // quanto resta acceso dopo l'ultimo cambiamento
   const NE_PASSO_MS = 150;     // ogni quanto si confrontano i valori
+  // allineamento della seduta (seduta.js): le colonne si accendono a onda,
+  // da sinistra a destra; le barre si riempiono e si svuotano in ONDA_BARRA_MS
+  const ONDA_COLONNA_MS = 120, ONDA_LUPO_MS = 60, ONDA_BARRA_MS = 1100, ONDA_INIZIO_MS = 250;
   const COLONNE = [
     { id: 'risorse',    umano: { verbo: 'allevare',   el: 'animali',        t: 'Greggi e pascoli' },
                         lupo:  { verbo: 'nutrirsi',     el: 'selvaggina', t: 'Selvaggina' } },
@@ -572,15 +575,51 @@
     /* ---------------------------------------------------------------
        Aggiornamento a ogni frame
        --------------------------------------------------------------- */
+    /* allineamento della seduta: per durata ms il pannello fa l'onda */
+    allinea(durata) { this._allinea = { t0: performance.now() + ONDA_INIZIO_MS, fine: performance.now() + durata }; }
+
+    /* tacche accese in fase p di una barra da n tacche, verso il valore reale:
+       0 → 100 (fino a 0,4), 100 → 0 (fino a 0,8), 0 → valore reale (fino a 1),
+       una tacca alla volta. Prima della sua finestra la barra è vuota, dopo
+       mostra il valore reale. */
+    _riavvio(p, n, reale) {
+      if (p <= 0) return 0;
+      if (p < 0.4) return Math.ceil(p / 0.4 * n);
+      if (p < 0.8) return Math.floor((0.8 - p) / 0.4 * n);
+      if (p < 1) return Math.round((p - 0.8) / 0.2 * reale);
+      return reale;
+    }
+
+    /* fase dell'onda per un ritardo: 0 prima, 0–1 durante, oltre 1 dopo */
+    _onda(now, ritardo) { return (now - this._allinea.t0 - ritardo) / ONDA_BARRA_MS; }
+
     frame(now) {
       const sim = this.app.sim, bus = this.bus, res = sim.result;
+      // fine dell'allineamento: si torna ai valori veri (si ridisegna tutto)
+      let onda = !!this._allinea && now < this._allinea.fine;
+      if (this._allinea && !onda) {
+        this._allinea = null;
+        this.colonne.forEach((col) => ['umano', 'lupo'].forEach((chi) => { col[chi].n = -1; col[chi].acceso = null; }));
+        this._nb = null; this._cfVisibile = null;
+      }
 
       // NECESSITÀ: valori degli slider, barre, accensioni
       const campiona = !this._neT || now - this._neT >= NE_PASSO_MS;
       if (campiona) this._neT = now;
-      this.colonne.forEach((col) => {
+      this.colonne.forEach((col, c) => {
         ['umano', 'lupo'].forEach((chi) => {
           const o = col[chi], D = o.D;
+          if (onda) {
+            // solo la barra: 0 → 100 → 0 → valore della tavola; il resto è spento
+            const p = this._onda(now, c * ONDA_COLONNA_MS + (chi === 'lupo' ? ONDA_LUPO_MS : 0));
+            const nt = this._riavvio(p, NE_TACCHE, Math.round(res[chi][col.id] / 100 * NE_TACCHE));
+            if (nt !== o.n) { o.n = nt; o.tacche.forEach((r, i) => r.classList.toggle('piena', i < nt)); }
+            if (o.acceso !== 'onda') {
+              o.acceso = 'onda';
+              [o.gv, o.ge, o.pallino, o.f1, o.f2].forEach((e) => e.classList.remove('acceso'));
+            }
+            return;
+          }
           const v = bus.values[D.verbo], e = res.elementi[D.el], n = res[chi][col.id];
           if (campiona) {
             if (o.vP !== null && Math.abs(v - o.vP) > 0.05) o.vT = now;
@@ -657,7 +696,11 @@
 
       // stato del conflitto: barra a tacche
       this.conf += (conf - this.conf) * 0.08;
-      const nb = Math.round(this.conf / 100 * CF_BARRA.n);
+      let nb = Math.round(this.conf / 100 * CF_BARRA.n);
+      if (onda) {   // dopo le colonne, la barra del conflitto
+        const p = this._onda(now, this.colonne.length * ONDA_COLONNA_MS);
+        nb = this._riavvio(p, CF_BARRA.n, nb);
+      }
       if (nb !== this._nb) {
         this._nb = nb;
         this.barre.forEach((b, i) => b.classList.toggle('piena', i < nb));
@@ -668,7 +711,7 @@
       this._corsie(now);
 
       // sezione CONFLITTI: visibile solo al livello 3 della mappa
-      const cfVisibile = (this.app.renderer.livello || 3) >= 3;
+      const cfVisibile = onda || (this.app.renderer.livello || 3) >= 3;
       if (cfVisibile !== this._cfVisibile) {
         this._cfVisibile = cfVisibile;
         this.cfSezione.classList.toggle('spenta', !cfVisibile);

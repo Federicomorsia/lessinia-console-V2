@@ -161,16 +161,19 @@
     /* ---------------------------------------------------------------
        Seduta (js/seduta.js): attesa → allineamento → negoziazione →
        conclusa → attesa. ATTIVA: false salta l'attesa (tavola sempre aperta).
-       Onda dell'allineamento: ogni fader va alle ONDA_POSIZIONI, una ogni
-       ONDA_PASSO_MS, e parte ONDA_SFALSAMENTO_MS dopo quello alla sua sinistra.
+       Onda dell'allineamento: ogni fader oscilla attorno a 50 come una
+       sinusoide (ampiezza ONDA_AMPIEZZA, periodo ONDA_PERIODO_MS, ONDA_CICLI
+       oscillazioni complete) e parte ONDA_SFALSAMENTO_MS dopo quello alla
+       sua sinistra: l'onda corre da sinistra a destra e finisce a 50.
        RITORNO_MS: durata dell'avviso "in stampa" prima di tornare in attesa.
        --------------------------------------------------------------- */
     SEDUTA: {
       ATTIVA: true,
-      ONDA_POSIZIONI: [100, 0, 50],
-      ONDA_PASSO_MS: 400,
-      ONDA_SFALSAMENTO_MS: 110,
-      RITORNO_MS: 10000
+      ONDA_AMPIEZZA: 45,
+      ONDA_PERIODO_MS: 600,
+      ONDA_CICLI: 2,
+      ONDA_SFALSAMENTO_MS: 70,
+      RITORNO_MS: 4000
     },
 
     /* ---------------------------------------------------------------

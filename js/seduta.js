@@ -23,11 +23,7 @@
       righe: ['La console è in attesa di una seduta.', 'Premi il tasto DEBUG per allinearla e aprire la negoziazione.'],
       pallino: true
     },
-    allineamento: {
-      titolo: 'ALLINEAMENTO',
-      righe: ['La console si assesta.', 'La negoziazione si apre al termine.'],
-      pallino: true
-    },
+    // allineamento: nessun avviso, le barre a tacche del pannello fanno l'onda (ui.js, allinea)
     conclusa: {
       titolo: 'IN STAMPA',
       righe: ['La negoziazione è chiusa ed è in stato di stampa.', 'Grazie per aver partecipato alla seduta.'],
@@ -38,7 +34,7 @@
   class Seduta {
     constructor(app, cfg) {
       this.app = app;
-      this.C = Object.assign({ ONDA_SFALSAMENTO_MS: 110, ONDA_PASSO_MS: 400, ONDA_POSIZIONI: [100, 0, 50], RITORNO_MS: 10000, ATTIVA: true }, cfg.SEDUTA || {});
+      this.C = Object.assign({ ONDA_SFALSAMENTO_MS: 70, ONDA_PERIODO_MS: 600, ONDA_CICLI: 2, ONDA_AMPIEZZA: 45, RITORNO_MS: 4000, ATTIVA: true }, cfg.SEDUTA || {});
       this.el = document.getElementById('seduta');
       this.titolo = this.el.querySelector('.seduta-t');
       this.righe = this.el.querySelectorAll('.seduta-r');
@@ -55,16 +51,18 @@
       this.app.reset();
       this._vai('allineamento');
       const midi = this.app.midi, C = this.C;
-      const t0 = performance.now(), P = C.ONDA_POSIZIONI;
+      const t0 = performance.now();
       const n = midi ? midi.ordine.length : 8;
-      const durata = (n - 1) * C.ONDA_SFALSAMENTO_MS + P.length * C.ONDA_PASSO_MS;
-      // ogni fader riceve poche posizioni (in cima, in fondo, a metà): il motore
-      // ci arriva con la sua corsa; il successivo parte poco dopo
+      const corsa = C.ONDA_CICLI * C.ONDA_PERIODO_MS;
+      const durata = (n - 1) * C.ONDA_SFALSAMENTO_MS + corsa;
+      // sinusoide attorno a 50: parte e finisce a 50 senza scatti (cicli interi);
+      // i motori ricevono la posizione a ogni passo degli slider (60 al secondo)
       if (midi) midi.onda = (k) => {
         const tau = performance.now() - t0 - k * C.ONDA_SFALSAMENTO_MS;
-        if (tau < 0) return 50;
-        return P[Math.min(P.length - 1, Math.floor(tau / C.ONDA_PASSO_MS))];
+        if (tau <= 0 || tau >= corsa) return 50;
+        return 50 + C.ONDA_AMPIEZZA * Math.sin(2 * Math.PI * tau / C.ONDA_PERIODO_MS);
       };
+      if (this.app.ui) this.app.ui.allinea(durata + 300);
       this._dopo(durata + 300, () => {
         if (midi) midi.fineOnda();
         this._vai('negoziazione');
@@ -88,6 +86,7 @@
       const t = TESTI[stato];
       this.el.classList.toggle('visibile', !!t);
       this.el.dataset.stato = stato;
+      document.body.dataset.seduta = stato;   // il CSS toglie la dissolvenza delle tacche nell'allineamento
       if (t) {
         this.titolo.textContent = t.titolo;
         this.righe.forEach((r, i) => { r.textContent = t.righe[i] || ''; });
