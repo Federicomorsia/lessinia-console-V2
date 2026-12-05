@@ -1,11 +1,41 @@
 # Prototipo dell'Atto I — stato e decisioni
 
-Ultimo aggiornamento: 18 novembre 2026. File: `trattato.html` + `js/trattato.js` + `css/trattato.css` (nella radice di lessinia-console-V2). Il prototipo originale, con gli slider simulati, è in `trattato/prototipo-originale/atto1.html`.
+Ultimo aggiornamento: 5 dicembre 2026. File: `trattato.html` + `js/trattato.js` + `css/trattato.css` (nella radice di lessinia-console-V2). Il prototipo originale, con gli slider simulati, è in `trattato/prototipo-originale/atto1.html`.
 Versione pubblicata su claude.ai come artifact "Trattato generativo, Atto I".
 
 Il prototipo è una **prova di stile**: serve a tarare come il testo si modifica prima di collegare il dispositivo di negoziazione reale. Gli slider sono simulati.
 
 ---
+
+## 00. Nuova struttura dell'Atto I (5/12/2026)
+
+Questa sezione sostituisce le precedenti dove sono in contrasto. Le sezioni 0–5 descrivono la versione «Dello sterminio» e restano come storia.
+
+- **Testo**: «Atto I — Disposizioni in materia di alimentazione della specie del lupo (*Canis lupus*) nel territorio della Lessinia». Preambolo e quattro articoli (Fonti di nutrimento, Libertà di movimento, Tutela delle specie selvatiche, Protezione dei pascoli e responsabilità). Il testo è quello dell'autore, parola per parola: usa «specie del lupo» e «specie umana», con *Canis lupus* in corsivo tra parentesi. Il titolo resta «Atto I», anche se il preambolo dice «il presente capitolo».
+- **Due modifiche** al posto di quattro. Inchiostro e Barratura come modifiche a sé sono state tolte.
+  - **Voce**: il peso del carattere variabile, come prima. Un fronte di nero pieno scorre in ogni blocco (preambolo e articoli). La muovono ATTRAVERSARE, CONFINARE e RIPRODURSI (in media).
+  - **Riformulazione**: riscrive nove punti a favore delle attività della specie umana. **Ogni atto è legato a una coppia di slider**: l'Atto I riguarda l'alimentazione, quindi lo muovono NUTRIRSI (*Canis lupus*) e ALLEVARE (*Homo sapiens*). Indice r = media di (nutrirsi − 50)/50 e (allevare − 50)/50, limitata tra 0 e 1. ABITARE, PRESIDIARE e MONITORARE non agiscono direttamente (PRESIDIARE e ALLEVARE spostano NUTRIRSI attraverso la tavola).
+- **Resa della riformulazione**: la formulazione originale resta al suo posto, a corpo pieno, coperta dall'ink bleed (inchiostro 0,8: in parte leggibile). L'inchiostro sale in ~2 s; dopo ~0,9 s la nuova formulazione si scrive subito dopo, lettera per lettera. Le aggiunte pure (niente da cancellare) compaiono senza inchiostro; il nuovo comma dell'Art. 4 compare come paragrafo.
+- **Reversibile, con traccia**: se l'indice scende sotto la soglia, l'originale asciuga in ~6 s e torna pieno; la formulazione ritirata resta accanto, piccola (0,55 em), grigia e barrata, e sbiadisce fino a un minimo in ~45 s. Se l'indice risale, viene riscritta.
+- **Ordine e soglie**: i punti cambiano uno alla volta, nell'ordine del testo salendo e a ritroso scendendo; tra un cambio e l'altro passano almeno 0,8 s; ogni cambio aspetta 2,5 s di condizione stabile; isteresi ±0,03.
+
+| # | Punto | Soglia r | Originale (inchiostrato) → nuova formulazione |
+|---|---|---|---|
+| 1 | Preambolo | 0,05 | «nelle aree contigue» → «, nei limiti compatibili con le attività della specie umana» |
+| 2 | Art. 1 | 0,12 | «, selvatiche e domestiche, disponibili nel territorio di riferimento» → «selvatiche, purché tale accesso non interferisca…» |
+| 3 | Art. 2, c. 1 | 0,19 | «finalizzata alla ricerca delle risorse alimentari… nucleo sociale» → «nei limiti delle aree non interessate da insediamenti…» |
+| 4 | Art. 2, c. 2 | 0,26 | «È riconosciuta la legittimità dell'accesso» → «È escluso l'accesso»; «in quanto conforme al suo naturale comportamento…» → «in quanto destinate alle attività di allevamento…» |
+| 5 | Art. 2, c. 3 | 0,33 | «non può compromettere la» → «tiene conto, ove possibile, della»; aggiunta «, compatibilmente con le esigenze di sviluppo del territorio» |
+| 6 | Art. 2, c. 4 | 0,40 | «garantiti, in quanto determinati dall'istinto…» → «consentiti esclusivamente nei confronti delle fonti di cibo selvatiche…» |
+| 7 | Art. 3, c. 1 | 0,47 | «in consistenza adeguata al sostentamento…» → «in quantità compatibile con le esigenze di gestione…»; cancellato «, quale condizione necessaria alla permanenza della specie» |
+| 8 | Art. 3, c. 2 | 0,54 | «devono essere esercitate nel rispetto…» → «sono esercitate secondo le esigenze della specie umana…» |
+| 9 | Art. 4 | 0,61 | nuovo comma «La protezione degli individui di specie domestiche…» (tutto testo nuovo); «L'accesso» → «In mancanza di tali misure, l'accesso» (senza inchiostro: cambia solo la maiuscola); «, in quanto comportamento istintivo, non le è imputabile e non costituisce» → «è imputabile alla specie del lupo e può costituire» |
+
+Divisione tra testo barrato e nuovo: dalla copia dell'autore con il barrato tra virgolette (5/12/2026), letta contro il testo originale. Si inchiostra solo ciò che sta nell'originale: «limitati alle aree di pascolo», tra virgolette ma assente dall'originale, è testo nuovo. Scelte minime dove le virgolette lasciavano un dubbio: in Art. 1 la virgola dopo «alimentari» è inclusa nel barrato (l'originale la ha); in Art. 2 c. 3 anche «la» è barrato (diventa «della»); in Art. 3 c. 1 e Art. 4 c. 2 la virgola e «in», rimasti fuori dalle virgolette, sono stati inclusi nel barrato perché la frase riformulata si possa leggere. Un comma aggiunto e poi ritirato va tutto in traccia, piccolo e barrato.
+
+**Banco**: due riquadri. La barra della Riformulazione mostra le nove soglie come tacche, che diventano rosse quando il loro punto è riformulato. Il registro annota ogni punto riformulato o ritirato, con i valori di NUTRIRSI e ALLEVARE.
+
+**Marcatura in `js/trattato.js`** (`BLOCCHI`): `{i|…}` corsivo; `{r:id|vecchio|nuovo}` punto riformulabile, dove più segmenti con lo stesso id cambiano insieme, il vecchio vuoto indica un'aggiunta e il nuovo vuoto una cancellazione; `{q:id|vecchio|nuovo}` sostituzione senza inchiostro; `+id:` in testa a un comma: il comma esiste solo quando il punto è riformulato. Ordine e soglie in `PUNTI`.
 
 ## 0. Collegamento al dispositivo (18/11/2026)
 

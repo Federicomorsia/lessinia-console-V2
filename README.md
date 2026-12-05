@@ -5,7 +5,7 @@ Prototipo di console multispecie su due pagine:
 - **`index.html`, la tavola**: copia di `reference interfaccia.png`. A sinistra la legenda, al centro la tavola dell'Alta Lessinia, a destra **NECESSITÀ** e **CONFLITTI**. In NECESSITÀ ci sono lo stato della convivenza, gli elementi del territorio, i verbi e quattro quadranti (Risorse, Spazi, Limiti, Continuità): sopra *Homo sapiens*, sotto *Canis lupus*. In CONFLITTI ci sono lo stato del conflitto, le quattro corsie dei casi (□ // × ▽) con i contatori della seduta e la tabella con gli ultimi tre casi. Le frasi del verbale (W in `js/config.js`) per ora non sono sulla tavola.
 - **`console.html`, gli 8 slider**: 4 azioni di *Homo sapiens* (MONITORARE, PRESIDIARE, ABITARE, ALLEVARE) e 4 comportamenti di *Canis lupus* (NUTRIRSI, ATTRAVERSARE, CONFINARE, RIPRODURSI). In installazione va su un secondo schermo.
 
-- **`trattato.html`, il Trattato generativo**: l'Atto I. Il testo si modifica con gli stessi slider: la Voce la muovono ATTRAVERSARE, CONFINARE e RIPRODURSI; l'Inchiostro NUTRIRSI e ALLEVARE; la Barratura MONITORARE; la Riformulazione ABITARE. Accanto alla colonna del ledwall c'è un banco che spiega che cosa modifica ogni slider. Decisioni e storia del prototipo sono in `trattato/docs/PROTOTIPO_ATTO1.md`, il testo integrale in `trattato/docs/TRATTATO.md`.
+- **`trattato.html`, il Trattato generativo**: l'Atto I. Il testo si modifica con gli stessi slider: la Voce (peso del carattere) la muovono ATTRAVERSARE, CONFINARE e RIPRODURSI; la Riformulazione la coppia dell'alimentazione, NUTRIRSI e ALLEVARE: nove punti vengono riscritti e l'originale resta visibile sotto l'ink bleed. Accanto alla colonna del ledwall c'è un banco che spiega che cosa modifica ogni slider. Decisioni e storia del prototipo sono in `trattato/docs/PROTOTIPO_ATTO1.md`, il testo integrale in `trattato/docs/TRATTATO.md`.
 
 La simulazione gira nella tavola. La console le manda i gesti e riceve lo stato (`js/link.js`, BroadcastChannel).
 
@@ -104,7 +104,7 @@ index.html              tavola, legenda, NECESSITÀ, CONFLITTI
 console.html            gli 8 slider
 trattato.html           Trattato generativo, Atto I
 css/trattato.css        trattato
-js/trattato.js          testo marcato, quattro modifiche, banco
+js/trattato.js          testo marcato, due modifiche (voce, riformulazione), banco
 trattato/               docs (TRATTATO.md, PROTOTIPO_ATTO1.md), riferimenti, prototipo originale
 css/style.css           tavola
 css/console.css         console

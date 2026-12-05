@@ -37,49 +37,47 @@ body { background: var(--page); color: var(--fg); font-family: var(--f-jet); ove
   max-width: 100%; overflow: hidden; background: var(--paper); outline: 1px solid var(--line);
 }
 .col { position: absolute; left: 0; top: 0; width: 1080px; height: var(--H); transform-origin: 0 0;
-  padding: 44px 52px 40px; background: var(--paper); color: var(--ink); }
+  padding: 36px 40px 32px; background: var(--paper); color: var(--ink); }
 .col.inv { filter: invert(1); }
 
-.body { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: .3em; overflow: hidden;
+.body { height: 100%; display: flex; flex-direction: column; justify-content: flex-start; gap: 1.15em; overflow: hidden;
   font-family: var(--f-serif); font-size: var(--fs, 32px); line-height: 1.2; letter-spacing: -.003em; }
-.body.fitting { justify-content: flex-start; }
-.body p { margin: 0; }
-.ttl { font-size: 2.35em; line-height: .98; letter-spacing: -.02em; }
-.ttl b { font-weight: 800; } .ttl i { font-style: normal; font-weight: 200; color: var(--ink2); }
-.art .num { font-weight: 800; color: var(--ink); margin-right: .2em; }
-.end { font-style: italic; }
+.body.fitting .wd, .body.fitting .wd * { font-weight: 740 !important; } /* si misura il caso più largo: tutto in nero pieno */
+.body p, .body h1, .body h2 { margin: 0; }
+.ttl { font-size: 2.6em; line-height: .95; font-weight: 700; letter-spacing: -.025em; color: var(--ink); }
 
 .wd { position: relative; font-weight: 240; color: var(--ink3); transition: font-weight 1.3s ease, color 1.3s ease, background-color .3s; }
 .wd .hv { font-weight: 800; color: var(--ink); }
 .wd .bl { color: var(--ink); }
-.k-i, .k-sci { font-style: italic; }
-.end .k-sci { font-style: normal; }
-.wd.barrabile::after { content: ""; position: absolute; left: -.08em; top: .56em; height: .085em; width: calc(100% + .16em); background: var(--ink);
-  transform: scaleX(0); transform-origin: left; transition: transform .9s cubic-bezier(.7, 0, .2, 1); }
-.wd.barrabile.cut::after { transform: scaleX(1); }
+.k-i { font-style: italic; }
 
-.br { font-weight: 200; color: var(--ink3); transition: opacity 2s; }
-.slot .cur, .add .cur { font-weight: 680; color: var(--ink); transition: font-weight 1.8s; }
-.cur.fresh { font-weight: 800; }
-.gh { font-size: .55em; font-weight: 200; color: var(--ink3); text-decoration: line-through; text-decoration-thickness: 1px; margin-left: .3em; transition: opacity 2s; }
-.gh:empty, .gl:empty { display: none; }
-.gl { font: 500 .36em/1 var(--f-jet); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); margin-left: .4em; vertical-align: .9em; transition: opacity 2s; }
-.add.is-off { display: none; }
-.add.is-gone { font-size: .6em; }
-.add.is-gone .cur { font-weight: 200; color: var(--ink3); text-decoration: line-through; text-decoration-thickness: 1px; }
+/* struttura dell'Atto: ogni blocco (intestazione + commi) resta compatto, lo spazio libero va tra i blocchi */
+.blk { display: flex; flex-direction: column; gap: .5em; }          /* tra un comma e l'altro */
+.testa-atto { gap: .35em; margin-bottom: auto; text-align: center; align-items: center; }
+.testa-atto .rub { max-width: 30em; }
+.rub .nw { white-space: nowrap; }   /* epigrafe: righe centrate e non troppo lunghe */   /* titolo e sottotitolo in alto, come epigrafe; gli articoli scendono in basso */
+.body.fitting .testa-atto { margin-bottom: 0; }    /* nella misura il blocco resta compatto */
+.rub { font-size: 1.15em; line-height: 1.15; font-weight: 400; font-style: italic; letter-spacing: -.01em; color: var(--ink); }
+.rub i { font-style: normal; }                                     /* il nome scientifico in tondo dentro il corsivo */
+.ah { font-size: 1.35em; line-height: 1.05; font-weight: 700; letter-spacing: -.012em; color: var(--ink); margin-bottom: .05em; }
 
-.cp .old, .cp .new { text-decoration-line: line-through; text-decoration-thickness: 2px; text-decoration-color: transparent;
-  transition: text-decoration-color 1s, font-weight 1.4s, color 1.2s; }
-.cp .new { font-weight: 720; color: var(--ink); }
-.st-proposta .old, .st-barrato .old { text-decoration-color: var(--ink); color: var(--ink3); font-weight: 260; }
-.st-ripristinato .old, .st-aperto .old { font-weight: 800; color: var(--ink); }
-.st-ripristinato .new, .st-redatto .old { text-decoration-color: var(--ink); text-decoration-thickness: .085em; color: var(--ink2); font-weight: 300; }
+/* riformulazione: l'originale resta al suo posto sotto l'inchiostro, la nuova formulazione lo segue */
+.rf-new { font-weight: 680; color: var(--ink); transition: font-weight 1.8s, opacity 2s; }
+.rf-new.fresh { font-weight: 700; }
+.rf-new:empty { display: none; }
+.rf-new::before { content: "["; } .rf-new::after { content: "]"; }   /* le riscritture tra parentesi quadre */
+.rf-new::before, .rf-new::after { font-weight: 400; color: var(--ink); }
+.rf-new.sp { margin-left: .26em; }
+.st-rit .rf-new { font-size: .55em; font-weight: 200; color: var(--ink3); text-decoration: line-through; text-decoration-thickness: 1px; }
+.comma.ins.vuoto { display: none; }
+.rf-q.st-rif .rf-old { display: none; }                       /* sostituzione senza barratura */
+.comma.ins.ritirato { font-size: .55em; }                      /* comma aggiunto e poi ritirato: tutto in traccia */
+.comma.ins.ritirato .wd { color: var(--ink3) !important; font-weight: 200 !important; text-decoration: line-through; text-decoration-thickness: 1px; }
+.comma.ins.ritirato .st-rit .rf-new { font-size: 1em; }
 
 /* evidenziazione: le parole toccate dalla modifica sotto il cursore */
 .body.hl-voce .wd.pieno,
-.body.hl-inchiostro .wd.k-x,
-.body.hl-barratura .wd.barrabile, .body.hl-barratura .cp,
-.body.hl-riformulazione .slot, .body.hl-riformulazione .add:not(.is-off) { background-color: rgba(238, 71, 71, .16); }
+.body.hl-riformulazione .rf { background-color: rgba(238, 71, 71, .16); }
 
 /* ---------- banco ---------- */
 .banco { min-width: 0; height: calc(100vh - 40px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
@@ -109,6 +107,8 @@ body { background: var(--page); color: var(--fg); font-family: var(--f-jet); ove
 .barra i { position: absolute; top: 0; bottom: 0; background: var(--fg); transition: left .2s linear, width .2s linear; }
 .barra.div::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
 .barra .soglia { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--rosso); }
+.barra .tacca { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--muted); }
+.barra .tacca.su { background: var(--rosso); }
 .mod-regola { margin: 0; font-family: var(--f-plex); font-size: 12px; line-height: 1.4; color: var(--muted); }
 .mod-ora { margin: 0; font-family: var(--f-plex); font-size: 12.5px; line-height: 1.45; }
 .mod-ora q { quotes: "«" "»"; font-weight: 500; }
@@ -125,4 +125,4 @@ body { background: var(--page); color: var(--fg); font-family: var(--f-jet); ove
   .frame { height: auto; width: 100%; }
   .banco { height: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .wd, .cp .old, .cp .new, .wd.barrabile::after { transition-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { .wd, .rf-new { transition-duration: .01s; } }

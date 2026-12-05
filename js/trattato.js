@@ -1,16 +1,17 @@
 /* =====================================================================
-   TRATTATO — Atto I, collegato agli slider della console.
-   Viene dal prototipo trattato/prototipo-originale/atto1.html: stessa
-   grammatica (voce, inchiostro, barratura, riformulazione), stesse soglie
-   e isteresi. Cambia che:
-   - gli slider non sono più simulati: arrivano dalla tavola (index.html),
-     che li riceve dalla console (console.html), attraverso DN.link;
-   - niente negoziazione automatica né riposo: la memoria degli slider è
-     quella del dispositivo;
-   - la riformulazione la muove ABITARE (invertito), non più PRESIDIARE:
-     vedi trattato/docs/PROTOTIPO_ATTO1.md §3;
-   - il testo usa Homo sapiens e Canis lupus (LESSICO_TRATTATO.md §4.2);
-   - accanto alla colonna, un banco che dice che cosa modifica il testo.
+   TRATTATO — Atto I, Disposizioni in materia di alimentazione.
+   Nuova struttura (dicembre 2026). Due modifiche, ognuna con le sue cause:
+   - VOCE: il peso del carattere variabile. Un fronte di nero pieno
+     scorre in ogni blocco. La muovono ATTRAVERSARE, CONFINARE e RIPRODURSI.
+   - RIFORMULAZIONE: nove punti del testo vengono riscritti a favore delle
+     attività di Homo sapiens. La formulazione originale resta al suo posto,
+     coperta dall'ink bleed ma ancora visibile; la nuova si scrive subito
+     dopo. Ogni atto è legato a una coppia di slider: l'Atto I alla coppia
+     dell'alimentazione, NUTRIRSI (Canis lupus) e ALLEVARE (Homo sapiens).
+     È reversibile: se l'indice cala, l'originale torna pieno e la
+     formulazione ritirata resta accanto, piccola e barrata.
+   Gli slider arrivano dalla tavola (index.html), che li riceve dalla
+   console (console.html), attraverso DN.link. Questa pagina li legge soltanto.
    ===================================================================== */
 (function (DN) {
   'use strict';
@@ -37,102 +38,94 @@
   })();
 
   /* ---------- testo marcato ----------
-     {h|..} Homo sapiens  {w|..} Canis lupus e gli altri viventi  {x|..} strumenti della caccia (inchiostro)
-     {i|..} corsivo   {s:id} passaggio conteso   {a:id} clausola aggiunta   {c:id} formula barrabile
-     front: motore del fronte di voce (da −1 a 1), dir: 1 dall'inizio, −1 dalla fine */
-  const ARTS = [
-    { n: 1, dir: 1, front: (s) => s.v + 0.05,
-      src: 'Noi, Delegazione per {w|Canis lupus}, presentiamo protesta formale contro {h|Homo sapiens} per {s:a1} di {w|Canis lupus} dalla Lessinia e dalle terre che la circondano. La protesta riguarda una politica durata {s:a1b}, condotta con {x|premi in denaro}, {x|fosse scavate nel terreno}, {x|battute di caccia obbligatorie} e {x|armi da fuoco}.' },
-    { n: 2, dir: -1, front: (s) => s.v - 0.08,
-      src: 'La Delegazione constata che {h|Homo sapiens} ha prima trasformato la montagna. Ha {x|tagliato i boschi}, ha messo a coltura le terre marginali e con esse ha ridotto il {w|Cervo} e il {w|Capriolo}, che nutrivano {w|Canis lupus}. Quando {w|Canis lupus}, privato di ciò che lo nutriva, si è rivolto alle greggi, {h|Homo sapiens} lo ha dichiarato {c:nocivo}. La Delegazione respinge l\'ordine in cui {h|Homo sapiens} ha raccontato questi fatti: prima è venuta la fame, poi la colpa.' },
-    { n: 3, dir: 1, front: (s) => s.v,
-      src: 'Nel 1397, a Verona, una {w|femmina viva di Canis lupus} valeva {x|cinque lire}, pagate con le entrate del dazio sul gioco d\'azzardo. Era stata {x|presa in una fossa} a febbraio, il mese in cui la {w|femmina di Canis lupus} comincia a portare i {w|cuccioli}. Nel 1520 il {h|podestà} della città obbligava tutti gli uomini delle valli a {x|cacciare Canis lupus} e {h|multava} chi restava a casa. Nelle lettere di quell\'anno {w|Canis lupus} compare come {c:crudeli}, formula che la Delegazione chiede di cancellare dagli atti. {a:parte}' },
-    { n: 4, dir: -1, front: (s) => s.v - 0.04,
-      src: 'L\'ultima {w|femmina di Canis lupus} documentata nel Veronese è stata {x|uccisa nel 1909}, nei boschi di Marcellise. Da allora il territorio è rimasto senza {w|Canis lupus} per centotré anni. Il {w|Bosco}, il {w|Cervo} e il {w|Capriolo} hanno attraversato quel secolo senza che nessuno chiedesse loro che cosa cambiava. La Delegazione osserva che nessun registro di {h|Homo sapiens} ha annotato questa assenza come {s:a4}.' },
-    { n: 5, dir: 1, front: (s) => s.v + 0.08,
-      src: 'Nel 2012 {w|Canis lupus} è tornato da solo, dopo circa mille chilometri a piedi. Nessuna istituzione umana lo ha richiamato, e nessuna gli ha restituito ciò che aveva perso. {h|Homo sapiens} {s:a5}.' },
-    { n: 6, dir: -1, front: (s) => s.v - 0.02,
-      src: 'La Delegazione dichiara che il ritorno di {w|Canis lupus} non estingue il debito contratto con la sua assenza. {a:debito} {h|Homo sapiens} è invitato a dichiarare se riconosce tale debito. {i|Termine per la risposta: scaduto nel 1909.}' },
-    { n: 0, dir: 1, front: (s) => s.v - 0.15, end: true,
-      src: 'Finora ha deciso: {h|Homo sapiens}. Non consultati: {w|Canis lupus}, il {w|Cervo}, il {w|Capriolo}, il {w|Bosco}.' }
+     Ogni blocco è un fronte di voce (front: motore da −1 a 1; dir: 1 dall'inizio, −1 dalla fine).
+     {i|..}                corsivo
+     {r:id|vecchio|nuovo}  punto riformulabile: il vecchio (tra virgolette nella copia dell'autore)
+                           si inchiostra, il nuovo si scrive subito dopo. Più segmenti con lo stesso
+                           id cambiano insieme. Vecchio vuoto = aggiunta; nuovo vuoto = cancellazione.
+     {q:id|vecchio|nuovo}  sostituzione senza barratura (solo la maiuscola: «L'» → «In mancanza di
+                           tali misure, l'»): il nuovo va prima, il vecchio sparisce.
+     +id:                  in testa a un comma: il comma esiste solo nella riformulazione del punto id.
+     Il testo è quello dell'autore, parola per parola. */
+  const TITOLO = 'Atto I';
+  const RUBRICA = 'Disposizioni in materia di alimentazione della specie del lupo <span class="nw">(<i>Canis lupus</i>)</span> nel territorio della Lessinia';
+  const BLOCCHI = [
+    { dir: 1, front: (s) => s.v + 0.05, commi: [
+      'Il presente capitolo disciplina le condizioni di sostentamento della specie del lupo ({i|Canis lupus}) nella Lessinia e {r:pre|nelle aree contigue|, nei limiti compatibili con le attività della specie umana}.'
+    ] },
+    { h: ['Articolo 1', 'Fonti di nutrimento'], dir: -1, front: (s) => s.v - 0.08, commi: [
+      'È riconosciuto alla specie del lupo l\'accesso alle risorse alimentari{r:a1|, selvatiche e domestiche, disponibili nel territorio di riferimento|selvatiche, purché tale accesso non interferisca con le attività di allevamento e con la disponibilità delle risorse destinate al consumo umano}.'
+    ] },
+    { h: ['Articolo 2', 'Libertà di movimento'], dir: 1, front: (s) => s.v, commi: [
+      'È garantita alla specie del lupo la libertà di movimento {r:a2c1|finalizzata alla ricerca delle risorse alimentari, quale condizione essenziale per il sostentamento e la continuità del nucleo sociale|nei limiti delle aree non interessate da insediamenti, infrastrutture e attività produttive di interesse umano}.',
+      '{r:a2c2|È riconosciuta la legittimità dell\'accesso|È escluso l\'accesso} della specie del lupo alle aree di pascolo, {r:a2c2|in quanto conforme al suo naturale comportamento alimentare, estraneo a ogni distinzione tra le due fonti di sostentamento|in quanto destinate alle attività di allevamento della specie umana}.',
+      'La realizzazione di infrastrutture, insediamenti e altre modifiche del paesaggio {r:a2c3|non può compromettere la|tiene conto, ove possibile, della} percorribilità degli ambienti frequentati dalla specie del lupo{r:a2c3||, compatibilmente con le esigenze di sviluppo del territorio}.',
+      'Gli spostamenti e l\'attività alimentare degli adulti del nucleo sociale sono {r:a2c4|garantiti, in quanto determinati dall\'istinto e dall\'esigenza prioritaria di assicurare il nutrimento e il benessere dei nuovi nati, che ne giustifica il ricorso alle fonti di cibo di volta in volta disponibili|consentiti esclusivamente nei confronti delle fonti di cibo selvatiche, anche nel periodo di allevamento dei nuovi nati}.'
+    ] },
+    { h: ['Articolo 3', 'Tutela delle specie selvatiche'], dir: -1, front: (s) => s.v - 0.04, commi: [
+      'È riconosciuto il mantenimento di popolazioni di ungulati selvatici {r:a3c1|in consistenza adeguata al sostentamento della specie del lupo|in quantità compatibile con le esigenze di gestione faunistica, venatoria e di utilizzo del territorio}{r:a3c1|, quale condizione necessaria alla permanenza della specie|}.',
+      'Le attività di prelievo venatorio e di gestione faunistica {r:a3c2|devono essere esercitate nel rispetto della disponibilità delle risorse alimentari della specie|sono esercitate secondo le esigenze della specie umana, indipendentemente dalla disponibilità delle risorse alimentari della specie del lupo}.'
+    ] },
+    { h: ['Articolo 4', 'Protezione dei pascoli e responsabilità'], dir: 1, front: (s) => s.v + 0.08, commi: [
+      '+a4:{r:a4||La protezione degli individui di specie domestiche spetta alla specie umana, mediante sistemi di prevenzione limitati alle aree di pascolo e, ove ritenuto necessario, mediante interventi diretti sulla presenza della specie del lupo.}',
+      '{q:a4|L\'|In mancanza di tali misure, l\'}accesso della specie del lupo agli individui privi di custodia{r:a4|, in quanto comportamento istintivo, non le è imputabile e non costituisce|è imputabile alla specie del lupo e può costituire} motivo di allontanamento, abbattimento o eradicamento.'
+    ] }
   ];
-  const SLOTS = {
-    a1:  { art: 1, axis: 'r', th: [-0.2, 0.25], opts: ['la rimozione', 'l\'uccisione sistematica', 'lo sterminio deliberato'] },
-    a1b: { art: 1, axis: 'r', th: [0.1], opts: ['dal medioevo al 1909', 'più di cinque secoli'] },
-    a4:  { art: 4, axis: 'r', th: [-0.15, 0.3], opts: ['una perdita', 'un debito', 'un lutto'] },
-    a5:  { art: 5, axis: 'r', th: [-0.3, 0.35], opts: ['considera chiusa la questione con il ritorno spontaneo di <i>Canis lupus</i>', 'prende atto di eventi storici non imputabili alla generazione presente', 'riconosce lo sterminio come atto proprio'] }
-  };
-  const ADDS = {
-    parte:  { art: 3, text: 'In nessun documento di quei secoli <i>Canis lupus</i> compare come Parte.', on: (s) => s.r < -0.15, off: (s) => s.r > -0.05 },
-    debito: { art: 6, text: 'Il debito si trasmette a ogni rappresentante di <i>Homo sapiens</i> che siede a questo tavolo.', on: (s) => s.r < -0.3, off: (s) => s.r > -0.2 }
-  };
-  const GLOSS = {
-    'nocivo:ripristinato': 'ripristinato da Homo sapiens', 'nocivo:proposta': 'proposta della Delegazione',
-    'crudeli:redatto': 'cancellato dagli atti', 'crudeli:aperto': 'resta agli atti', 'crudeli:barrato': 'in discussione',
-    'add:on': 'inserito', 'add:off': 'ritirato'
-  };
-  const testo = (html) => html.replace(/<[^>]+>/g, '');
+  // i punti, nell'ordine in cui vengono riformulati (l'ordine del testo) e con la loro soglia sull'indice r
+  const PUNTI = [
+    ['pre', 'Preambolo'], ['a1', 'Art. 1'], ['a2c1', 'Art. 2, c. 1'], ['a2c2', 'Art. 2, c. 2'], ['a2c3', 'Art. 2, c. 3'],
+    ['a2c4', 'Art. 2, c. 4'], ['a3c1', 'Art. 3, c. 1'], ['a3c2', 'Art. 3, c. 2'], ['a4', 'Art. 4']
+  ].map(([id, nome], k) => ({ id, nome, k, th: +(0.05 + k * 0.07).toFixed(2), segs: [], paras: [], st: 'orig', pend: null, pendT: 0, changedAt: -999 }));
+  const P = {}; PUNTI.forEach((p) => { P[p.id] = p; });
+  const ISTERESI = 0.03, ATTESA = 2.5, PASSO = 0.8, INK_RIF = 0.8;
 
   /* ---------- costruzione del testo ---------- */
-  const body = $('#body'), words = [], H = {}, arts = [], gruppi = [];
+  const body = $('#body'), words = [], blocchi = [];
   const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  function addWords(p, text, kind, art, gruppo) {
+  function addWords(p, text, kind, blocco, punto) {
     text.split(/(\s+)/).forEach((part) => {
       if (!part) return;
       if (/^\s+$/.test(part)) { p.appendChild(document.createTextNode(' ')); return; }
       const e = mk('span', 'wd k-' + kind); e.textContent = part; p.appendChild(e);
-      const w = { el: e, kind, text: part, ink: 0, sens: kind === 'x' ? (part.length <= 3 ? 0.45 : 1) : 0,
-        seed: Math.floor(Math.random() * part.length), vr: Math.floor(Math.random() * 3), sig: '', wt: 0, art };
-      words.push(w); art.words.push(w);
-      if (gruppo) gruppo.push(w);
+      const w = { el: e, kind, text: part, ink: 0, punto: punto || null,
+        seed: Math.floor(Math.random() * part.length), vr: Math.floor(Math.random() * 3), sig: '', wt: 0 };
+      words.push(w); blocco.words.push(w);
     });
   }
-  function special(p, t, id) {
-    const G = '<span class="gl"></span>';
-    if (t === 's') {
-      const e = mk('span', 'slot', '<span class="br">[</span><span class="cur"></span><span class="br">]</span><span class="gh"></span>');
-      p.appendChild(e);
-      H[id] = { el: e, cur: e.querySelector('.cur'), gh: e.querySelector('.gh'), brs: e.querySelectorAll('.br'), idx: -1, pend: null, pendT: 0, changedAt: -999, ghBorn: -999, busy: 0 };
-    } else if (t === 'a') {
-      const e = mk('span', 'add is-off', '<span class="br">[</span><span class="cur"></span><span class="br">]</span>' + G);
-      p.appendChild(e);
-      H[id] = { el: e, cur: e.querySelector('.cur'), gl: e.querySelector('.gl'), brs: e.querySelectorAll('.br'), on: false, pend: null, pendT: 0, changedAt: -999, glBorn: -999, busy: 0 };
-    } else {
-      const e = mk('span', 'cp', id === 'nocivo'
-        ? '<span class="old">nocivo</span> <span class="new">[individuo in disaccordo]</span>' + G
-        : '<span class="old">«questi animali crudeli»</span>' + G);
-      p.appendChild(e);
-      H[id] = { el: e, gl: e.querySelector('.gl'), st: null, pend: null, pendT: 0, glBorn: -999 };
-    }
+  function segmento(p, tipo, id, vecchio, nuovo, blocco) {
+    const pt = P[id], q = tipo === 'q', base = q ? 'rf rf-q' : 'rf';
+    const e = mk('span', base + ' st-orig'), o = mk('span', 'rf-old'), n = mk('span', 'rf-new');
+    e.dataset.p = id; if (q) e.append(n, o); else e.append(o, n); p.appendChild(e);
+    // nella sostituzione senza barratura il vecchio non si inchiostra: sparisce
+    if (vecchio) addWords(o, vecchio, 'p', blocco, q ? null : id);
+    // la riscrittura va tra parentesi quadre (in CSS); lo spazio dopo l'originale è un margine, fuori dalle parentesi
+    if (!q && vecchio && nuovo && !/^[,.;:]/.test(nuovo)) n.classList.add('sp');
+    pt.segs.push({ el: e, base, nw: n, vecchio: q ? '' : vecchio, nuovo, testo: nuovo, busy: 0, scrive: false });
   }
-  body.appendChild(mk('p', 'ttl', '<b>Atto I</b> <i>Dello sterminio</i>'));
-  ARTS.forEach((a) => {
-    const art = Object.assign({}, a, { words: [], f: 0.5 }); arts.push(art);
-    const p = mk('p', a.end ? 'art end' : 'art');
-    if (a.n) { p.appendChild(mk('span', 'num', 'Art.&nbsp;' + a.n + '.')); p.appendChild(document.createTextNode(' ')); }
-    const re = /\{(h|w|x|i)\|([^}]+)\}|\{(s|a|c):(\w+)\}/g; let last = 0, m;
-    while ((m = re.exec(a.src))) {
-      addWords(p, a.src.slice(last, m.index), 'p', art);
-      if (m[1]) {
-        const g = [];
-        addWords(p, m[2], m[1], art, g);
-        if (m[1] === 'w') gruppi.push(g);
-      } else special(p, m[3], m[4]);
-      last = re.lastIndex;
-    }
-    addWords(p, a.src.slice(last), 'p', art);
-    body.appendChild(p);
+  const head = mk('div', 'blk testa-atto');
+  head.appendChild(mk('h1', 'ttl', TITOLO));
+  head.appendChild(mk('p', 'rub', RUBRICA));
+  body.appendChild(head);
+  BLOCCHI.forEach((b) => {
+    const blocco = Object.assign({}, b, { words: [], f: 0.5 }); blocchi.push(blocco);
+    const div = mk('div', 'blk');
+    if (b.h) div.appendChild(mk('h2', 'ah', `${b.h[0]} — ${b.h[1]}`));
+    b.commi.forEach((src) => {
+      const p = mk('p', 'comma');
+      const ins = src.match(/^\+(\w+):/);
+      if (ins) { p.classList.add('ins', 'vuoto'); P[ins[1]].paras.push(p); src = src.slice(ins[0].length); }
+      const re = /\{i\|([^}]+)\}|\{([rq]):(\w+)\|([^|}]*)\|([^}]*)\}/g; let last = 0, m;
+      while ((m = re.exec(src))) {
+        addWords(p, src.slice(last, m.index), 'p', blocco);
+        if (m[1]) addWords(p, m[1], 'i', blocco);
+        else segmento(p, m[2], m[3], m[4], m[5], blocco);
+        last = re.lastIndex;
+      }
+      addWords(p, src.slice(last), 'p', blocco);
+      div.appendChild(p);
+    });
+    body.appendChild(div);
   });
-  // i nomi scientifici sono in corsivo
-  words.forEach((w, i) => {
-    const n = words[i + 1];
-    if (n && ((w.text === 'Homo' && /^sapiens/.test(n.text)) || (w.text === 'Canis' && /^lupus/.test(n.text)))) {
-      w.el.classList.add('k-sci'); n.el.classList.add('k-sci');
-    }
-  });
-  // barratura: le menzioni di Canis lupus, delle femmine e dei cuccioli (gruppi interi), in ordine casuale
-  const barrabili = gruppi.filter((g) => /Canis lupus|cuccioli/.test(g.map((w) => w.text).join(' '))).sort(() => Math.random() - 0.5);
-  barrabili.forEach((g) => g.forEach((w) => w.el.classList.add('barrabile')));
 
   /* ---------- slider: dal dispositivo ---------- */
   // stessi id della console (js/config.js SLIDERS)
@@ -144,62 +137,65 @@
     for (const id in m.values) vals[id] = m.values[id];
   });
 
-  /* Le quattro modifiche, ognuna con una sola causa */
+  /* Le due modifiche, ognuna con le sue cause */
   function derive(v) {
-    const d = (k) => (v[k] - 50) / 50, P = (k) => Math.max(0, d(k));
+    const d = (k) => (v[k] - 50) / 50;
     return {
-      v: clamp((d('attraversare') + d('confinare') + d('riprodursi')) / 3, -1, 1),  // voce: presenza di Canis lupus
-      c: clamp((P('nutrirsi') + P('allevare')) / 2, 0, 1),                        // inchiostro: conflitto sul pascolo
-      B: d('monitorare'),                                                         // barratura: MONITORARE
-      r: -d('abitare')                                                         // riformulazione: ABITARE invertito
+      v: clamp((d('attraversare') + d('confinare') + d('riprodursi')) / 3, -1, 1), // voce: presenza di Canis lupus
+      r: clamp((d('nutrirsi') + d('allevare')) / 2, 0, 1)                         // riformulazione: coppia dell'alimentazione
     };
   }
   const fmt = (v, sign = 1) => { const s = Math.abs(v).toFixed(2).replace('.', ','); return sign ? (v >= 0 ? '+' : '−') + s : s; };
 
-  /* ---------- riscrittura lettera per lettera ---------- */
+  /* ---------- riformulazione: stati di un punto ----------
+     orig: originale pieno, niente di nuovo
+     rif:  originale inchiostrato, la nuova formulazione si scrive subito dopo
+     rit:  originale di nuovo pieno, la formulazione ritirata resta piccola e barrata */
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  async function retype(h, newHtml) {
-    const tok = ++h.busy, c = h.cur, old = c.textContent, nuovo = testo(newHtml);
-    h.scrive = true; c.classList.add('fresh');
+  async function scriviSeg(s, attesa) {
+    const tok = ++s.busy, c = s.nw;
+    s.scrive = true; c.classList.add('fresh'); c.textContent = '';
     if (!reduce) {
-      for (let i = old.length; i >= 0; i--) { if (tok !== h.busy) return; c.textContent = old.slice(0, i); await sleep(18); }
-      await sleep(160);
-      for (let i = 1; i <= nuovo.length; i++) { if (tok !== h.busy) return; c.textContent = nuovo.slice(0, i); await sleep(34); }
+      await sleep(attesa);
+      for (let i = 1; i <= s.testo.length; i++) { if (tok !== s.busy) return; c.textContent = s.testo.slice(0, i); await sleep(30); }
     }
-    c.innerHTML = newHtml;
-    h.scrive = false;
-    setTimeout(() => { if (tok === h.busy) c.classList.remove('fresh'); }, 2200);
+    c.textContent = s.testo; s.scrive = false;
+    setTimeout(() => { if (tok === s.busy) c.classList.remove('fresh'); }, 2200);
   }
-  const scrive = (h) => !!h.scrive;
-  function wantIdx(v, th, cur, m = 0.05) { const up = th.filter((t) => v > t + m).length, dn = th.filter((t) => v > t - m).length; if (up > cur) return up; if (dn < cur) return dn; return cur; }
-  function cpState(id, s, cur) {
-    if (id === 'nocivo') { if (s.B > 0.24) return 'ripristinato'; if (s.B < 0.14) return 'proposta'; return cur || 'proposta'; }
-    return 'barrato';
+  function applica(pt, st, subito) {
+    pt.st = st; pt.changedAt = T;
+    pt.paras.forEach((p) => { p.classList.toggle('vuoto', st === 'orig'); p.classList.toggle('ritirato', st === 'rit'); });
+    pt.segs.forEach((s) => {
+      s.el.className = s.base + ' st-' + st;
+      if (st === 'rif' && !subito) scriviSeg(s, s.vecchio ? 900 : 200);
+      else { s.busy++; s.scrive = false; s.nw.classList.remove('fresh'); s.nw.textContent = st === 'orig' ? '' : s.testo; s.nw.style.opacity = ''; }
+    });
   }
-  function gloss(h, t) { h.gl.textContent = t; h.glBorn = T; }
 
   /* ---------- stato iniziale ---------- */
-  let S = derive(vals), T = 0, cutting = false;
+  let S = derive(vals), T = 0;
   function setInitial() {
-    for (const id in SLOTS) { const d = SLOTS[id], h = H[id]; h.idx = wantIdx(S[d.axis], d.th, -1, 0); h.cur.innerHTML = d.opts[h.idx]; }
-    for (const id in ADDS) { const a = ADDS[id], h = H[id]; h.on = a.on(S); h.cur.innerHTML = a.text; h.el.classList.toggle('is-off', !h.on); }
-    for (const id of ['nocivo', 'crudeli']) { const h = H[id]; h.st = cpState(id, S, null); h.el.className = 'cp st-' + h.st; }
-    cutting = S.B > 0.2;
-    arts.forEach((a) => { a.f = clamp(0.5 + a.front(S) * 0.6, 0, 1); });
+    PUNTI.forEach((pt) => applica(pt, S.r > pt.th ? 'rif' : 'orig', true));
+    words.forEach((w) => { if (w.punto && P[w.punto].st === 'rif') w.ink = INK_RIF; });
+    blocchi.forEach((b) => { b.f = clamp(0.5 + b.front(S) * 0.6, 0, 1); });
   }
 
-  /* ---------- il corpo riempie la colonna ---------- */
+  /* ---------- il corpo riempie la colonna ----------
+     Si misura il caso più lungo: tutti i punti riformulati, con originale e nuova formulazione,
+     e la nuova nel peso che ha mentre si scrive (fresh). */
   const frame = $('#frame'), col = $('#col'); let scaleK = 1;
   function fit() {
     const saved = [];
-    for (const id in SLOTS) { const h = H[id], t = h.cur.innerHTML; saved.push(() => { h.cur.innerHTML = t; }); h.cur.innerHTML = SLOTS[id].opts.reduce((a, b) => (testo(b).length > testo(a).length ? b : a)); }
-    for (const id in ADDS) { const h = H[id], c = h.el.className; saved.push(() => { h.el.className = c; }); h.el.className = 'add'; }
+    PUNTI.forEach((pt) => {
+      pt.paras.forEach((p) => { const c = p.className; saved.push(() => { p.className = c; }); p.classList.remove('vuoto'); });
+      pt.segs.forEach((s) => { const c = s.el.className, t = s.nw.textContent, f = s.nw.className; saved.push(() => { s.el.className = c; s.nw.textContent = t; s.nw.className = f; }); s.el.className = s.base + ' st-rif'; s.nw.textContent = s.testo; s.nw.classList.add('fresh'); });
+    });
     body.classList.add('fitting');
     const kids = [...body.children], avail = body.clientHeight;
     const used = () => { const a = kids[0].getBoundingClientRect(), b = kids[kids.length - 1].getBoundingClientRect(); return (b.bottom - a.top) / (scaleK || 1); };
     let lo = 14, hi = 90;
-    for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; body.style.setProperty('--fs', m + 'px'); (used() <= avail * 0.93) ? lo = m : hi = m; }
-    body.style.setProperty('--fs', lo.toFixed(1) + 'px');
+    for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; body.style.setProperty('--fs', m + 'px'); (used() <= avail * 0.985) ? lo = m : hi = m; }
+    body.style.setProperty('--fs', (Math.floor(lo * 10) / 10) + 'px');
     body.classList.remove('fitting'); saved.forEach((f) => f());
   }
   function setFormat(Hpx) {
@@ -210,7 +206,7 @@
   function scale() { scaleK = frame.clientWidth / 1080; col.style.transform = `scale(${scaleK})`; }
   new ResizeObserver(scale).observe(frame);
 
-  /* ---------- resa delle parole: fronte di voce + inchiostro ---------- */
+  /* ---------- resa delle parole: fronte di voce + ink bleed ---------- */
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   function renderWord(w, i, a) {
     const L = w.text.length;
@@ -241,47 +237,39 @@
   const v2 = (id) => Math.round(vals[id]);
   const MODS = [
     { id: 'voce', nome: 'Voce',
-      cosa: 'In ogni articolo una parte è in nero pieno: è la protesta della Delegazione. Il confine scorre lento e taglia anche le parole.',
+      cosa: 'In ogni blocco una parte del testo è in nero pieno, il resto in grigio leggero. Il confine scorre lento e taglia anche le parole.',
       cause: [['attraversare', 'lupo'], ['confinare', 'lupo'], ['riprodursi', 'lupo']], op: 'media',
-      regola: 'Più presenza di <i>Canis lupus</i> sul territorio, più forza alla protesta. Quando la presenza cala, la protesta arretra in grigio ma resta leggibile.',
+      regola: 'Più presenza di <i>Canis lupus</i> sul territorio, più testo in nero pieno. Quando la presenza cala, il testo arretra in grigio ma resta leggibile.',
       barra: 'div' },
-    { id: 'inchiostro', nome: 'Inchiostro',
-      cosa: 'Le parole degli strumenti della caccia si gonfiano e si impastano. Al massimo una parola su undici.',
-      cause: [['nutrirsi', 'lupo'], ['allevare', 'umano']], op: 'insieme sopra 50',
-      regola: 'Il conflitto sul pascolo sporca il testo. Nessuno lo decide: accade. Quando il conflitto cala, l\'inchiostro asciuga lentamente.',
-      barra: 'soglia', soglia: 12 },
-    { id: 'barratura', nome: 'Barratura',
-      cosa: 'Una linea netta cancella le menzioni di <i>Canis lupus</i>, delle femmine e dei cuccioli. In Art. 2 «individuo in disaccordo» viene barrato e «nocivo» torna pieno.',
-      cause: [['monitorare', 'umano']], op: 'oltre 60',
-      regola: 'Cancellazione deliberata: il testo ripete ciò che l\'Atto denuncia. Tratto netto, perché qui qualcuno decide.',
-      barra: 'soglia', soglia: 60 },
     { id: 'riformulazione', nome: 'Riformulazione',
-      cosa: 'I passaggi tra [ ] si cancellano e si riscrivono lettera per lettera. La formulazione precedente resta accanto, piccola e barrata.',
-      cause: [['abitare', 'umano']], op: 'invertito',
-      regola: 'Chi costruisce il territorio difende l\'occupazione della montagna e parla per eufemismi («la rimozione»): la Delegazione insiste con clausole nuove. Chi abbandona il territorio riconosce («lo sterminio deliberato»).',
-      barra: 'div' }
+      cosa: 'Nove punti dell\'Atto vengono riscritti uno alla volta, nell\'ordine del testo. La formulazione originale resta al suo posto, coperta dall\'inchiostro; la nuova si scrive subito dopo.',
+      cause: [['nutrirsi', 'lupo'], ['allevare', 'umano']], op: 'media sopra 50',
+      regola: 'L\'Atto I riguarda l\'alimentazione: lo muove la coppia NUTRIRSI · ALLEVARE. Più <i>Canis lupus</i> si nutre di animali allevati e più si estende l\'alpeggio, più l\'Atto viene riscritto secondo le attività della specie umana. Quando l\'indice cala, l\'originale torna pieno e la formulazione ritirata resta accanto, piccola e barrata.',
+      barra: 'soglie' }
   ];
   const UI = {};
   MODS.forEach((m) => {
     const e = mk('section', 'mod');
     e.dataset.mod = m.id;
     const cause = m.cause.map(([id, chi]) => `<span class="verbo ${chi}" data-v="${id}"><b>50</b>${NOMI[id]}</span>`).join('');
+    const tacche = m.barra === 'soglie' ? PUNTI.map((pt) => `<span class="tacca" style="left:${pt.th * 100}%"></span>`).join('') : '';
     e.innerHTML = `
       <div class="mod-testa"><span class="mod-nome">${m.nome}</span><span class="mod-stato">ferma</span></div>
       <p class="mod-cosa">${m.cosa}</p>
       <div class="mod-causa">${cause}<span class="op">${m.op}</span></div>
-      <div class="barra ${m.barra === 'div' ? 'div' : ''}"><i></i>${m.soglia ? `<span class="soglia" style="left:${m.soglia}%"></span>` : ''}</div>
+      <div class="barra ${m.barra === 'div' ? 'div' : ''}"><i></i>${tacche}</div>
       <p class="mod-ora"></p>
       <p class="mod-regola">${m.regola}</p>`;
     $('#mods').appendChild(e);
     UI[m.id] = { el: e, stato: e.querySelector('.mod-stato'), ora: e.querySelector('.mod-ora'), barra: e.querySelector('.barra i'),
+      tacche: [...e.querySelectorAll('.tacca')],
       verbi: [...e.querySelectorAll('.verbo')].map((x) => ({ id: x.dataset.v, b: x.querySelector('b') })), attivaT: -1e9, oraHtml: '' };
     // evidenzia nel testo le parole toccate
     e.addEventListener('mouseenter', () => body.classList.add('hl-' + m.id));
     e.addEventListener('mouseleave', () => { if (!e.classList.contains('fissa')) body.classList.remove('hl-' + m.id); });
     e.addEventListener('click', () => { const on = e.classList.toggle('fissa'); body.classList.toggle('hl-' + m.id, on); });
   });
-  $('#nonagisce').innerHTML = `<b>${NOMI.presidiare}</b> non agisce su questo Atto.`;
+  $('#nonagisce').innerHTML = `<b>${NOMI.abitare}</b>, <b>${NOMI.presidiare}</b> e <b>${NOMI.monitorare}</b> non agiscono direttamente su questo Atto.`;
   const attiva = (id) => { UI[id].attivaT = T; };
 
   // registro delle modifiche, la più recente in alto
@@ -292,116 +280,89 @@
     $('#registro').innerHTML = registro.map((r) => `<li>${r.html}${r.causa ? ` <span>· ${r.causa}</span>` : ''}</li>`).join('');
   }
   const causa = (...ids) => ids.map((id) => `${NOMI[id]} ${v2(id)}`).join(', ');
+  const breve = (t, n = 7) => { const p = t.replace(/^[,\s]+/, '').split(/\s+/); return p.slice(0, n).join(' ') + (p.length > n ? '…' : ''); };
 
   /* ---------- ciclo ---------- */
-  let inchiostroVa = null, ultimaVoce = null;
+  let ultimaVoce = null, ultimoCambio = -999;
   function step(dt) {
     const raw = derive(vals), f = 1 - Math.exp(-dt / 1.2);
     for (const k in raw) S[k] += (raw[k] - S[k]) * f;
     // fronti di voce: scorrono lenti verso il loro bersaglio
     const ff = 1 - Math.exp(-dt / 6);
     let muove = false;
-    arts.forEach((a) => { const t = clamp(0.5 + a.front(S) * 0.6, 0, 1); if (Math.abs(t - a.f) > 0.01) muove = true; a.f += (t - a.f) * ff; });
+    blocchi.forEach((a) => { const t = clamp(0.5 + a.front(S) * 0.6, 0, 1); if (Math.abs(t - a.f) > 0.01) muove = true; a.f += (t - a.f) * ff; });
     if (muove) attiva('voce');
-    // inchiostro
-    const bleeding = words.filter((w) => w.ink > 0.04).length, cap = Math.ceil(words.length * 0.09), over = S.c - 0.12;
+    // ink bleed sulle formulazioni originali dei punti riformulati: sale in ~2 s, asciuga in ~6 s
     let cambia = false;
-    words.forEach((w, i) => {
-      const prima = w.ink;
-      if (over > 0 && w.sens > 0 && (w.ink > 0.04 || bleeding < cap)) w.ink += over * w.sens * 0.1 * dt;
-      if (over > 0 && w.ink > 0.85) [words[i - 1], words[i + 1]].forEach((n) => { if (n && n.kind !== 'w' && (n.ink > 0.04 || bleeding < cap)) n.ink += over * 0.03 * dt; });
-      if (over <= 0 || w.sens === 0) w.ink -= w.ink * dt / 140;
-      w.ink = clamp(w.ink, 0, 1);
-      if (Math.abs(w.ink - prima) > 0.0005 && w.ink > 0.04) cambia = true;
+    words.forEach((w) => {
+      if (!w.punto) return;
+      const target = P[w.punto].st === 'rif' ? INK_RIF : 0, prima = w.ink;
+      if (w.ink < target) w.ink = Math.min(target, w.ink + dt / 2.5);
+      else if (w.ink > target) w.ink = Math.max(target, w.ink - dt / 6);
+      if (w.ink !== prima) cambia = true;
     });
-    if (cambia) attiva('inchiostro');
+    if (cambia) attiva('riformulazione');
     T += dt;
   }
 
   function tick() { // 10 Hz
-    arts.forEach((a) => a.words.forEach((w, i) => renderWord(w, i, a)));
+    blocchi.forEach((a) => a.words.forEach((w, i) => renderWord(w, i, a)));
 
-    // barratura
-    const prima = cutting;
-    if (S.B > 0.2) cutting = true; else if (S.B < 0.12) cutting = false;
-    if (cutting !== prima) scrivi(cutting ? `<b>Barratura avviata</b>: le menzioni di <i>Canis lupus</i> vengono cancellate` : '<b>Barratura sospesa</b>: le linee restano finché lo slider non scende', causa('monitorare'));
-    const nCut = cutting ? Math.round(clamp((S.B - 0.15) / 0.7, 0, 1) * barrabili.length * 0.75) : 0;
-    let tagliate = 0;
-    barrabili.forEach((g, i) => { const on = i < nCut; if (on) tagliate++; g.forEach((w) => { if (w.el.classList.contains('cut') !== on) { w.el.classList.toggle('cut', on); attiva('barratura'); } }); });
+    // riformulazione: un punto alla volta, in avanti salendo e all'indietro scendendo
+    const vuole = (pt) => {
+      const on = pt.st === 'rif' ? S.r > pt.th - ISTERESI : S.r > pt.th + ISTERESI;
+      return on ? 'rif' : (pt.st === 'orig' ? 'orig' : 'rit');
+    };
+    const candidati = PUNTI.filter((pt) => vuole(pt) !== pt.st);
+    PUNTI.forEach((pt) => { if (!candidati.includes(pt)) pt.pend = null; });
+    const sale = candidati.filter((pt) => vuole(pt) === 'rif'), scende = candidati.filter((pt) => vuole(pt) !== 'rif');
+    const prossimo = sale.length ? sale[0] : scende[scende.length - 1];
+    if (prossimo) {
+      attiva('riformulazione');
+      const want = vuole(prossimo);
+      if (prossimo.pend !== want) { prossimo.pend = want; prossimo.pendT = T; }
+      else if (T - prossimo.pendT >= ATTESA && T - ultimoCambio >= PASSO) {
+        prossimo.pend = null; ultimoCambio = T; applica(prossimo, want);
+        const s0 = prossimo.segs.find((s) => s.vecchio && s.nuovo) || prossimo.segs.find((s) => s.nuovo) || prossimo.segs[0];
+        if (want === 'rif') scrivi(s0.vecchio && s0.nuovo
+          ? `<b>${prossimo.nome}</b> riformulato: «${breve(s0.vecchio)}» → «${breve(s0.nuovo)}»`
+          : s0.nuovo ? `<b>${prossimo.nome}</b> aggiunto: «${breve(s0.nuovo)}»`
+          : `<b>${prossimo.nome}</b> cancellato: «${breve(s0.vecchio)}»`, causa('nutrirsi', 'allevare'));
+        else scrivi(`<b>${prossimo.nome}</b> torna all'originale, la riformulazione resta barrata`, causa('nutrirsi', 'allevare'));
+      }
+    }
+    PUNTI.forEach((pt) => {
+      pt.segs.forEach((s) => {
+        if (s.scrive) attiva('riformulazione');
+        if (pt.st === 'rit') s.nw.style.opacity = (0.3 + 0.65 * Math.exp(-(T - pt.changedAt) / 45)).toFixed(2);
+      });
+    });
 
-    // riformulazione: passaggi contesi
-    for (const id in SLOTS) {
-      const d = SLOTS[id], h = H[id], want = wantIdx(S[d.axis], d.th, h.idx);
-      if (want !== h.idx) {
-        attiva('riformulazione');
-        if (h.pend !== want) { h.pend = want; h.pendT = T; }
-        else if (T - h.pendT >= 2.5) {
-          const old = d.opts[h.idx]; h.idx = want; h.pend = null; h.changedAt = T; h.gh.textContent = testo(old); h.ghBorn = T; retype(h, d.opts[want]);
-          scrivi(`<b>Art. ${d.art}</b> «${old}» → «${d.opts[want]}»`, causa('abitare'));
-        }
-      } else h.pend = null;
-      if (scrive(h)) attiva('riformulazione');
-      h.brs.forEach((b) => { b.style.opacity = (0.25 + 0.75 * Math.exp(-(T - h.changedAt) / 30)).toFixed(2); });
-      if (h.ghBorn > -999) h.gh.style.opacity = (0.3 + 0.65 * Math.exp(-(T - h.ghBorn) / 45)).toFixed(2);
-    }
-    // riformulazione: clausole aggiunte
-    for (const id in ADDS) {
-      const a = ADDS[id], h = H[id], want = h.on ? !a.off(S) : a.on(S);
-      if (want !== h.on) {
-        attiva('riformulazione');
-        if (h.pend !== want) { h.pend = want; h.pendT = T; }
-        else if (T - h.pendT >= 2.5) {
-          h.on = want; h.pend = null; h.changedAt = T;
-          if (want) { h.el.className = 'add'; h.cur.textContent = ''; retype(h, a.text); } else h.el.className = 'add is-gone';
-          gloss(h, GLOSS[want ? 'add:on' : 'add:off']);
-          scrivi(`<b>Art. ${a.art}</b> clausola ${want ? 'inserita' : 'ritirata'}: «${a.text}»`, causa('abitare'));
-        }
-      } else h.pend = null;
-      if (scrive(h)) attiva('riformulazione');
-      h.brs.forEach((b) => { b.style.opacity = (0.25 + 0.75 * Math.exp(-(T - h.changedAt) / 30)).toFixed(2); });
-    }
-    // barratura: «nocivo» / «individuo in disaccordo»
-    for (const id of ['nocivo', 'crudeli']) {
-      const h = H[id], want = cpState(id, S, h.st);
-      if (want !== h.st) {
-        if (h.pend !== want) { h.pend = want; h.pendT = T; }
-        else if (T - h.pendT >= 2.5) {
-          h.st = want; h.pend = null; h.el.className = 'cp st-' + want; gloss(h, GLOSS[id + ':' + want]); attiva('barratura');
-          if (id === 'nocivo') scrivi(want === 'ripristinato' ? '<b>Art. 2</b> «individuo in disaccordo» barrato, «nocivo» torna pieno' : '<b>Art. 2</b> torna la proposta «individuo in disaccordo»', causa('monitorare'));
-        }
-      } else h.pend = null;
-    }
-    for (const id of ['nocivo', 'crudeli', 'parte', 'debito']) { const h = H[id]; if (h.glBorn > -999) h.gl.style.opacity = (0.18 + 0.82 * Math.exp(-(T - h.glBorn) / 25)).toFixed(2); }
-
-    // inchiostro e voce nel registro, solo ai cambi di direzione
-    const va = S.c > 0.12;
-    if (inchiostroVa !== null && va !== inchiostroVa) scrivi(va ? '<b>Inchiostro</b>: il conflitto sul pascolo macchia le parole della caccia' : '<b>Inchiostro</b>: il conflitto cala, le macchie asciugano', causa('nutrirsi', 'allevare'));
-    inchiostroVa = va;
+    // voce nel registro, solo ai cambi di direzione
     const vs = S.v > 0.1 ? 1 : S.v < -0.1 ? -1 : 0;
-    if (ultimaVoce !== null && vs !== ultimaVoce) scrivi(vs > 0 ? '<b>Voce</b>: la protesta avanza in nero pieno' : vs < 0 ? '<b>Voce</b>: la protesta arretra in grigio' : '<b>Voce</b>: la protesta torna a metà', causa('attraversare', 'confinare', 'riprodursi'));
+    if (ultimaVoce !== null && vs !== ultimaVoce) scrivi(vs > 0 ? '<b>Voce</b>: il testo avanza in nero pieno' : vs < 0 ? '<b>Voce</b>: il testo arretra in grigio' : '<b>Voce</b>: il testo torna a metà', causa('attraversare', 'confinare', 'riprodursi'));
     ultimaVoce = vs;
 
     // banco
-    const macchiate = words.filter((w) => w.ink > 0.04).length;
+    const rif = PUNTI.filter((pt) => pt.st === 'rif'), dopo = PUNTI.find((pt) => pt.st !== 'rif');
     const ora = {
-      voce: `Indice ${fmt(S.v)} · la protesta occupa circa il ${Math.round(arts.reduce((s, a) => s + a.f, 0) / arts.length * 100)}% di ogni articolo.`,
-      inchiostro: `Conflitto ${fmt(S.c, 0)} (soglia 0,12) · ${macchiate} parole macchiate${S.c > 0.12 ? '' : ', asciugano'}.`,
-      barratura: `${tagliate} menzioni su ${barrabili.length} barrate · «nocivo»: ${H.nocivo.st === 'ripristinato' ? 'ripristinato' : 'proposta «individuo in disaccordo»'}.`,
-      riformulazione: `Indice ${fmt(S.r)} · Art. 1 <q>${SLOTS.a1.opts[H.a1.idx]}</q> · Art. 4 <q>${SLOTS.a4.opts[H.a4.idx]}</q> · clausole ${['parte', 'debito'].filter((k) => H[k].on).length} su 2.`
+      voce: `Indice ${fmt(S.v)} · il nero pieno occupa circa il ${Math.round(blocchi.reduce((s, a) => s + a.f, 0) / blocchi.length * 100)}% di ogni blocco.`,
+      riformulazione: `Indice ${fmt(S.r, 0)} · ${rif.length} punti su ${PUNTI.length} riformulati` +
+        (rif.length ? ` (fino a ${rif[rif.length - 1].nome})` : '') +
+        (dopo ? ` · prossimo: ${dopo.nome}, oltre ${fmt(dopo.th + ISTERESI, 0)}.` : '.')
     };
-    const barre = {
-      voce: [S.v, true], inchiostro: [S.c, false], barratura: [vals.monitorare / 100, false], riformulazione: [S.r, true]
-    };
+    const barre = { voce: [S.v, true], riformulazione: [S.r, false] };
     MODS.forEach((m) => {
       const u = UI[m.id];
       u.verbi.forEach((x) => { const t = String(v2(x.id)); if (x.b.textContent !== t) x.b.textContent = t; });
       const [val, div] = barre[m.id];
       if (div) { u.barra.style.left = (50 + Math.min(val, 0) * 50) + '%'; u.barra.style.width = (Math.abs(val) * 50) + '%'; }
       else { u.barra.style.left = '0'; u.barra.style.width = (clamp(val, 0, 1) * 100) + '%'; }
+      u.tacche.forEach((t, k) => t.classList.toggle('su', PUNTI[k].st === 'rif'));
       if (u.oraHtml !== ora[m.id]) { u.oraHtml = ora[m.id]; u.ora.innerHTML = ora[m.id]; }
       const on = T - u.attivaT < 1.5;
       u.el.classList.toggle('attiva', on);
-      const inAttesa = m.id === 'riformulazione' && Object.keys(SLOTS).concat(Object.keys(ADDS)).some((id) => H[id].pend != null);
+      const inAttesa = m.id === 'riformulazione' && PUNTI.some((pt) => pt.pend != null);
       const st = on ? (inAttesa ? 'sta per cambiare' : 'in corso') : 'ferma';
       if (u.stato.textContent !== st) u.stato.textContent = st;
     });
@@ -432,7 +393,9 @@
 
   setInitial(); setFormat(1920); tick();
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fit(); requestAnimationFrame(loop); });
+  // il carattere può arrivare dopo fonts.ready: si rimisura quando finisce di caricare
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => fit());
   window.addEventListener('resize', () => { scale(); fit(); });
-  DN.trattato = { vals, S: () => S, canale };
+  DN.trattato = { vals, S: () => S, canale, PUNTI };
 
 })(window.DN = window.DN || {});
