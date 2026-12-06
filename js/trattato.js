@@ -391,6 +391,8 @@
     }
   });
 
+  // trattato.html?ledwall: solo la colonna, a tutta pagina (la usa stanza.html dentro un iframe)
+  if (new URLSearchParams(location.search).has('ledwall')) { document.body.classList.add('ledwall'); $('.app').classList.add('solo'); }
   setInitial(); setFormat(1920); tick();
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fit(); requestAnimationFrame(loop); });
   // il carattere può arrivare dopo fonts.ready: si rimisura quando finisce di caricare

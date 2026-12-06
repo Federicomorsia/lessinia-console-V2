@@ -1,0 +1,62 @@
+/* =====================================================================
+   Stanza (stanza.html): le sale dell'allestimento come nuvole di punti.
+   Sugli schermi: il Trattato vivo (Atto I) e gli atti in redazione.
+   ===================================================================== */
+:root {
+  --fondo: #000000;
+  --testo: #D6D3D1;
+  --muted: #8A8685;
+  --paper: #FFFFFF; --ink: #2E2A29; --ink3: #B1B2B5;
+  --f-serif: 'STIX Two Text', 'Iowan Old Style', Georgia, serif;
+  --f-jet: 'JetBrains Mono', 'IBM Plex Mono', Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--fondo); overflow: hidden; }
+body { color: var(--testo); font-family: var(--f-jet); -webkit-font-smoothing: antialiased; }
+
+#scena { position: fixed; inset: 0; }
+#scena canvas { display: block; outline: none; touch-action: none; cursor: grab; }
+#scena canvas:active { cursor: grabbing; }
+/* il livello CSS3D (schermi) sta sopra il canvas ma non prende il mouse:
+   trascinare sopra uno schermo gira la stanza */
+#scena .css3d { position: absolute; inset: 0; pointer-events: none; }
+#scena .css3d * { pointer-events: none; }
+
+.etichetta { position: fixed; left: 24px; top: 20px; pointer-events: none; }
+.etichetta h1 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .08em; }
+.etichetta p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.tasti { position: fixed; left: 24px; bottom: 16px; margin: 0; font-size: 11px; color: var(--muted); pointer-events: none; max-width: 30vw; }
+
+/* etichette a scatola, come i bottoni della reference: testo su un rettangolo pieno */
+.box { margin: 0; padding: 6px 9px; border: 0; border-radius: 0; font: 600 12px/1 var(--f-jet);
+  letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+button.box { cursor: pointer; }
+.bianco { background: #F2F0EE; color: #111; }
+.grigio { background: #2A2827; color: #D6D3D1; }
+button.grigio:hover { background: #3A3736; }
+button.bianco:hover { background: #fff; }
+.sale { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 2px; }
+.oggetto { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); display: flex; gap: 2px; }
+.angolo { position: fixed; right: 24px; bottom: 16px; }
+#puntatore { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 5; }
+[hidden] { display: none !important; }
+body[data-modo="animazione"] .sale button, body[data-modo="animazione"] .angolo { opacity: .45; pointer-events: none; }
+
+/* schermi del ledwall: 1080 × 1920 px, scalati in metri dal CSS3DRenderer.
+   Per stare nella stanza senza perdere nitidezza: un alone di luce attorno
+   (il ledwall acceso illumina cornici e parete) e una griglia LED leggerissima
+   sopra il testo. Niente filtri CSS: nel livello 3D sfocherebbero le lettere. */
+.schermo { position: relative; width: 1080px; height: 1920px; background: var(--paper);
+  box-shadow: 0 0 70px 14px rgba(255, 251, 244, .24), 0 0 260px 80px rgba(255, 251, 244, .09);
+  transition: opacity .25s linear; }
+.schermo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: #000; opacity: var(--velo, 0); }
+.schermo::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(circle at 50% 50%, transparent 52%, rgba(30, 26, 24, .16) 62%);
+  background-size: 3px 3px; mix-blend-mode: multiply; opacity: var(--griglia, 0); }
+.schermo > iframe, .schermo > h2, .schermo > p { position: relative; }
+.schermo iframe { width: 1080px; height: 1920px; border: 0; display: block; background: var(--paper); overflow: hidden; }
+.schermo.redazione { display: flex; flex-direction: column; align-items: center; padding-top: 36px;
+  font-family: var(--f-serif); color: var(--ink); text-align: center; }
+.schermo.redazione h2 { margin: 0; font-size: 69px; line-height: .95; font-weight: 700; letter-spacing: -.025em; }
+.schermo.redazione p { margin: 12px 0 0; font-size: 31px; font-style: italic; color: var(--ink3); }

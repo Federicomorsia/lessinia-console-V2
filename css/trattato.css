@@ -29,6 +29,9 @@ body { background: var(--page); color: var(--fg); font-family: var(--f-jet); ove
 }
 .app.solo { grid-template-columns: auto; }
 .app.solo .banco { display: none; }
+/* trattato.html?ledwall: la colonna occupa tutta la pagina (iframe di stanza.html) */
+.ledwall .app { padding: 0; gap: 0; }
+.ledwall .frame { height: 100vh; outline: none; }
 
 /* ---------- ledwall ---------- */
 .stage { min-width: 0; display: flex; justify-content: center; align-items: flex-start; }

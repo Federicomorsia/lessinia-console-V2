@@ -117,6 +117,7 @@
       CC_PRIMO: 81,
       TOCCO_NOTA: 104,              // modo MC: tocco dei fader su note 104–111
       RILASCIO_MS: 700,             // modo CC: senza messaggi per questo tempo il fader è lasciato
+      RILASCIO_BLOCCATO_MS: 300,    // modo CC, fader che tornano indietro (Canis lupus, e tutti in attesa)
       ECO_MS: 400,                  // ignora i valori che il fader rimanda mentre lo muove il motore
 
       // CALIBRAZIONE DEI FADER FISICI — correzione solo hardware.
@@ -155,6 +156,21 @@
         GESTO_MS: 180,              // un gesto = un livello; il gesto finisce dopo questa pausa
         ANELLO: [42, 85, 127],      // valori che accendono 5, 10, 15 LED
         MC_ANELLO: [0x24, 0x28, 0x2b] // modo mc: anello a barra, 4, 8, 11 posizioni su 11
+      },
+      // Encoder 2–8: non servono, i loro anelli vanno avanti e indietro di continuo
+      // (js/input.js, _caricamento). CC = il CC di ogni encoder nel preset
+      // caricato, nello stesso ordine di ENCODER (verificarli girandoli in
+      // tools/midi-monitor.html). Anelli in modo barra, come l'encoder 1.
+      // Un CC uguale a quello di un fader, dell'encoder 1 o di un tasto viene
+      // saltato. ATTIVA: false spegne l'animazione.
+      ANELLI: {
+        ATTIVA: true,
+        ENCODER: [2, 3, 4, 5, 6, 7, 8],
+        CC: [2, 3, 4, 5, 6, 7, 8], CANALE: 1,
+        PERIODO_MS: 2400,           // andata e ritorno completi
+        SFALSAMENTO: 0,             // ritardo tra un encoder e il successivo (frazione del periodo); 0 = tutti insieme
+        PASSI: 15,                  // gradini della barra (uno per LED)
+        HZ: 30                      // aggiornamenti al secondo, al massimo
       }
     },
 

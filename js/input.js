@@ -145,7 +145,7 @@
       const o = Object.assign({
         DISPOSITIVO: null, MODO: 'auto', ORDINE: null,
         CC_PER_CANALE: 7, CC_CANALE: null, CC_PRIMO: 0, TOCCO_NOTA: 104,
-        RILASCIO_MS: 700, ECO_MS: 250, ENCODER: null, CALIBRAZIONE: null,
+        RILASCIO_MS: 700, RILASCIO_BLOCCATO_MS: 300, ECO_MS: 250, ENCODER: null, CALIBRAZIONE: null,
         posizioni: null, TASTI: null
       }, opts || {});
       // tasti della seduta (opzionale): TASTI = { CANALE, AVVIA: cc, CONCLUDI: cc },
@@ -169,6 +169,12 @@
       this.onLivello = o.livello || null;
       this.leggiLivello = o.leggiLivello || null;
       this.encAcc = 0; this.encGiro = -1e9; this.anello = null;
+      // anelli degli encoder che non servono (opzionale): animazione di caricamento continua
+      this.anelli = o.ANELLI && o.ANELLI.ATTIVA !== false ? Object.assign({
+        ENCODER: [2, 3, 4, 5, 6, 7, 8], CC: [2, 3, 4, 5, 6, 7, 8], CANALE: 1,
+        PERIODO_MS: 2400, SFALSAMENTO: 0, PASSI: 15, HZ: 30
+      }, o.ANELLI) : null;
+      this.anelliT = -1e9; this.anelliUltimi = {};
       this.bus = bus;
       this.o = o;
       this.ordine = (o.ORDINE && o.ORDINE.length ? o.ORDINE : bus.ids).filter((id) => bus.ids.includes(id)).slice(0, 8);
@@ -177,6 +183,7 @@
       this.timers = {};
       this.tocco = {};          // id -> true mentre la mano è sul fader (solo modo mc)
       this.manoLupo = {};       // id non manovrabile -> true mentre la mano lo tiene
+      this.manoPos = {};        // id non manovrabile -> ultima posizione letta sotto la mano (partenza del ritorno)
       this.inviato = {};        // id -> { da, a, t } ultimo spostamento chiesto ai motori
       this.lastCC = {}; this.lastPB = {};
       this.ins = []; this.outs = [];
@@ -205,6 +212,7 @@
       this.ins.forEach((i) => { i.onmidimessage = (m) => this.onMessage(m.data); });
       this.lastCC = {}; this.lastPB = {};   // risincronizza i motori
       this.anello = null;                   // e l'anello dell'encoder
+      this.anelliUltimi = {};               // e gli anelli del caricamento
       for (const n in this.luci) this._mandaLuce(n);   // e le spie dei tasti
       this.status = this.ins.length || this.outs.length
         ? 'collegato: ' + (this.ins.concat(this.outs).map((p) => p.name).filter((n, i, a) => a.indexOf(n) === i).join(', ')) + ' · modo ' + (this.rilevato || 'da riconoscere')
@@ -285,9 +293,12 @@
           v >= Math.min(s.da, s.a) - 2 && v <= Math.max(s.da, s.a) + 2) return;
       if (this._bloccato(id)) {                              // Canis lupus (o seduta chiusa): non entra nel bus
         this.manoLupo[id] = true;
+        this.manoPos[id] = v;
         if (this.tocco[id]) return;
+        // modo cc: nessun segnale di tocco, la mano si considera tolta dopo
+        // RILASCIO_BLOCCATO_MS senza movimento (prima il motore non lavora)
         clearTimeout(this.timers[id]);
-        this.timers[id] = setTimeout(() => this._lasciaLupo(id), this.o.RILASCIO_MS);
+        this.timers[id] = setTimeout(() => this._lasciaLupo(id), this.o.RILASCIO_BLOCCATO_MS);
         return;
       }
       this.bus.set(id, v, 'midi');
@@ -393,6 +404,51 @@
       if (this.rilevato !== 'cc') this.outs.forEach((o) => o.send([0xb0, E.MC_ANELLO_CC, E.MC_ANELLO[n - 1]]));
     }
 
+    /* ---------------- encoder 2–8: animazione di caricamento ------------------
+       Gli encoder che non servono mostrano una barra che va avanti e
+       indietro, di continuo (ANELLI.PERIODO_MS: andata e ritorno), tutte
+       insieme. ANELLI.SFALSAMENTO (frazione del periodo) ritarda ogni encoder
+       rispetto al precedente: 0 = sincronizzati. I valori si mandano a passi di LED
+       (ANELLI.PASSI) e al massimo ANELLI.HZ volte al secondo, solo quando cambiano.
+       Modo cc: il valore va sul CC dell'encoder (ANELLI.CC, nel preset);
+       l'anello va impostato in modo barra come quello dell'encoder 1. Un CC
+       che coincide con un fader, l'encoder 1 o un tasto non si manda mai
+       (moverebbe un motore o cambierebbe il livello).
+       Modo mc: anello del V-Pot n su CC 0x30 + n − 1, modo barra (0x20). */
+    _caricamento(now) {
+      const A = this.anelli;
+      if (!A || now - this.anelliT < 1000 / A.HZ) return;
+      this.anelliT = now;
+      const ch = (A.CANALE || 1) - 1;
+      A.ENCODER.forEach((n, i) => {
+        const f = (((now / A.PERIODO_MS - i * A.SFALSAMENTO) % 1) + 1) % 1;
+        const passo = Math.round((1 - Math.abs(2 * f - 1)) * A.PASSI) / A.PASSI;   // avanti e indietro
+        if (this.rilevato !== 'mc') {
+          const cc = A.CC[i], v = Math.round(passo * 127);
+          if (cc != null && !this._occupato(ch, cc) && this.anelliUltimi['c' + i] !== v) {
+            this.anelliUltimi['c' + i] = v;
+            this.outs.forEach((o) => o.send([0xb0 | ch, cc, v]));
+          }
+        }
+        if (this.rilevato !== 'cc' && n >= 2 && n <= 8) {
+          const v = 0x20 | Math.round(passo * 11);
+          if (this.anelliUltimi['m' + i] !== v) {
+            this.anelliUltimi['m' + i] = v;
+            this.outs.forEach((o) => o.send([0xb0, 0x30 + n - 1, v]));
+          }
+        }
+      });
+    }
+    /* un CC (canale 0–15) già usato da fader, encoder 1 o tasti */
+    _occupato(ch, cc) {
+      const o = this.o, E = this.enc, T = this.tasti;
+      if (E && cc === E.CC && (!E.CANALE || ch === E.CANALE - 1)) return true;
+      if (T && (!T.CANALE || ch === T.CANALE - 1) && (cc === T.AVVIA || cc === T.CONCLUDI)) return true;
+      if (this.schema !== 'consecutivi' && o.CC_PER_CANALE != null && cc === o.CC_PER_CANALE && ch < this.ordine.length) return true;
+      if (this.schema !== 'canali' && (!o.CC_CANALE || ch === o.CC_CANALE - 1) && cc >= o.CC_PRIMO && cc < o.CC_PRIMO + this.ordine.length) return true;
+      return false;
+    }
+
     /* uscita: porta i motori sulla posizione d'arrivo, tranne i fader in mano.
        Ai motori va il target, non la corsa animata dello schermo: il motore
        riceve una posizione sola e ci arriva con la sua corsa, continua
@@ -400,6 +456,7 @@
        corsa animata a passi produce un movimento a scatti. */
     send(values) {
       if (!this.outs.length) return;
+      this._caricamento(performance.now());
       // livello cambiato altrove (console, tasti 1/2/3): l'anello lo segue
       if (this.enc && this.leggiLivello && performance.now() - this.encGiro > this.enc.GESTO_MS) {
         const liv = this._livello();
@@ -429,8 +486,14 @@
         }
         if (mandato) {
           const prima = this.inviato[id];
-          // se il motore sta ancora correndo, la partenza resta quella del primo invio
-          const da = prima && now - prima.t < this.o.ECO_MS ? prima.da : (prima ? prima.a : v);
+          // partenza della corsa del motore: dove la mano ha lasciato un fader che
+          // torna indietro; se no, se il motore sta ancora correndo, la partenza
+          // del primo invio; se no l'arrivo precedente. Senza la posizione della
+          // mano i valori del ritorno sembrerebbero una mano e il motore si
+          // fermerebbe a ogni passo.
+          const da = this.manoPos[id] != null ? this.manoPos[id]
+            : prima && now - prima.t < this.o.ECO_MS ? prima.da : (prima ? prima.a : v);
+          delete this.manoPos[id];
           this.inviato[id] = { da, a: v, t: now };
         }
       });

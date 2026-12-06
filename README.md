@@ -6,6 +6,7 @@ Prototipo di console multispecie su due pagine:
 - **`console.html`, gli 8 slider**: 4 azioni di *Homo sapiens* (MONITORARE, PRESIDIARE, ABITARE, ALLEVARE) e 4 comportamenti di *Canis lupus* (NUTRIRSI, ATTRAVERSARE, CONFINARE, RIPRODURSI). In installazione va su un secondo schermo.
 
 - **`trattato.html`, il Trattato generativo**: l'Atto I. Il testo si modifica con gli stessi slider: la Voce (peso del carattere) la muovono ATTRAVERSARE, CONFINARE e RIPRODURSI; la Riformulazione la coppia dell'alimentazione, NUTRIRSI e ALLEVARE: nove punti vengono riscritti e l'originale resta visibile sotto l'ink bleed. Accanto alla colonna del ledwall c'è un banco che spiega che cosa modifica ogni slider. Decisioni e storia del prototipo sono in `trattato/docs/PROTOTIPO_ATTO1.md`, il testo integrale in `trattato/docs/TRATTATO.md`.
+- **`stanza.html`, la stanza**: le due sale dell'allestimento ricostruite in Blender e viste come nuvole di punti; la navigazione riprende bidsforsurvival.com. **Sala 1**: il ledwall a 4 pannelli, con l'Atto I vivo sul primo (`trattato.html?ledwall` in un iframe, segue gli slider) e gli atti in redazione sugli altri; poi rack e monitor, fototrappola, stendardi, tavolo e dossier. **Sala 2 · negoziazione**: tavolo, prototipo, teli, stampante, schermo sospeso, proiezione. Si gira attorno al centro della sala (solo rotazione). Un clic su un oggetto porta la camera sulla sua inquadratura (le camere di Blender) e il resto della sala si sfalda; Esc o un clic tornano indietro. ‹ › o le frecce cambiano sala; P o il nome della sala aprono la pianta, con tutte le sale viste da lontano. Si disegna solo la sala in cui si è, e la sua nuvola si scarica quando ci si va; l'iframe del trattato si svuota fuori dalla Sala 1. L'indirizzo ricorda dove si è (`#sala1`, `#sala2`, `#pianta`). Three.js e le nuvole li carica solo questa pagina, in `vendor/three/` e `stanza/`; le altre pagine non cambiano. Per rigenerare le nuvole dopo una modifica alla scena, apri `render_artefatti.blend` ed esegui `tools/esporta_stanza.py` (Text Editor › Run Script). Lo script scrive `stanza/stanza.json` e, per ogni sala, `<sala>.bin` più `<sala>_pianta.bin`. Colori e luce li legge Cycles dai materiali veri (immagini, procedurali, ombre, rimbalzi, schermi accesi). Con `STANZA_SALE=sala2` riesporta una sola sala. Le sale, gli oggetti attivi e le loro camere sono elencati in cima allo script.
 
 La simulazione gira nella tavola. La console le manda i gesti e riceve lo stato (`js/link.js`, BroadcastChannel).
 
@@ -31,7 +32,7 @@ La tavola è disegnata sulle coordinate del riferimento (2576 × 1449) e si scal
 | frecce su uno slider (console) | ±2, con Maiusc ±10 |
 | `C` (tavola) | apre la console in una finestra |
 | `T` (tavola) | apre il trattato in una finestra |
-| `1` `2` `3` · `I` · `H` (trattato) | formato del ledwall (9:16, 1:2, 1:3) · inverti · nascondi il banco |
+| `1` `2` `3` · `I` · `H` (trattato) | formato del ledwall (9:16, 1:2, 1:3) · inverti · nascondi il banco (`trattato.html?ledwall`: solo la colonna, a tutta pagina) |
 | manopola sopra gli slider (console) · `1` `2` `3` (tavola) | livello della tavola: 1 territorio, 2 + presenze, 3 + conflitti (si parte da 3) |
 | `R` / **reset** | tutto a 50 |
 | `D` (tavola) | debug: valori, ancore, statistiche, MIDI/seriale |
@@ -106,6 +107,12 @@ trattato.html           Trattato generativo, Atto I
 css/trattato.css        trattato
 js/trattato.js          testo marcato, due modifiche (voce, riformulazione), banco
 trattato/               docs (TRATTATO.md, PROTOTIPO_ATTO1.md), riferimenti, prototipo originale
+stanza.html             le sale dell'allestimento come nuvole di punti, con il trattato sugli schermi
+css/stanza.css          stanza
+js/stanza.js            nuvole di punti (pixel fissi, bordi che si sfaldano), sale, oggetti attivi, pianta, transizioni, schermi CSS3D
+stanza/                 nuvole esportate da Blender (stanza.json, sala1/sala2 .bin e _pianta.bin)
+vendor/three/           three.js 0.170 in locale (solo per stanza.html)
+tools/esporta_stanza.py esporta le nuvole da Blender
 css/style.css           tavola
 css/console.css         console
 data/lessinia.js        griglia e vettori reali (generato)
@@ -148,11 +155,13 @@ La BCF2000 si collega alla **tavola** (`index.html`), dove gira la simulazione. 
 
 **Encoder 1: livello della tavola.** Come la manopola della console, a tre posizioni: un gesto, un livello. Basta un minimo movimento per passare al livello successivo o precedente; una rotazione lunga sposta comunque di un solo livello. Il gesto finisce dopo una pausa di 180 ms (`GESTO_MS`) (1 territorio, 2 presenze, 3 conflitti). L'anello di LED mostra il livello: 5, 10 o 15 LED accesi, anche quando il livello cambia dalla console o dai tasti `1` `2` `3`. Sulla BCF2000 l'anello dell'encoder 1 va impostato in modo **barra** nel preset. Il CC dell'encoder si regola in `DN.config.MIDI.ENCODER` (di default CC 10 sul canale 1; per verificarlo, girare l'encoder in `tools/midi-monitor.html`).
 
+**Encoder 2–8: avanti e indietro.** Non servono: i loro anelli fanno di continuo una barra che si riempie e si svuota, tutti sincronizzati. I CC degli encoder vanno indicati in `DN.config.MIDI.ANELLI.CC` (di default 2–8 sul canale 1) e gli anelli vanno impostati in modo **barra** nel preset. Un CC che coincide con un fader, l'encoder 1 o un tasto non viene mai mandato, per non muovere un motore. `ANELLI.ATTIVA: false` spegne l'animazione.
+
 **Fader di *Canis lupus*.** Si possono toccare, ma il gesto non entra nel sistema: mentre la mano è sul fader il motore non spinge, quando la mano si stacca il motore lo riporta dove lo vuole il sistema.
 
 **Modi della BCF2000** (`DN.config.MIDI.MODO`, di default `auto`: il modo si riconosce dal primo fader mosso):
 
-- **BC standard** (`cc`): Control Change, in uno di due schemi riconosciuti da soli: fader *n* = CC 7 sul canale *n* (preset da mixer, `CC_PER_CANALE`), oppure fader su CC 81–88 sul canale 1 (`CC_PRIMO`, `CC_CANALE`). In questo modo la BCF2000 non dice quando la mano tocca o lascia il fader: il fader si considera lasciato dopo 700 ms senza movimento (`RILASCIO_MS`).
+- **BC standard** (`cc`): Control Change, in uno di due schemi riconosciuti da soli: fader *n* = CC 7 sul canale *n* (preset da mixer, `CC_PER_CANALE`), oppure fader su CC 81–88 sul canale 1 (`CC_PRIMO`, `CC_CANALE`). In questo modo la BCF2000 non dice quando la mano tocca o lascia il fader: il fader si considera lasciato dopo 700 ms senza movimento (`RILASCIO_MS`). I fader che devono tornare indietro si considerano lasciati dopo 300 ms (`RILASCIO_BLOCCATO_MS`). Finché la mano è sul fader il motore non lavora; i fader che devono tornare indietro (quelli di *Canis lupus*, e tutti durante l'attesa) tornano poi in una corsa sola. In modo Mackie Control (`mc`) il tocco è esatto e il ritorno parte appena la mano si stacca.
 - **Mackie Control** (`mc`): fader in pitch bend a 14 bit sui canali 1–8, tocco sulle note 104–111. Presa e rilascio sono esatti: finché la mano è sul fader il motore non lo muove. **È il modo consigliato per l'installazione.** Si sceglie all'accensione della BCF2000 (vedi il manuale Behringer).
 
 **Calibrazione dei fader fisici.** Se un fader legge male la propria posizione, si corregge in `DN.config.MIDI.CALIBRAZIONE` con il numero del fader fisico (1–8) e il minimo e il massimo che legge davvero (in valori MIDI 0–127, da `tools/midi-monitor.html`). La correzione è solo hardware: la simulazione continua a vedere 0–100. **Oggi il fader 4 (ALLEVARE) legge 11 invece di 0 in fondo alla corsa ed è calibrato `[11, 127]`**: dopo la riparazione va tolta quella riga. Il codice è in `js/input.js` (`_daFader`, `_aFader`), con i commenti per passare a una correzione non lineare.
