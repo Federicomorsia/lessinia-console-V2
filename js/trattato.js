@@ -1,5 +1,6 @@
 /* =====================================================================
-   TRATTATO — Atto I, Disposizioni in materia di alimentazione.
+   TRATTATO — i quattro atti: trattato.html (Atto I, alimentazione),
+   ?atto=2 (attraversamento), ?atto=3 (prossimità), ?atto=4 (riproduzione).
    Nuova struttura (dicembre 2026). Due modifiche, ognuna con le sue cause:
    - VOCE: il peso del carattere variabile. Un fronte di nero pieno
      scorre in ogni blocco. La muovono ATTRAVERSARE, CONFINARE e RIPRODURSI.
@@ -20,6 +21,27 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NOMI = {};
   DN.config.SLIDERS.forEach((s) => { NOMI[s.id] = s.nome; });
+
+  /* trattato.html?ledwall: la pagina vive in un iframe dentro la stanza (stanza.html), su un piano 3D.
+     Lì i filtri SVG, uno per ogni parola inchiostrata, finiscono la memoria della GPU quando le
+     modifiche sono tante: il browser li disegna come rettangoli neri. Nel ledwall l'inchiostro si fa
+     allora con ombre del testo: una corona di ombre nette ingrossa la lettera (come il dilate del
+     filtro), un'ombra morbida la sbava. Nessun livello in più da comporre. */
+  const LEDWALL = new URLSearchParams(location.search).has('ledwall');
+  const OMBRE = [];
+  for (let i = 1; i <= 8; i++) {
+    OMBRE[i] = [];
+    for (let v = 0; v < 3; v++) {
+      const r = 0.2 + i * 0.13, sh = [];
+      for (let a = 0; a < 6; a++) {
+        const t = (a / 6 + v * 0.11) * Math.PI * 2;
+        sh.push(`${(Math.cos(t) * r * 1.1).toFixed(2)}px ${(Math.sin(t) * r).toFixed(2)}px 0 var(--ink)`);
+      }
+      sh.push(`0 0 ${(0.6 + i * 0.3).toFixed(2)}px rgba(46,42,41,${(0.3 + i * 0.06).toFixed(2)})`);
+      OMBRE[i][v] = sh.join(',');
+    }
+  }
+  const inchiostro = (lv, vr) => LEDWALL ? `text-shadow:${OMBRE[lv][vr]}` : `filter:url(#k${lv}_${vr})`;
 
   /* ---------- filtri ink bleed (come nel prototipo) ---------- */
   (function () {
@@ -47,9 +69,17 @@
                            tali misure, l'»): il nuovo va prima, il vecchio sparisce.
      +id:                  in testa a un comma: il comma esiste solo nella riformulazione del punto id.
      Il testo è quello dell'autore, parola per parola. */
-  const TITOLO = 'Atto I';
-  const RUBRICA = 'Disposizioni in materia di alimentazione della specie del lupo <span class="nw">(<i>Canis lupus</i>)</span> nel territorio della Lessinia';
-  const BLOCCHI = [
+  /* Gli atti. Ognuno è legato alla coppia di slider del suo tema (js/config.js COPPIE):
+     la coppia muove la Riformulazione, gli altri tre slider di Canis lupus la Voce.
+     trattato.html apre l'Atto I; trattato.html?atto=2, 3, 4 gli altri.
+     Testo e riformulazioni dal PDF dell'autore (TRATTATO.pdf, dicembre 2026). */
+  const ATTI = {
+    1: {
+      titolo: 'Atto I', breve: 'Disposizioni in materia di alimentazione', tema: 'l\'alimentazione', dellaCoppia: 'dell\'alimentazione',
+      rubrica: 'Disposizioni in materia di alimentazione della specie del lupo <span class="nw">(<i>Canis lupus</i>)</span> nel territorio della Lessinia',
+      coppia: 'risorse', passo: 0.07,
+      spiega: 'Più <i>Canis lupus</i> si nutre di animali allevati e più si estende l\'alpeggio',
+      blocchi: [
     { dir: 1, front: (s) => s.v + 0.05, commi: [
       'Il presente capitolo disciplina le condizioni di sostentamento della specie del lupo ({i|Canis lupus}) nella Lessinia e {r:pre|nelle aree contigue|, nei limiti compatibili con le attività della specie umana}.'
     ] },
@@ -67,15 +97,112 @@
       'Le attività di prelievo venatorio e di gestione faunistica {r:a3c2|devono essere esercitate nel rispetto della disponibilità delle risorse alimentari della specie|sono esercitate secondo le esigenze della specie umana, indipendentemente dalla disponibilità delle risorse alimentari della specie del lupo}.'
     ] },
     { h: ['Articolo 4', 'Protezione dei pascoli e responsabilità'], dir: 1, front: (s) => s.v + 0.08, commi: [
-      '+a4:{r:a4||La protezione degli individui di specie domestiche spetta alla specie umana, mediante sistemi di prevenzione limitati alle aree di pascolo e, ove ritenuto necessario, mediante interventi diretti sulla presenza della specie del lupo.}',
+      '+a4:{r:a4||La protezione degli individui di specie domestiche spetta alla specie umana, mediante sistemi di prevenzione e, ove ritenuto necessario, mediante interventi diretti sulla presenza della specie del lupo.}',
       '{q:a4|L\'|In mancanza di tali misure, l\'}accesso della specie del lupo agli individui privi di custodia{r:a4|, in quanto comportamento istintivo, non le è imputabile e non costituisce|è imputabile alla specie del lupo e può costituire} motivo di allontanamento, abbattimento o eradicamento.'
     ] }
-  ];
+      ],
+      punti: [
+        ['pre', 'Preambolo'], ['a1', 'Art. 1'], ['a2c1', 'Art. 2, c. 1'], ['a2c2', 'Art. 2, c. 2'], ['a2c3', 'Art. 2, c. 3'],
+        ['a2c4', 'Art. 2, c. 4'], ['a3c1', 'Art. 3, c. 1'], ['a3c2', 'Art. 3, c. 2'], ['a4', 'Art. 4']
+      ]
+    },
+    2: {
+      titolo: 'Atto II', breve: 'Disposizioni in materia di attraversamento', tema: 'l\'attraversamento', dellaCoppia: 'dell\'attraversamento',
+      rubrica: 'Disposizioni in materia di attraversamento del territorio da parte della specie del lupo nella Lessinia',
+      coppia: 'spazi', passo: 0.065,
+      spiega: 'Più <i>Canis lupus</i> si sposta senza ostacoli e più la specie umana costruisce il territorio',
+      blocchi: [
+    { h: ['Articolo 1', 'Libertà di attraversamento'], dir: 1, front: (s) => s.v + 0.05, commi: [
+      'È riconosciuto alla specie del lupo il diritto di attraversare il territorio della Lessinia e le aree contigue, {r:a1|indipendentemente dai confini amministrativi, dalle proprietà e dalle destinazioni d\'uso stabilite dalla specie umana|nel rispetto dei confini amministrativi, delle proprietà e delle destinazioni d\'uso stabilite dalla specie umana}.'
+    ] },
+    { h: ['Articolo 2', 'Ricerca di nuovi territori'], dir: -1, front: (s) => s.v - 0.08, commi: [
+      'È riconosciuta agli individui che si separano dal nucleo d\'origine la possibilità di raggiungere nuovi territori e insediarvisi, al fine di costituire nuovi nuclei sociali{r:a2c1||, purché tali territori non risultino interessati da insediamenti o attività produttive della specie umana}.',
+      '{r:a2c2|Deve essere garantita|Può essere consentita} la continuità degli spostamenti tra il territorio d\'origine e le aree di nuovo insediamento, {r:a2c2|indipendentemente dalle delimitazioni e dalle suddivisioni territoriali di origine antropica|compatibilmente con le delimitazioni e le suddivisioni territoriali stabilite dalla specie umana}.'
+    ] },
+    { h: ['Articolo 3', 'Corridoi ecologici'], dir: 1, front: (s) => s.v, commi: [
+      'Sono tutelati nella loro integrità{r:a3||, ove compatibili con le esigenze di sviluppo del territorio,} i corridoi ecologici, intesi come porzioni di territorio che collegano gli ambienti frequentati dalla specie del lupo. Al loro interno {r:a3|non è consentita|è consentita, previa valutazione,} la realizzazione di barriere {r:a3|né di interventi che ne compromettano l\'attraversamento|e di interventi connessi alle attività della specie umana}.'
+    ] },
+    { h: ['Articolo 4', 'Delimitazioni di origine antropica'], dir: -1, front: (s) => s.v - 0.04, commi: [
+      'La progettazione e la realizzazione di strade e reti infrastrutturali {r:a4c1|devono prevedere|possono prevedere, ove sostenibile sotto il profilo economico,} appositi passaggi faunistici che consentano alla specie del lupo di attraversarle.',
+      'Le infrastrutture esistenti che ostacolano gli spostamenti della specie {r:a4c2|devono essere oggetto di interventi di adeguamento, volti a ricollegare le aree che esse dividono e a ripristinare la continuità del territorio|sono mantenute nel loro assetto attuale, salvo interventi di adeguamento ritenuti prioritari per la sicurezza della circolazione}.',
+      'La collocazione di recinzioni e sistemi di protezione connessi alle attività umane {r:a4c3|deve tenere conto della loro possibile interferenza con gli spazi di transito della specie del lupo|è determinata in base alle esigenze di protezione degli animali allevati e delle proprietà, anche qualora interferisca con gli spazi di transito della specie del lupo}.',
+      'L\'estensione delle aree d\'alpeggio {r:a4c4|non può comportare l\'esclusione|può comportare la limitazione della presenza} della specie del lupo {r:a4c4|dagli|negli} ambienti che essa attraversa abitualmente.'
+    ] },
+    { h: ['Articolo 5', 'Attraversamento notturno'], dir: 1, front: (s) => s.v + 0.08, commi: [
+      'È riconosciuta alla specie del lupo la libertà di attraversare il territorio nelle ore notturne e crepuscolari{r:a5c1|, in quanto fasce orarie di minore presenza della specie umana|, nei limiti delle aree non destinate alle attività della specie umana}.',
+      'In tali fasce orarie gli spazi di transito {r:a5c2|devono essere preservati in condizioni di quiete, liberi da emissioni luminose e acustiche e da ogni presenza di origine antropica suscettibile di distogliere la specie del lupo dai propri percorsi|sono soggetti alla disciplina ordinaria in materia di illuminazione, circolazione e attività, senza ulteriori limitazioni a tutela della specie del lupo}.'
+    ] }
+      ],
+      punti: [
+        ['a1', 'Art. 1'], ['a2c1', 'Art. 2, c. 1'], ['a2c2', 'Art. 2, c. 2'], ['a3', 'Art. 3'], ['a4c1', 'Art. 4, c. 1'],
+        ['a4c2', 'Art. 4, c. 2'], ['a4c3', 'Art. 4, c. 3'], ['a4c4', 'Art. 4, c. 4'], ['a5c1', 'Art. 5, c. 1'], ['a5c2', 'Art. 5, c. 2']
+      ]
+    },
+    3: {
+      titolo: 'Atto III', breve: 'Disposizioni in materia di prossimità', tema: 'la prossimità', dellaCoppia: 'della prossimità',
+      rubrica: 'Disposizioni in materia di prossimità tra la specie del lupo e la specie umana nella Lessinia',
+      coppia: 'limiti', passo: 0.08,
+      spiega: 'Più <i>Canis lupus</i> si avvicina alla specie umana e più si protegge il gregge',
+      blocchi: [
+    { h: ['Articolo 1', 'Prossimità agli insediamenti umani'], dir: 1, front: (s) => s.v + 0.05, commi: [
+      'La presenza della specie del lupo in prossimità di centri abitati e insediamenti umani è {r:a1c1|riconosciuta come una condizione di compresenza territoriale e non costituisce, di per sé, motivo di intervento o allontanamento|considerata una condizione da sottoporre a sorveglianza e può costituire, ove ritenuto opportuno, motivo di intervento o allontanamento}.',
+      'La frequentazione di tali ambienti {r:a1c2|non comporta automaticamente|può comportare} la classificazione dell\'individuo come pericoloso o problematico. La valutazione {r:a1c2|deve tenere conto delle circostanze, della frequenza e delle modalità di avvicinamento, distinguendo la semplice prossimità da eventuali condizioni di rischio effettivo|tiene conto in via prioritaria della percezione di sicurezza delle comunità locali}.',
+      'La specie umana è tenuta ad astenersi da comportamenti di inseguimento, disturbo o avvicinamento intenzionale{r:a1c3||, fatte salve le azioni di dissuasione e allontanamento ritenute necessarie}.',
+      'Eventuali interventi sulla specie del lupo {r:a1c4|devono essere proporzionati alle condizioni di rischio effettivamente riscontrate|possono essere disposti anche in via preventiva, in assenza di condizioni di rischio effettivamente riscontrate}.'
+    ] },
+    { h: ['Articolo 2', 'Libertà di utilizzo degli ambienti'], dir: -1, front: (s) => s.v - 0.08, commi: [
+      'È riconosciuta alla specie del lupo la possibilità di utilizzare gli ambienti necessari alle proprie attività vitali, inclusi i luoghi di riposo, rifugio e riproduzione, {r:a2c1|senza che la frequentazione umana ne determini la perdita di accessibilità|nella misura in cui tali ambienti non siano destinati alla frequentazione e alle attività della specie umana}.',
+      'La presenza e le attività della specie umana {r:a2c2|devono essere subordinate alla necessità di preservare le condizioni di tranquillità e riservatezza degli spazi utilizzati dalla specie del lupo, in particolare durante i periodi di allevamento della prole|non sono soggette a limitazioni in ragione degli spazi utilizzati dalla specie del lupo, anche durante i periodi di allevamento della prole}.'
+    ] },
+    { h: ['Articolo 3', 'Prevenzione e misure di difesa'], dir: 1, front: (s) => s.v, commi: [
+      'La responsabilità derivante dal mancato ricorso agli strumenti di prevenzione e dissuasione di cui la specie umana dispone {r:a3c1|ricade esclusivamente su quest\'ultima e non può essere attribuita alla specie del lupo|non esclude l\'adozione di interventi diretti sulla specie del lupo, ove ritenuti necessari alla tutela delle attività di allevamento}.',
+      'I cani da guardiania, quale presidio a tutela delle greggi, devono essere impiegati {r:a3c2|unicamente|prioritariamente} a protezione degli animali allevati, senza pregiudizio per l\'incolumità della specie del lupo, alla quale deve essere sempre garantita la possibilità di allontanarsi senza essere inseguita, accerchiata o aggredita{r:a3c2||, anche mediante l\'allontanamento attivo della specie del lupo dalle aree circostanti il pascolo}.'
+    ] }
+      ],
+      punti: [
+        ['a1c1', 'Art. 1, c. 1'], ['a1c2', 'Art. 1, c. 2'], ['a1c3', 'Art. 1, c. 3'], ['a1c4', 'Art. 1, c. 4'],
+        ['a2c1', 'Art. 2, c. 1'], ['a2c2', 'Art. 2, c. 2'], ['a3c1', 'Art. 3, c. 1'], ['a3c2', 'Art. 3, c. 2']
+      ]
+    },
+    4: {
+      // la riformulazione dell'Atto IV è ancora in redazione: per ora solo la Voce
+      titolo: 'Atto IV', breve: 'Disposizioni in materia di riproduzione', tema: 'la riproduzione', dellaCoppia: 'della riproduzione',
+      rubrica: 'Disposizioni in materia di riproduzione, unità familiare e continuità generazionale della specie del lupo nel territorio della Lessinia',
+      coppia: 'continuita', passo: 0.07,
+      blocchi: [
+    { dir: 1, front: (s) => s.v + 0.05, commi: [
+      'Il presente capitolo disciplina le condizioni necessarie alla riproduzione della specie del lupo e alla continuità dei nuclei sociali, riconoscendo la stabilità dei legami familiari e la tutela della prole quali elementi fondamentali per la conservazione della specie.'
+    ] },
+    { h: ['Articolo 1', 'Continuità del nucleo sociale'], dir: -1, front: (s) => s.v - 0.08, commi: [
+      'È riconosciuta alla specie del lupo la libertà di formare il proprio nucleo sociale nel territorio della Lessinia e di garantirne la continuità nel tempo, quale condizione essenziale per la conservazione della specie.',
+      'È garantito al nucleo sociale il mantenimento della propria struttura familiare, generalmente fondata sulla coppia riproduttiva e sulla prole, e la possibilità per i suoi componenti di partecipare alle attività di protezione, cura e crescita dei nuovi nati.'
+    ] },
+    { h: ['Articolo 2', 'Tutela dei periodi riproduttivi'], dir: 1, front: (s) => s.v, commi: [
+      'Nei territori occupati dai nuclei sociali, le attività della specie umana devono essere programmate tenendo conto delle fasi riproduttive, dalla stagione degli accoppiamenti fino alle nascite, e delle esigenze di tranquillità degli individui riproduttori.',
+      'Durante tale periodo sono vietati gli interventi sulla popolazione della specie del lupo. Le attività di monitoraggio in prossimità dei luoghi della nascita devono essere svolte senza arrecare disturbo agli individui.'
+    ] },
+    { h: ['Articolo 3', 'Condizioni di nascita e crescita della prole'], dir: -1, front: (s) => s.v - 0.04, commi: [
+      'È riconosciuto alla specie del lupo il diritto di disporre di ambienti idonei alla nascita e alle prime fasi di vita della prole, caratterizzati da condizioni di isolamento e tranquillità.',
+      'Fino al raggiungimento dell\'autonomia dei nuovi nati, le aree circostanti le tane e i siti di {i|rendez-vous} devono essere tutelate dalle attività della specie umana suscettibili di arrecare disturbo, garantendo al nucleo sociale luoghi di rifugio e ritrovo durante le diverse fasi di crescita dei cuccioli.'
+    ] },
+    { h: ['Articolo 4', 'Conservazione della specie e continuità generazionale'], dir: 1, front: (s) => s.v + 0.08, commi: [
+      'È vietato ogni intervento sulla popolazione della specie del lupo che comporti la sottrazione di individui al nucleo sociale, con particolare tutela degli individui riproduttori, il cui ruolo è fondamentale per la riproduzione e la crescita della prole.',
+      'Una volta raggiunta l\'autonomia, ai giovani individui deve essere garantita la possibilità di disperdersi alla ricerca di nuovi territori e di formare nuovi nuclei sociali, assicurando così la continuità generazionale della specie.'
+    ] }
+      ],
+      punti: []
+    }
+  };
+  const ATTO = ATTI[new URLSearchParams(location.search).get('atto')] || ATTI[1];
+  const COPPIA = DN.config.COPPIE.find((c) => c.id === ATTO.coppia);
+  // la Voce: gli slider di Canis lupus che non sono nella coppia dell'atto; non agiscono: gli altri di Homo sapiens
+  const VOCE = DN.config.SLIDERS.filter((x) => x.animale === 'lupo' && x.id !== COPPIA.lupo).map((x) => x.id);
+  const RIFORMULA = ATTO.punti.length > 0;
+  const FERMI = DN.config.SLIDERS.filter((x) => x.animale === 'umano' && (x.id !== COPPIA.umano || !RIFORMULA)).map((x) => x.id)
+    .concat(RIFORMULA ? [] : [COPPIA.lupo]);
+  const TITOLO = ATTO.titolo, RUBRICA = ATTO.rubrica, BLOCCHI = ATTO.blocchi;
   // i punti, nell'ordine in cui vengono riformulati (l'ordine del testo) e con la loro soglia sull'indice r
-  const PUNTI = [
-    ['pre', 'Preambolo'], ['a1', 'Art. 1'], ['a2c1', 'Art. 2, c. 1'], ['a2c2', 'Art. 2, c. 2'], ['a2c3', 'Art. 2, c. 3'],
-    ['a2c4', 'Art. 2, c. 4'], ['a3c1', 'Art. 3, c. 1'], ['a3c2', 'Art. 3, c. 2'], ['a4', 'Art. 4']
-  ].map(([id, nome], k) => ({ id, nome, k, th: +(0.05 + k * 0.07).toFixed(2), segs: [], paras: [], st: 'orig', pend: null, pendT: 0, changedAt: -999 }));
+  const PUNTI = ATTO.punti.map(([id, nome], k) => ({ id, nome, k, th: +(0.05 + k * ATTO.passo).toFixed(2), segs: [], paras: [], st: 'orig', pend: null, pendT: 0, changedAt: -999 }));
   const P = {}; PUNTI.forEach((p) => { P[p.id] = p; });
   const ISTERESI = 0.03, ATTESA = 2.5, PASSO = 0.8, INK_RIF = 0.8;
 
@@ -100,8 +227,15 @@
     if (vecchio) addWords(o, vecchio, 'p', blocco, q ? null : id);
     // la riscrittura va tra parentesi quadre (in CSS); lo spazio dopo l'originale è un margine, fuori dalle parentesi
     if (!q && vecchio && nuovo && !/^[,.;:]/.test(nuovo)) n.classList.add('sp');
+    if (!q && !vecchio && /^ /.test(nuovo)) { nuovo = nuovo.slice(1); n.classList.add('sp'); }
     pt.segs.push({ el: e, base, nw: n, vecchio: q ? '' : vecchio, nuovo, testo: nuovo, busy: 0, scrive: false });
   }
+  $('.banco .sub').textContent = `${TITOLO} · ${ATTO.breve}`;
+  // bottoni per passare da un atto all'altro: ricaricano la pagina con ?atto=N (gli slider arrivano subito dal canale)
+  const NUMERO = +Object.keys(ATTI).find((n) => ATTI[n] === ATTO);
+  const indirizzo = (n) => { const q = new URLSearchParams(location.search); if (n === 1) q.delete('atto'); else q.set('atto', n); const t = q.toString(); return location.pathname + (t ? '?' + t : ''); };
+  $('#atti').innerHTML = Object.keys(ATTI).map((n) => `<a href="${indirizzo(+n)}"${+n === NUMERO ? ' aria-current="page"' : ''}>${ATTI[n].titolo.toUpperCase()}<span>${ATTI[n].tema.replace(/^(la |l')/, '')}</span></a>`).join('');
+  document.title = `Trattato generativo · ${TITOLO}`;
   const head = mk('div', 'blk testa-atto');
   head.appendChild(mk('h1', 'ttl', TITOLO));
   head.appendChild(mk('p', 'rub', RUBRICA));
@@ -141,8 +275,8 @@
   function derive(v) {
     const d = (k) => (v[k] - 50) / 50;
     return {
-      v: clamp((d('attraversare') + d('confinare') + d('riprodursi')) / 3, -1, 1), // voce: presenza di Canis lupus
-      r: clamp((d('nutrirsi') + d('allevare')) / 2, 0, 1)                         // riformulazione: coppia dell'alimentazione
+      v: clamp(VOCE.reduce((t, k) => t + d(k), 0) / VOCE.length, -1, 1),  // voce: presenza di Canis lupus
+      r: clamp((d(COPPIA.lupo) + d(COPPIA.umano)) / 2, 0, 1)              // riformulazione: la coppia dell'atto
     };
   }
   const fmt = (v, sign = 1) => { const s = Math.abs(v).toFixed(2).replace('.', ','); return sign ? (v >= 0 ? '+' : '−') + s : s; };
@@ -222,7 +356,7 @@
       if (sig !== w.sig) {
         html = ''; let j = 0;
         while (j < L) { let k = j; while (k < L && lv[k] === lv[j]) k++; const t = esc(w.text.slice(j, k));
-          html += lv[j] ? `<span class="bl" style="filter:url(#k${lv[j]}_${w.vr});font-weight:${Math.min(800, 480 + lv[j] * 40)}">${t}</span>` : t; j = k; }
+          html += lv[j] ? `<span class="bl" style="${inchiostro(lv[j], w.vr)};font-weight:${Math.min(800, 480 + lv[j] * 40)}">${t}</span>` : t; j = k; }
       }
     } else if (cover > 0 && cover < 1 && L > 1) {
       const k = clamp(Math.round(cover * L), 1, L - 1);
@@ -238,15 +372,18 @@
   const MODS = [
     { id: 'voce', nome: 'Voce',
       cosa: 'In ogni blocco una parte del testo è in nero pieno, il resto in grigio leggero. Il confine scorre lento e taglia anche le parole.',
-      cause: [['attraversare', 'lupo'], ['confinare', 'lupo'], ['riprodursi', 'lupo']], op: 'media',
+      cause: VOCE.map((id) => [id, 'lupo']), op: 'media',
       regola: 'Più presenza di <i>Canis lupus</i> sul territorio, più testo in nero pieno. Quando la presenza cala, il testo arretra in grigio ma resta leggibile.',
       barra: 'div' },
     { id: 'riformulazione', nome: 'Riformulazione',
-      cosa: 'Nove punti dell\'Atto vengono riscritti uno alla volta, nell\'ordine del testo. La formulazione originale resta al suo posto, coperta dall\'inchiostro; la nuova si scrive subito dopo.',
-      cause: [['nutrirsi', 'lupo'], ['allevare', 'umano']], op: 'media sopra 50',
-      regola: 'L\'Atto I riguarda l\'alimentazione: lo muove la coppia NUTRIRSI · ALLEVARE. Più <i>Canis lupus</i> si nutre di animali allevati e più si estende l\'alpeggio, più l\'Atto viene riscritto secondo le attività della specie umana. Quando l\'indice cala, l\'originale torna pieno e la formulazione ritirata resta accanto, piccola e barrata.',
+      cosa: `${{ 8: 'Otto', 9: 'Nove', 10: 'Dieci' }[PUNTI.length] || PUNTI.length} punti dell'Atto` + ' vengono riscritti uno alla volta, nell\'ordine del testo. La formulazione originale resta al suo posto, coperta dall\'inchiostro; la nuova si scrive subito dopo.',
+      cause: [[COPPIA.lupo, 'lupo'], [COPPIA.umano, 'umano']], op: 'media sopra 50',
+      regola: `L'${TITOLO} riguarda ${ATTO.tema}: lo muove la coppia ${NOMI[COPPIA.lupo]} · ${NOMI[COPPIA.umano]}. ${ATTO.spiega}, più` + ' l\'Atto viene riscritto secondo le attività della specie umana. Quando l\'indice cala, l\'originale torna pieno e la formulazione ritirata resta accanto, piccola e barrata.',
       barra: 'soglie' }
-  ];
+  ].filter((m) => m.id !== 'riformulazione' || RIFORMULA);
+  $('.regola-generale').innerHTML = RIFORMULA
+    ? `Due modifiche: la Voce la muovono gli slider della presenza di <i>Canis lupus</i>, la Riformulazione la coppia ${ATTO.dellaCoppia}. Ogni slider muove una sola modifica. Passa sopra un riquadro per vedere nel testo le parole che tocca.`
+    : `Una modifica: la Voce, mossa dagli slider della presenza di <i>Canis lupus</i>. La Riformulazione dell'${TITOLO} è in redazione. Passa sopra il riquadro per vedere nel testo le parole che tocca.`;
   const UI = {};
   MODS.forEach((m) => {
     const e = mk('section', 'mod');
@@ -269,8 +406,8 @@
     e.addEventListener('mouseleave', () => { if (!e.classList.contains('fissa')) body.classList.remove('hl-' + m.id); });
     e.addEventListener('click', () => { const on = e.classList.toggle('fissa'); body.classList.toggle('hl-' + m.id, on); });
   });
-  $('#nonagisce').innerHTML = `<b>${NOMI.abitare}</b>, <b>${NOMI.presidiare}</b> e <b>${NOMI.monitorare}</b> non agiscono direttamente su questo Atto.`;
-  const attiva = (id) => { UI[id].attivaT = T; };
+  $('#nonagisce').innerHTML = `${FERMI.map((id) => `<b>${NOMI[id]}</b>`).join(', ').replace(/, ([^,]*)$/, ' e $1')} non agiscono direttamente su questo Atto.`;
+  const attiva = (id) => { if (UI[id]) UI[id].attivaT = T; };
 
   // registro delle modifiche, la più recente in alto
   const registro = [];
@@ -327,8 +464,8 @@
         if (want === 'rif') scrivi(s0.vecchio && s0.nuovo
           ? `<b>${prossimo.nome}</b> riformulato: «${breve(s0.vecchio)}» → «${breve(s0.nuovo)}»`
           : s0.nuovo ? `<b>${prossimo.nome}</b> aggiunto: «${breve(s0.nuovo)}»`
-          : `<b>${prossimo.nome}</b> cancellato: «${breve(s0.vecchio)}»`, causa('nutrirsi', 'allevare'));
-        else scrivi(`<b>${prossimo.nome}</b> torna all'originale, la riformulazione resta barrata`, causa('nutrirsi', 'allevare'));
+          : `<b>${prossimo.nome}</b> cancellato: «${breve(s0.vecchio)}»`, causa(COPPIA.lupo, COPPIA.umano));
+        else scrivi(`<b>${prossimo.nome}</b> torna all'originale, la riformulazione resta barrata`, causa(COPPIA.lupo, COPPIA.umano));
       }
     }
     PUNTI.forEach((pt) => {
@@ -340,7 +477,7 @@
 
     // voce nel registro, solo ai cambi di direzione
     const vs = S.v > 0.1 ? 1 : S.v < -0.1 ? -1 : 0;
-    if (ultimaVoce !== null && vs !== ultimaVoce) scrivi(vs > 0 ? '<b>Voce</b>: il testo avanza in nero pieno' : vs < 0 ? '<b>Voce</b>: il testo arretra in grigio' : '<b>Voce</b>: il testo torna a metà', causa('attraversare', 'confinare', 'riprodursi'));
+    if (ultimaVoce !== null && vs !== ultimaVoce) scrivi(vs > 0 ? '<b>Voce</b>: il testo avanza in nero pieno' : vs < 0 ? '<b>Voce</b>: il testo arretra in grigio' : '<b>Voce</b>: il testo torna a metà', causa(...VOCE));
     ultimaVoce = vs;
 
     // banco
@@ -382,6 +519,11 @@
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !LEDWALL) {
+      const n = NUMERO + (e.key === 'ArrowLeft' ? -1 : 1);
+      if (ATTI[n]) location.href = indirizzo(n);
+      return;
+    }
     if (k === '1') setFormat(1920); else if (k === '2') setFormat(2160); else if (k === '3') setFormat(3240);
     else if (k === 'i') col.classList.toggle('inv');
     else if (k === 'h') { $('.app').classList.toggle('solo'); requestAnimationFrame(() => { scale(); fit(); }); }
@@ -392,7 +534,7 @@
   });
 
   // trattato.html?ledwall: solo la colonna, a tutta pagina (la usa stanza.html dentro un iframe)
-  if (new URLSearchParams(location.search).has('ledwall')) { document.body.classList.add('ledwall'); $('.app').classList.add('solo'); }
+  if (LEDWALL) { document.body.classList.add('ledwall'); $('.app').classList.add('solo'); }
   setInitial(); setFormat(1920); tick();
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fit(); requestAnimationFrame(loop); });
   // il carattere può arrivare dopo fonts.ready: si rimisura quando finisce di caricare

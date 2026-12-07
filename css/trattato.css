@@ -56,10 +56,9 @@ body { background: var(--page); color: var(--fg); font-family: var(--f-jet); ove
 
 /* struttura dell'Atto: ogni blocco (intestazione + commi) resta compatto, lo spazio libero va tra i blocchi */
 .blk { display: flex; flex-direction: column; gap: .5em; }          /* tra un comma e l'altro */
-.testa-atto { gap: .35em; margin-bottom: auto; text-align: center; align-items: center; }
+.testa-atto { gap: .35em; margin-bottom: 2.2em; text-align: center; align-items: center; }   /* gli articoli subito sotto, dopo un ampio bianco */
 .testa-atto .rub { max-width: 30em; }
-.rub .nw { white-space: nowrap; }   /* epigrafe: righe centrate e non troppo lunghe */   /* titolo e sottotitolo in alto, come epigrafe; gli articoli scendono in basso */
-.body.fitting .testa-atto { margin-bottom: 0; }    /* nella misura il blocco resta compatto */
+.rub .nw { white-space: nowrap; }   /* epigrafe: righe centrate e non troppo lunghe */
 .rub { font-size: 1.15em; line-height: 1.15; font-weight: 400; font-style: italic; letter-spacing: -.01em; color: var(--ink); }
 .rub i { font-style: normal; }                                     /* il nome scientifico in tondo dentro il corsivo */
 .ah { font-size: 1.35em; line-height: 1.05; font-weight: 700; letter-spacing: -.012em; color: var(--ink); margin-bottom: .05em; }
@@ -86,6 +85,14 @@ body { background: var(--page); color: var(--fg); font-family: var(--f-jet); ove
 .banco { min-width: 0; height: calc(100vh - 40px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
 .testa h1 { font: 800 40px/1 var(--f-jet); letter-spacing: -1px; margin: 0; }
 .testa .sub { margin: 6px 0 0; font-size: 15px; }
+/* scelta dell'atto: quattro bottoni, l'atto aperto è pieno */
+.atti { display: flex; gap: 6px; margin: 12px 0 0; }
+.atti a { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 6px 8px 7px; border: 1.3px solid #3A3A3A;
+  color: var(--fg); text-decoration: none; font-size: 13px; font-weight: 800; letter-spacing: .02em; }
+.atti a span { font-family: var(--f-plex); font-weight: 400; font-size: 11px; letter-spacing: 0; color: var(--muted); }
+.atti a:hover { background: var(--well); }
+.atti a[aria-current] { background: var(--fg); color: var(--page); }
+.atti a[aria-current] span { color: var(--line); }
 .collegamento { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
 .collegamento.attivo::before { content: "● "; color: var(--rosso); }
 .collegamento.assente::before { content: "○ "; }

@@ -53,7 +53,7 @@ body[data-modo="animazione"] .sale button, body[data-modo="animazione"] .angolo 
   background: #000; opacity: var(--velo, 0); }
 .schermo::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: radial-gradient(circle at 50% 50%, transparent 52%, rgba(30, 26, 24, .16) 62%);
-  background-size: 3px 3px; mix-blend-mode: multiply; opacity: var(--griglia, 0); }
+  background-size: 3px 3px; opacity: var(--griglia, 0); }   /* niente mix-blend-mode: sopra un iframe in 3D costa un livello in più */
 .schermo > iframe, .schermo > h2, .schermo > p { position: relative; }
 .schermo iframe { width: 1080px; height: 1920px; border: 0; display: block; background: var(--paper); overflow: hidden; }
 .schermo.redazione { display: flex; flex-direction: column; align-items: center; padding-top: 36px;

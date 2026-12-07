@@ -13,15 +13,15 @@
    - Transizioni: la sala compare e scompare come una sfera di punti che
      cresce (o si stringe) attorno alla camera, con il bordo che si sfalda;
      la camera entra con uno zoom esponenziale.
-   - Sui 4 schermi del ledwall (Sala 1): l'Atto I è trattato.html?ledwall
-     in un iframe, vivo; gli altri atti sono in redazione. L'iframe si
-     svuota quando si esce dalla Sala 1.
+   - Sui 4 schermi del ledwall (Sala 1): i quattro atti, ognuno
+     trattato.html?ledwall&atto=N in un iframe, vivo. Gli iframe si
+     svuotano quando si esce dalla Sala 1.
    ===================================================================== */
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
 import { CSS3DRenderer, CSS3DObject } from '../vendor/three/CSS3DRenderer.js';
 
-const ATTI_SRC = ['trattato.html?ledwall', null, null, null];
+const ATTI_SRC = [1, 2, 3, 4].map((n) => 'trattato.html?ledwall' + (n > 1 ? '&atto=' + n : ''));
 const FONDO = 0x000000;
 const PUNTO_PX = 1.8;   // diametro di un punto in pixel dello schermo, uguale a ogni distanza
 const FPS = 30;         // a riposo la nuvola respira piano: 30 fotogrammi bastano
