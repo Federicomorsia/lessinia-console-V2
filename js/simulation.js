@@ -1,90 +1,135 @@
 /* =====================================================================
-   SIMULATION — dinamica degli slider, stato del territorio, bisogni.
-   Tutte le formule dello stato derivato e dei bisogni stanno qui, in
-   calcolaStato(): è il punto unico da calibrare.
+   SIMULATION — dinamica degli slider, elementi del territorio, necessità.
+   Gli elementi si calcolano solo in calcolaElementi(), in
+   calcolaStato() le necessità: sono i due punti da calibrare.
    ===================================================================== */
 (function (DN) {
   'use strict';
   const U = DN.util;
   const c = (v) => U.clamp(v, 0, 100);
 
+  // 50 + Σ peso × (x − 50), tra 0 e 100: la forma comune di elementi e necessità
+  const combina = (pesi, x) => {
+    const out = {};
+    for (const k in pesi) {
+      let t = 50;
+      for (const id in pesi[k]) t += pesi[k][id] * (x[id] - 50);
+      out[k] = c(t);
+    }
+    return out;
+  };
+
   /* -------------------------------------------------------------------
-     Stato del territorio e bisogni, dai valori degli slider.
-     v: valori degli 8 slider (0–100)
-     corridoiAperti: quota (0–100) di corridoi aperti o tollerati,
-                     misurata sulla mappa dal modulo corridors.
+     Gli 8 elementi del territorio. Tutti con la stessa forma:
+       elemento = 50 + Σ peso × (slider − 50), tra 0 e 100.
+     Leggono solo gli slider (Homo sapiens e Canis lupus), mai altri
+     elementi né la mappa: la catena va dagli slider alla mappa.
      ------------------------------------------------------------------- */
-  function calcolaStato(v, corridoiAperti) {
-    const { allevare, costruire, proteggere, abbattere, predare, disperdersi, avvicinarsi, fareBranco } = v;
-    const s = {};
+  const ELEMENTI = {
+    selvaggina:     { nutrirsi: +0.50, monitorare: +0.20, abitare: -0.20 },
+    infrastrutture: { abitare: +0.80, allevare: +0.10 },
+    corridoi:       { attraversare: +0.60, abitare: -0.30, presidiare: -0.10 },
+    cani:           { presidiare: +0.70, allevare: +0.20, confinare: +0.10 },
+    incontri:       { confinare: +0.60, abitare: +0.20, allevare: +0.10 },
+    uccisioni:      { monitorare: +0.60, abitare: +0.20, confinare: +0.20 },
+    branchi:        { riprodursi: +0.60, monitorare: -0.30, abitare: -0.10 },
+    animali:        { allevare: +0.70, presidiare: +0.20, nutrirsi: -0.20 }
+  };
 
-    // --- territorio ---------------------------------------------------
-    s.pascolo = c(15 + 0.70 * allevare);            // più bestiame, più pascolo
-    s.infrastrutture = c(costruire);
-    s.lupi = c(0.6 * fareBranco + 0.2 * disperdersi - 0.5 * abbattere + 35);
-    // Bonus opzionale: branchi stabili che cacciano il selvatico tengono
-    // basso il carico di ungulati e il bosco si rinnova.
-    s.bonusBosco = 8 * (s.lupi / 100) * (1 - predare / 100) * (fareBranco / 100);
-    s.bosco = c(100 - 0.6 * s.pascolo - 0.35 * s.infrastrutture + s.bonusBosco);
-    // il presidio non aumenta le greggi, ma le rende più al sicuro e quindi più durature
-    s.greggi = c(allevare * (0.6 + 0.4 * proteggere / 100));
-    // abbattere toglie lupi e quindi lascia crescere cervi, caprioli, cinghiali
-    s.ungulati = c(40 + 0.4 * s.bosco - 0.5 * s.lupi * (1 - predare / 100) + 0.3 * abbattere);
-    s.cani = c(0.5 * proteggere + 0.3 * costruire);  // guardiania + cani vaganti
-    // lupi soli, vicini ai paesi, dove ci sono cani: aumenta l'ibridazione
-    s.ibridazione = c(avvicinarsi * (s.cani / 100) * (1 - fareBranco / 100) * 1.5);
+  function calcolaElementi(v) { return combina(ELEMENTI, v); }
 
-    // --- variabili di supporto ----------------------------------------
-    s.corridoiAperti = c(corridoiAperti);
-    s.conflitto = c(0.4 * predare * s.greggi / 100 + 0.3 * avvicinarsi + 0.3 * abbattere);
-    s.mortalitaStradale = c(s.infrastrutture * disperdersi / 100);
-    s.dispersioneRiuscita = c(disperdersi * s.corridoiAperti / 100);
+  /* -------------------------------------------------------------------
+     Necessità: quattro per specie (risorse, spazi, limiti, continuita).
+     Stessa forma degli elementi:
+       necessità = 50 + Σ peso × (elemento − 50), tra 0 e 100.
+     Leggono solo gli elementi, mai gli slider. Con tutto a 50 le due
+     specie sono a 50: la parità di scala viene dalla forma.
+     ------------------------------------------------------------------- */
+  const NECESSITA = {
+    umano: {
+      risorse:    { animali: +0.60, infrastrutture: +0.20, cani: -0.20 },
+      spazi:      { infrastrutture: +0.60, animali: +0.40 },
+      limiti:     { cani: +0.50, incontri: -0.30, branchi: -0.20 },
+      continuita: { animali: +0.50, infrastrutture: +0.30, branchi: -0.20 }
+    },
+    lupo: {
+      risorse:    { selvaggina: +0.60, animali: +0.20, cani: -0.20 },
+      spazi:      { corridoi: +0.50, infrastrutture: -0.30, animali: -0.20 },
+      limiti:     { uccisioni: -0.50, incontri: -0.30, infrastrutture: -0.20 },
+      continuita: { branchi: +0.50, uccisioni: -0.30, corridoi: +0.20 }
+    }
+  };
 
-    // --- bisogni dell'umano -------------------------------------------
-    const um = {};
-    um.cibo = c(0.5 * s.greggi + 0.3 * (100 - s.ungulati) + 0.2 * (100 - predare * allevare / 100));
-    um.spazio = c(0.6 * s.infrastrutture + 0.4 * s.pascolo);
-    um.sicurezza = c(100 - (0.4 * predare * s.greggi / 100 + 0.3 * avvicinarsi + 0.3 * s.ungulati * s.infrastrutture / 100));
-    // continuità delle comunità e del mestiere
-    um.discendenza = c(0.4 * um.cibo + 0.3 * (100 - s.conflitto) + 0.3 * proteggere);
-
-    // --- bisogni del lupo ---------------------------------------------
-    // Calibrazione (vedi README): i pesi originali 0.6 / 0.4 tenevano il cibo
-    // del lupo sempre sotto 60, rompendo la parità di scala con l'umano.
-    // Qui: dieta = quota selvatica × disponibilità di ungulati
-    //            + quota domestica × greggi accessibili (non presidiate).
-    const lu = {};
-    lu.cibo = c(1.0 * s.ungulati * (1 - predare / 100) + 1.2 * s.greggi * (predare / 100) * (1 - proteggere / 100));
-    lu.spazio = c(0.5 * s.bosco + 0.5 * s.corridoiAperti - 0.3 * s.infrastrutture);
-    lu.sicurezza = c(100 - (0.5 * abbattere + 0.3 * s.mortalitaStradale + 0.2 * avvicinarsi * abbattere / 100));
-    // Calibrazione: 0.5 / 0.3 -> 0.6 / 0.4 per la stessa ragione di scala.
-    lu.discendenza = c(0.6 * fareBranco + 0.4 * s.dispersioneRiuscita - 0.4 * s.ibridazione);
-
-    return { territorio: s, umano: um, lupo: lu };
+  function calcolaStato(v) {
+    const e = calcolaElementi(v);
+    return { elementi: e, umano: combina(NECESSITA.umano, e), lupo: combina(NECESSITA.lupo, e) };
   }
 
   /* -------------------------------------------------------------------
-     Dinamica: ogni slider non tenuto va verso il suo target.
+     Dinamica per gesti. Il sistema si muove solo dentro un gesto e
+     subito dopo; poi resta fermo fino al gesto successivo.
+
+     Inizio del gesto: il primo cambiamento di uno slider di Homo sapiens
+     fatto da una sorgente (console, MIDI, seriale). Si salvano le
+     posizioni di partenza di tutti gli slider di Homo sapiens.
+     Durante il gesto, a ogni cambiamento:
+       - Homo sapiens spinto (non mosso dal gesto):
+           target = partenza + Σ_i W[i][j] · (v_i − partenza_i)
+         (le catene, es. ABITARE → ALLEVARE → PRESIDIARE, si risolvono qui);
+       - Canis lupus, formula assoluta, sulle posizioni d'arrivo:
+           target = 50 + Σ_i W[i][j] · (v_i − 50).
+     Risposta uno alla volta: durante il gesto gli slider spinti restano
+     fermi (i target si calcolano, ma nessuno si muove). Quando la mano è
+     ferma da RISPOSTA_ATTESA_MS (o lascia lo slider), gli slider da
+     spostare partono uno alla volta, a catena, la spinta più grande per
+     prima: il successivo parte quando il precedente è arrivato
+     (RISPOSTA_ARRIVO della sua corsa) e sono passati almeno
+     RISPOSTA_SFALSAMENTO_MS dalla sua partenza. Al suo turno ognuno va
+     dritto alla posizione d'arrivo (costante di tempo CORSA_MS). Se la
+     mano riprende a muoversi, chi non è ancora partito resta fermo e
+     aspetta la pausa successiva. mete[j] è dove lo slider va adesso:
+     il target se è libero, la posizione attuale se aspetta il turno
+     (la leggono i motori e la console).
+     Fine del gesto: lo slider viene lasciato, oppure FINE_GESTO_MS senza
+     cambiamenti. Gli slider spinti finiscono la corsa e si fermano.
+     Gesto concluso: finito, nessuno slider tenuto e tutti gli slider fermi
+     sul target. A ogni gesto concluso cresce gestiConclusi (lo legge main
+     per estrarre gli eventi di quel momento).
+
+     contributi[j] = [{ da: i, c }]: spostamento (punti) che il legame i → j
+     produce nel gesto corrente. Li leggono la console (frecce, aloni) e il
+     verbale; restano fermi a fine gesto. versione cresce a ogni ricalcolo.
      ------------------------------------------------------------------- */
   class Simulation {
     constructor(cfg, bus) {
       this.cfg = cfg;
       this.bus = bus;
       this.ids = cfg.SLIDERS.map((s) => s.id);
+      this.umani = cfg.SLIDERS.filter((s) => s.manovrabile !== false).map((s) => s.id);
+      this.delLupo = cfg.SLIDERS.filter((s) => s.manovrabile === false).map((s) => s.id);
       this.motion = {};   // velocità del sistema per slider (unità/s), per l'alone
-      this.ids.forEach((id) => { this.motion[id] = 0; });
-      this.corridoiAperti = 60;
-      // MEMORIA: ogni slider ha un'ancora, il suo punto di riposo. Parte da 50;
-      // quando lo lasci diventa la posizione in cui l'hai lasciato, e lì resta:
-      // il sistema non si muove da solo, risponde solo ai gesti.
-      this.ancore = {};
-      this.ids.forEach((id) => { this.ancore[id] = 50; });
-      // spinte correnti: contributi[j] = [{ da: i, c: w·(v_i − 50) }, ...]
       this.contributi = {};
-      this.ids.forEach((id) => { this.contributi[id] = []; });
-      bus.on('release', (id) => this._fissaAncora(id));
-      bus.on('reset', () => { this.ids.forEach((id) => { this.ancore[id] = 50; }); });
-      this.result = calcolaStato(bus.values, this.corridoiAperti);
+      this._targets = {};
+      this.ids.forEach((id) => { this.motion[id] = 0; this.contributi[id] = []; this._targets[id] = bus.values[id]; });
+      this.versione = 0;
+      this.gesto = null;  // { partenza: {id: valore}, mossi: Set, ultimo: ms }
+      this.gestiConclusi = 0;
+      this._inCorso = false;  // un gesto è iniziato e non è ancora concluso
+      this._ultimoCambio = -Infinity;
+      this._coda = null;      // { t0, turni: {id: ms di partenza} }
+      this._liberi = new Set(this.ids);   // slider che possono andare verso il target
+      this.mete = Object.assign({}, this._targets);
+
+      bus.on('set', (id) => this._cambio(id));
+      bus.on('release', () => this._forseFine());
+      bus.on('reset', () => {
+        this.gesto = null; this._inCorso = false; this.gestiConclusi = 0;
+        this.ids.forEach((id) => { this._targets[id] = bus.values[id]; this.contributi[id] = []; this.motion[id] = 0; });
+        this._coda = null; this._liberi = new Set(this.ids); this._ultimoCambio = -Infinity;
+        Object.assign(this.mete, this._targets);
+        this.versione++;
+      });
+      this.result = calcolaStato(bus.values);
     }
 
     peso(i, j) {
@@ -92,62 +137,134 @@
       return !e ? 0 : typeof e === 'number' ? e : e.w;
     }
 
-    spinta(j) {
-      let s = 0;
-      for (const i of this.ids) {
-        const w = this.peso(i, j);
-        if (w) s += w * (this.bus.values[i] - 50);
+    get targets() { return this._targets; }
+
+    /* uno slider di Homo sapiens cambia per mano di una sorgente */
+    _cambio(id) {
+      if (!this.gesto) {
+        // chi è ancora in corsa dal gesto precedente parte da dove si sarebbe fermato
+        const partenza = {};
+        // (anche lo slider afferrato: _targets non è ancora aggiornato, vale la posizione di prima)
+        this.umani.forEach((h) => { partenza[h] = this._targets[h]; });
+        this.gesto = { partenza, mossi: new Set(), ultimo: 0 };
       }
-      return s;
+      this._inCorso = true;
+      this.gesto.mossi.add(id);
+      this.gesto.ultimo = this._ultimoCambio = performance.now();
+      // la mano si muove: chi non è ancora arrivato si ferma e aspetta la pausa
+      this._coda = null;
+      this._liberi.clear();
+      this._calcola();
     }
 
-    /* Lo slider rilasciato resta lì: l'ancora è la posizione meno le spinte attuali,
-       così target = posizione nel momento del rilascio. */
-    _fissaAncora(id) {
-      this.ancore[id] = U.clamp(this.bus.values[id] - this.spinta(id), 0, 100);
+    /* lo slider viene lasciato: il gesto finisce se nessuno slider del gesto è ancora tenuto */
+    _forseFine() {
+      const g = this.gesto;
+      if (g && ![...g.mossi].some((id) => this.bus.isHeld(id))) this.gesto = null;
     }
 
-    get targets() { return this._targets || {}; }
-
-    tick() {
-      const T = this.cfg.TEMPO, bus = this.bus, ids = this.ids;
-      const dt = 1 / T.TICK_HZ;
-
-      const v = bus.values;
-      const next = {}, targets = {};
-      ids.forEach((j) => {
-        const lista = [];
-        for (const i of ids) {
+    _calcola() {
+      const v = this.bus.values, g = this.gesto, p = g.partenza;
+      const fine = {};
+      this.umani.forEach((h) => { fine[h] = g.mossi.has(h) ? v[h] : p[h]; });
+      // Homo sapiens spinto: partenza + spostamenti delle sorgenti (iterato per le catene)
+      const spinti = this.umani.filter((h) => !g.mossi.has(h));
+      for (let n = 0; n < 12; n++) {
+        let delta = 0;
+        spinti.forEach((j) => {
+          let t = p[j];
+          this.umani.forEach((i) => { if (i !== j) t += this.peso(i, j) * (fine[i] - p[i]); });
+          t = U.clamp(t, 0, 100);
+          delta = Math.max(delta, Math.abs(t - fine[j]));
+          fine[j] = t;
+        });
+        if (delta < 0.01) break;
+      }
+      const contributi = {};
+      this.ids.forEach((j) => { contributi[j] = []; });
+      spinti.forEach((j) => {
+        this.umani.forEach((i) => {
+          const w = i !== j && this.peso(i, j);
+          if (w) contributi[j].push({ da: i, c: w * (fine[i] - p[i]) });
+        });
+      });
+      // Canis lupus: formula assoluta sulle posizioni d'arrivo di Homo sapiens
+      this.delLupo.forEach((j) => {
+        let t = 50;
+        this.umani.forEach((i) => {
           const w = this.peso(i, j);
-          if (w) lista.push({ da: i, c: w * (v[i] - 50) });
+          if (!w) return;
+          t += w * (fine[i] - 50);
+          contributi[j].push({ da: i, c: w * (fine[i] - p[i]) });
+        });
+        fine[j] = U.clamp(t, 0, 100);
+      });
+      Object.assign(this._targets, fine);
+      this.contributi = contributi;
+      this.versione++;
+    }
+
+    /* passo degli slider: dt in secondi (chiamato SLIDER_HZ volte al secondo) */
+    tick(dt) {
+      const T = this.cfg.TEMPO, bus = this.bus, v = bus.values;
+      dt = dt || 1 / T.SLIDER_HZ;
+      const k = 1 - Math.exp(-dt * 1000 / T.CORSA_MS);
+      const smorza = Math.pow(0.85, dt * 10), lascia = Math.pow(0.7, dt * 10);
+      const ora = performance.now();
+      if (this.gesto && ora - this.gesto.ultimo > T.FINE_GESTO_MS) this.gesto = null;
+
+      // in mano o mossi dal gesto: seguono la mano, il target è la loro posizione
+      this.ids.forEach((j) => {
+        if (bus.isHeld(j) || (this.gesto && this.gesto.mossi.has(j))) { this._targets[j] = v[j]; this._liberi.add(j); }
+      });
+      // la mano è ferma (o ha lasciato): si prepara la coda delle risposte
+      if (!this._coda && ora - this._ultimoCambio > (T.RISPOSTA_ATTESA_MS || 0)) {
+        const attesa = this.ids.filter((j) => !this._liberi.has(j))
+          .sort((a, b) => Math.abs(this._targets[b] - v[b]) - Math.abs(this._targets[a] - v[a]));
+        const fila = [];
+        attesa.forEach((j) => {
+          if (Math.abs(this._targets[j] - v[j]) < T.SOGLIA_QUIETE) this._liberi.add(j);
+          else fila.push({ id: j, da: v[j] });
+        });
+        this._coda = { fila, n: 0, t: -Infinity };
+      }
+      // a catena: parte il primo; il successivo quando il precedente è arrivato
+      const q = this._coda;
+      while (q && q.n < q.fila.length) {
+        const prec = q.n > 0 ? q.fila[q.n - 1] : null;
+        if (prec) {
+          const corsa = Math.abs(this._targets[prec.id] - prec.da) || 1;
+          const fatto = 1 - Math.abs(this._targets[prec.id] - v[prec.id]) / corsa;
+          if (fatto < (T.RISPOSTA_ARRIVO || 1) || ora - q.t < (T.RISPOSTA_SFALSAMENTO_MS || 0)) break;
         }
-        this.contributi[j] = lista;
-      });
-      ids.forEach((j) => {
-        if (bus.isHeld(j)) { next[j] = v[j]; targets[j] = v[j]; return; }
-        // target[j] = ancora[j] + Σ_i W[i][j] (v[i] − 50)
-        let target = this.ancore[j];
-        for (const o of this.contributi[j]) target += o.c;
-        target = U.clamp(target, 0, 100);
-        targets[j] = target;
-        const d = target - v[j];
+        this._liberi.add(q.fila[q.n].id);
+        q.t = ora; q.n++;
+        break;   // al massimo una partenza per passo
+      }
+
+      this.ids.forEach((j) => {
+        this.mete[j] = this._liberi.has(j) ? this._targets[j] : v[j];
+        if (bus.isHeld(j)) { this.motion[j] *= lascia; return; }
+        if (!this._liberi.has(j)) { this.motion[j] *= smorza; return; }   // aspetta il suo turno
+        const target = this._targets[j], d = target - v[j];
         // vicino al target si ferma del tutto: niente micro-movimenti infiniti
-        next[j] = Math.abs(d) < T.SOGLIA_QUIETE ? target : v[j] + d * T.RESPONSE_RATE;
+        const next = Math.abs(d) < T.SOGLIA_QUIETE ? target : v[j] + d * k;
+        const speed = Math.abs(next - v[j]) / dt;
+        this.motion[j] = this.motion[j] * smorza + speed * (1 - smorza);
+        v[j] = next;
       });
 
-      ids.forEach((j) => {
-        if (bus.isHeld(j)) { this.motion[j] *= 0.7; return; }
-        const speed = Math.abs(next[j] - v[j]) / dt;
-        this.motion[j] = this.motion[j] * 0.85 + speed * 0.15;
-        v[j] = next[j];
-      });
-      this._targets = targets;
+      // gesto concluso: finito, niente in mano, tutti gli slider arrivati
+      if (this._inCorso && !this.gesto && this.ids.every((j) => !bus.isHeld(j) && v[j] === this._targets[j])) {
+        this._inCorso = false;
+        this.gestiConclusi++;
+      }
 
-      this.result = calcolaStato(v, this.corridoiAperti);
+      this.result = calcolaStato(v);
       return this.result;
     }
   }
 
-  DN.simulation = { Simulation, calcolaStato };
+  DN.simulation = { Simulation, calcolaStato, calcolaElementi, ELEMENTI, NECESSITA };
 
 })(window.DN = window.DN || {});

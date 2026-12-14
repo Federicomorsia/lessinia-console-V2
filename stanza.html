@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trattato · stanza</title>
+<meta name="description" content="Le sale dell'allestimento come nuvole di punti, con il Trattato generativo vivo sugli schermi del ledwall.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/stanza.css">
+<!-- three.js resta in locale (vendor/three): la stanza funziona anche senza rete.
+     Lo carica solo questa pagina: tavola, console e trattato non ne sanno nulla. -->
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.min.js" } }
+</script>
+</head>
+<body>
+  <div id="scena"></div>
+  <header class="etichetta">
+    <h1>TRATTATO · STANZA</h1>
+    <p id="stato">carico la sala…</p>
+  </header>
+  <!-- navigazione tra le sale, come nella reference: ‹ sala › in basso al centro -->
+  <nav class="sale" aria-label="Sale">
+    <button id="sala-prec" class="box grigio" hidden aria-label="Sala precedente">‹</button>
+    <button id="sala-nome" class="box bianco" title="Pianta"></button>
+    <button id="sala-succ" class="box grigio" hidden aria-label="Sala successiva">›</button>
+  </nav>
+  <div class="oggetto">
+    <button id="indietro" class="box grigio" hidden></button>
+    <p id="oggetto-nome" class="box bianco" hidden></p>
+  </div>
+  <button id="vai-pianta" class="box grigio angolo">Pianta</button>
+  <p id="puntatore" class="box bianco" hidden></p>
+  <p class="tasti">trascina per girare · clic su un oggetto per avvicinarti · Esc indietro · ← → sale · P pianta · F schermo intero</p>
+  <script type="module" src="js/stanza.js"></script>
+</body>
+</html>

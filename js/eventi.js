@@ -1,28 +1,53 @@
 /* =====================================================================
    EVENTI — il registro dei conflitti della seduta (pannello CONFLITTI).
-   Un calendario simulato avanza di un giorno ogni SECONDI_PER_GIORNO.
-   Ogni giorno, per ogni tipo di conflitto, un evento accade con una
-   probabilità che dipende dallo stato della tavola. Il luogo è una
-   cella di conflitto reale della tavola; il nome è quello del luogo
-   più vicino. Gli eventi sono SIMULATI: non sono uccisioni documentate.
+   Nessun tempo che scorre: gli eventi nascono dai gesti. A ogni gesto
+   concluso (simulation.gestiConclusi) si estraggono una volta gli eventi
+   di quel momento, ciascuno in numero intero casuale (Poisson):
+     □ animale da allevamento ucciso (8a)
+         media = min(3; Σ predazione / Σ predazione di riferimento),
+         riferimento = la somma con tutti gli slider a 50, presa all'avvio:
+         con tutto a 50, in media un □ per gesto;
+         luogo: una cella di pascolo, peso = predazione;
+     × morte di Canis lupus (8b)
+         media = min(2; 0,5 × (Uccisioni/50)²): con tutto a 50, una × ogni
+         due gesti;
+         luogo: dentro zonaLupo, peso = zonaLupo × max(e^(−d strada/1,5),
+         0,6 × vicinanza a paesi o pascoli);
+         causa: "strada" a ≤ 1,5 celle da una strada aperta, altrimenti
+         "abbattimento" (sulla tavola il segno è sempre ×).
+     Per entrambi, una quota (QUOTA_ROSSO) sceglie il luogo solo dentro
+     il rosso del livello 2: la maggior parte cade lì, qualcuno resta isolato.
+   ▽ trappole e // corridoi contesi sono segni fissi sulla tavola
+   (territory.trappole, corridors.nodi), ma cambiano con gli slider: a ogni
+   gesto concluso ogni segno NUOVO (assente al gesto prima) diventa un caso
+     // corridoio conteso: un pascolo conteso (corridors.nodi) a più di
+        4 celle da quelli del gesto prima;
+     ▽ trappola: una trappola a più di 5 celle da quelle del gesto prima
+        (le trappole si ridistribuiscono quando cambia la pressione: chi si
+        sposta di poco resta la stessa trappola).
+   I segni che spariscono non fanno casi.
+   Ogni caso porta un numero progressivo (id) che non torna a zero, e il
+   numero del gesto (momento 1, 2, 3...). Il pannello CONFLITTI legge gli id
+   nuovi e li fa scorrere sulle corsie (js/ui.js).
+   Il nome è quello del luogo più vicino. Gli eventi sono SIMULATI.
    Registro dei testi: LESSICO_TRATTATO.md.
    ===================================================================== */
 (function (DN) {
   'use strict';
   const U = DN.util;
-  const CF = DN.territory.CONFLITTO;
+
+  // quota di □ e × il cui luogo si sceglie dentro il rosso del livello 2.
+  // Con 0 i luoghi seguono solo 8a e 8b; con 1 non ci sono eventi isolati
+  const QUOTA_ROSSO = 0.6;
 
   const NUMERI = ['un', 'due', 'tre', 'quattro', 'cinque'];
   const CL = '<i>Canis lupus</i>';
-  const HS = '<i>Homo sapiens</i>';
 
   // tipo -> icona (stessi segni della legenda) e titolo
   const TIPI = {
-    bestiame: { icona: 'bestiame', titolo: 'Animale da allevamento' },
-    ucciso:   { icona: 'ucciso',   titolo: CL + ' ucciso' },
-    strada:   { icona: 'ucciso',   titolo: CL + ' ucciso in strada' },
-    margine:  { icona: 'conteso',  titolo: 'Margine delle contrade' },
+    bestiame: { icona: 'bestiame', titolo: 'Animale da allevamento ucciso' },
     conteso:  { icona: 'conteso',  titolo: 'Corridoio conteso' },
+    ucciso:   { icona: 'ucciso',   titolo: 'Morte di ' + CL },
     trappola: { icona: 'trappola', titolo: 'Trappola' }
   };
 
@@ -33,82 +58,107 @@
       this.Co = corridors;
       this.D = dati;
       this.rng = U.mulberry32(20121);
-      this.giorno = 0;
-      this.acc = 0;
+      this.momento = 0;         // numero dell'ultimo gesto concluso
       this.lista = [];          // più recente in fondo
       this.versione = 0;
-      const oggi = new Date();
-      this.data0 = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
+      // la tavola all'avvio è con tutti gli slider a 50: è il riferimento di □
+      this.predazioneRif = territory.sommaPredazione || 1;
+      this.quotaRosso = QUOTA_ROSSO;
+      this.seq = 0;             // id dell'ultimo caso: non torna a zero con il reset
+      // segni fissi del gesto prima, per riconoscere quelli nuovi
+      this._nodiPrec = corridors.nodi.map((n) => ({ x: n.x, y: n.y }));
+      this._trappolePrec = territory.trappole.map((t) => ({ x: t.x, y: t.y }));
     }
 
-    reset() { this.lista = []; this.versione++; }
+    reset() { this.lista = []; this.momento = 0; this.versione++; }
 
-    data(g) {
-      const d = new Date(this.data0.getTime() + g * 86400000);
-      const z = (n) => String(n).padStart(2, '0');
-      return `${z(d.getDate())}-${z(d.getMonth() + 1)}-${d.getFullYear()}`;
+    /* numero intero casuale con media m (Poisson, metodo di Knuth) */
+    _poisson(m) {
+      if (!(m > 0)) return 0;
+      const L = Math.exp(-m);
+      let k = 0, p = 1;
+      do { k++; p *= this.rng(); } while (p > L);
+      return k - 1;
     }
 
-    tick(dt, res, v) {
-      const passo = this.cfg.EVENTI.SECONDI_PER_GIORNO;
-      this.acc += dt;
-      while (this.acc >= passo) {
-        this.acc -= passo;
-        this.giorno++;
-        this._giorno(res, v);
-      }
-    }
-
-    /* probabilità giornaliere per tipo */
-    _giorno(res, v) {
-      const st = this.T.stats, s = res.territorio, cs = this.Co.stats || {};
-      const r = (n, k) => n / (n + k);
-      const p = {
-        bestiame: 0.55 * r(st.predazione || 0, 40),
-        margine: 0.35 * r(st.margine || 0, 60),
-        ucciso: (v.abbattere > 50 ? 0.3 * (v.abbattere - 50) / 50 : 0) + 0.2 * r(st.trappola || 0, 60),
-        strada: 0.18 * s.mortalitaStradale / 100,
-        conteso: 0.15 * ((cs.conteso || 0) + (cs.interrotto || 0)) / 100,
-        trappola: 0.15 * (cs.trappola || 0) / 100
+    /* medie per gesto nello stato attuale (le legge anche il debug) */
+    medie(res) {
+      return {
+        bestiame: Math.min(3, this.T.sommaPredazione / this.predazioneRif),
+        ucciso: Math.min(2, 0.5 * Math.pow(res.elementi.uccisioni / 50, 2))
       };
-      for (const tipo in p) {
-        if (this.rng() < p[tipo]) {
-          const e = this._crea(tipo, res);
-          if (e) this._aggiungi(e);
-        }
-      }
+    }
+
+    /* un gesto concluso: gli eventi di questo momento */
+    gesto(res) {
+      this.momento++;
+      const m = this.medie(res);
+      const nB = this._poisson(m.bestiame), nU = this._poisson(m.ucciso);
+      const nuovi = [];
+      for (let k = 0; k < nB; k++) nuovi.push(this._crea('bestiame'));
+      for (let k = 0; k < nU; k++) nuovi.push(this._crea('ucciso'));
+      this._segniNuovi(nuovi);
+      // ordine casuale: le corsie si riempiono mescolate
+      const casi = nuovi.filter(Boolean);
+      for (let k = casi.length - 1; k > 0; k--) { const j = Math.floor(this.rng() * (k + 1)); [casi[k], casi[j]] = [casi[j], casi[k]]; }
+      casi.forEach((e) => this._aggiungi(e));
+      this.versione++;   // anche senza eventi: gli eventi precedenti si attenuano
+    }
+
+    /* // e ▽ comparsi in questo gesto */
+    _segniNuovi(nuovi) {
+      const T = this.T, rng = this.rng, pick = (a) => a[Math.floor(rng() * a.length)];
+      const caso = (tipo, x, y, intensita, testi) => {
+        const luogo = this._luogo(x, y);
+        nuovi.push({
+          tipo, causa: null, icona: TIPI[tipo].icona, titolo: TIPI[tipo].titolo,
+          momento: this.momento, intensita: U.clamp(intensita, 0.05, 1),
+          testo: pick(testi(luogo)), luogo, x, y
+        });
+      };
+      const nodi = this.Co.nodi.map((n) => ({ x: n.x, y: n.y }));
+      nodi.forEach((n) => {
+        if (this._nodiPrec.some((p) => Math.hypot(p.x - n.x, p.y - n.y) < 4)) return;
+        caso('conteso', n.x, n.y, T.attrito, (l) => [
+          `Presso ${l} il corridoio di ${CL} passa a ridosso del pascolo. Il passaggio è annotato da una sola delle parti.`,
+          `Presso ${l} corridoio di ${CL} e pascolo si sovrappongono. Il varco non è stato concordato.`
+        ]);
+      });
+      this._nodiPrec = nodi;
+      // ogni trappola del gesto prima "copre" al massimo una trappola di adesso
+      const libere = this._trappolePrec.slice();
+      T.trappole.forEach((t) => {
+        let k = -1, bd = 5;
+        libere.forEach((p, j) => { const d = Math.hypot(p.x - t.x, p.y - t.y); if (d < bd) { bd = d; k = j; } });
+        if (k >= 0) { libere.splice(k, 1); return; }
+        caso('trappola', t.x, t.y, T.pressione[t.i], (l) => [
+          `Trappola posata presso ${l}, sul passaggio di ${CL} tra pascoli e case. La posa è sottoscritta da una sola specie.`,
+          `Presso ${l} una trappola sul passaggio di ${CL}. Ogni ${CL} ucciso apre un debito.`
+        ]);
+      });
+      this._trappolePrec = T.trappole.map((t) => ({ x: t.x, y: t.y }));
     }
 
     _aggiungi(e) {
+      e.id = ++this.seq;
       this.lista.push(e);
       if (this.lista.length > this.cfg.EVENTI.MAX) this.lista.shift();
-      this.versione++;
     }
 
-    /* una cella di conflitto del tipo dato, scelta con peso = intensità */
-    _cella(tipoCella) {
-      const T = this.T, soglia = this.cfg.TERRITORIO.SOGLIA_CONFLITTO;
+    /* una cella scelta a caso con il peso dato */
+    _scegli(peso) {
+      const T = this.T;
       let tot = 0;
-      for (let i = 0; i < T.N; i++) if (T.tipoConflitto[i] === tipoCella && T.conflitto[i] >= soglia) tot += T.conflitto[i];
+      for (let i = 0; i < T.N; i++) tot += peso(i);
       if (!tot) return null;
       let x = this.rng() * tot;
       for (let i = 0; i < T.N; i++) {
-        if (T.tipoConflitto[i] !== tipoCella || T.conflitto[i] < soglia) continue;
-        x -= T.conflitto[i];
-        if (x <= 0) return { i, x: (i % T.W) + 0.5, y: ((i / T.W) | 0) + 0.5, c: T.conflitto[i] };
+        const w = peso(i);
+        if (!w) continue;
+        x -= w;
+        if (x <= 0) return { i, x: (i % T.W) + 0.5, y: ((i / T.W) | 0) + 0.5, c: Math.min(1, w) };
       }
       return null;
-    }
-
-    /* un punto lungo i corridoi nello stato dato */
-    _corridoio(stati) {
-      const cand = [];
-      (this.Co.percorsi || []).filter((p) => p.disegna).forEach((p) => p.tratti.forEach((t) => {
-        if (stati.includes(t.stato)) cand.push(p.pts[Math.floor((t.da + t.a) / 2)]);
-      }));
-      if (!cand.length) return null;
-      const q = cand[Math.floor(this.rng() * cand.length)];
-      return { x: q[0], y: q[1], c: 0.4 + 0.5 * this.rng() };
     }
 
     _luogo(x, y) {
@@ -119,18 +169,24 @@
       return best || 'Alta Lessinia';
     }
 
-    _crea(tipo, res) {
-      const rng = this.rng, pick = (a) => a[Math.floor(rng() * a.length)];
-      let pos = null;
-      if (tipo === 'bestiame') pos = this._cella(CF.PREDAZIONE);
-      else if (tipo === 'margine') pos = this._cella(CF.MARGINE);
-      else if (tipo === 'ucciso') pos = this._cella(CF.TRAPPOLA) || this._cella(CF.MARGINE) || this._cella(CF.PREDAZIONE);
-      else if (tipo === 'strada') {
-        const n = (this.Co.nodi || []).filter((q) => q.tipo === 'stradale');
-        pos = n.length ? Object.assign({ c: 0.5 + 0.4 * rng() }, pick(n)) : this._corridoio(['interrotto']);
-      } else if (tipo === 'conteso') pos = this._corridoio(['conteso', 'interrotto']);
-      else if (tipo === 'trappola') pos = this._corridoio(['trappola']);
+    _crea(tipo) {
+      const T = this.T, rng = this.rng, pick = (a) => a[Math.floor(rng() * a.length)];
+      let pos = null, causa = null;
+      const peso = tipo === 'bestiame'
+        ? (i) => T.predazione[i]
+        : (i) => {
+          const z = T.zonaLupo[i];
+          return z > 0.02 ? z * Math.max(Math.exp(-T.dStradaTutte[i] / 1.5), 0.6 * T.vicinanza(i)) : 0;
+        };
+      // richiamo verso il rosso del livello 2: con probabilità QUOTA_ROSSO il luogo si
+      // sceglie solo dentro il rosso (stesso peso); altrimenti ovunque, e l'evento può
+      // restare isolato. Se il rosso non offre celle adatte, si sceglie ovunque
+      const cb = T.conflittoMorbido, soglia = DN.territory.SOGLIA_SINTESI;
+      if (rng() < this.quotaRosso) pos = this._scegli((i) => (cb[i] >= soglia ? peso(i) : 0));
+      if (!pos) pos = this._scegli(peso);
       if (!pos) return null;
+      if (tipo === 'ucciso') causa = T.dStradaTutte[pos.i] <= 1.5 ? 'strada' : 'abbattimento';
+      pos.c = Math.min(1, tipo === 'bestiame' ? T.predazione[pos.i] : T.zonaLupo[pos.i]);
 
       const luogo = this._luogo(pos.x, pos.y);
       const intensita = U.clamp(pos.c * (0.75 + 0.35 * rng()), 0.05, 1);
@@ -143,32 +199,26 @@
           `${specie[0].toUpperCase() + specie.slice(1)} e ${CL} sullo stesso pascolo presso ${luogo}: ${quanti} nutrimento per la famiglia di ${CL}.`,
           `Presso ${luogo} ${quanti} ${n === 1 ? 'ucciso' : 'uccisi'} al pascolo incustodito. Ogni animale ucciso apre un debito.`
         ]);
-      } else if (tipo === 'margine') {
-        testo = pick([
-          `${CL} rilevato tra le case di ${luogo}. Nessun contatto registrato.`,
-          `${HS} rilevato vicino ai boschi di ${luogo}. Punto a rischio di conflitto diretto.`
-        ]);
-      } else if (tipo === 'ucciso') {
-        testo = `Un individuo di ${CL} ucciso presso ${luogo}. Ogni ${CL} ucciso apre un debito. Nessun animale risulta creditore.`;
-      } else if (tipo === 'strada') {
+      } else if (causa === 'strada') {
         testo = `Un individuo di ${CL} ucciso da un veicolo presso ${luogo}. L'attraversamento resta segnato sulla carta.`;
-      } else if (tipo === 'conteso') {
-        testo = `Il passaggio di ${CL} presso ${luogo} incontra strade e pascoli. Il corridoio è conteso, non chiuso.`;
-      } else if (tipo === 'trappola') {
-        testo = `Presso ${luogo} il corridoio diventa trappola: chi lo attraversa è esposto all'uccisione.`;
+      } else {
+        testo = `Un individuo di ${CL} abbattuto presso ${luogo}. Ogni ${CL} ucciso apre un debito. Nessun animale risulta creditore.`;
       }
       return {
-        tipo, icona: TIPI[tipo].icona, titolo: TIPI[tipo].titolo,
-        giorno: this.giorno, data: this.data(this.giorno),
+        tipo, causa, icona: TIPI[tipo].icona, titolo: TIPI[tipo].titolo,
+        momento: this.momento,
         intensita, testo, luogo, x: pos.x, y: pos.y
       };
     }
 
-    /* eventi nella finestra del grafico */
-    finestra() {
-      const g0 = this.giorno - this.cfg.EVENTI.FINESTRA_GIORNI;
-      return this.lista.filter((e) => e.giorno > g0);
+    /* eventi degli ultimi n momenti (n gesti) */
+    ultimi(n) {
+      const m0 = this.momento - n;
+      return this.lista.filter((e) => e.momento > m0);
     }
+
+    /* eventi sulla tavola: l'ultimo gesto in evidenza, i due precedenti attenuati */
+    visibili() { return this.ultimi(this.cfg.EVENTI.MOMENTI_EVIDENTI); }
 
     get ultimo() { return this.lista[this.lista.length - 1] || null; }
   }

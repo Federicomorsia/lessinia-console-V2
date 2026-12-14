@@ -2,10 +2,11 @@
 
 Prototipo di console multispecie su due pagine:
 
-- **`index.html`, la tavola**: copia di `reference interfaccia.png`. A sinistra la legenda, al centro la tavola dell'Alta Lessinia, a destra **NECESSITÀ** e **CONFLITTI**. In NECESSITÀ ci sono lo stato della convivenza, i fattori del territorio, i verbi e quattro quadranti (Risorse, Spazi, Limiti, Famiglia): sopra *Homo sapiens*, sotto *Canis lupus*. In CONFLITTI ci sono lo stato del conflitto, il grafico tempo × intensità, l'ultimo evento e il verbale.
-- **`console.html`, gli 8 slider**: 4 azioni di *Homo sapiens* (CONTROLLARE, CUSTODIRE, COSTRUIRE, ALLEVARE) e 4 comportamenti di *Canis lupus* (NUTRIRSI, ATTRAVERSARE, AVVICINARSI, RIPRODURSI). In installazione va su un secondo schermo.
+- **`index.html`, la tavola**: copia di `reference interfaccia.png`. A sinistra la legenda, al centro la tavola dell'Alta Lessinia, a destra **NECESSITÀ** e **CONFLITTI**. In NECESSITÀ ci sono lo stato della convivenza, gli elementi del territorio, i verbi e quattro quadranti (Risorse, Spazi, Limiti, Continuità): sopra *Homo sapiens*, sotto *Canis lupus*. In CONFLITTI ci sono lo stato del conflitto, le quattro corsie dei casi (□ // × ▽) con i contatori della seduta e la tabella con gli ultimi tre casi. Le frasi del verbale (W in `js/config.js`) per ora non sono sulla tavola.
+- **`console.html`, gli 8 slider**: 4 azioni di *Homo sapiens* (MONITORARE, PRESIDIARE, ABITARE, ALLEVARE) e 4 comportamenti di *Canis lupus* (NUTRIRSI, ATTRAVERSARE, CONFINARE, RIPRODURSI). In installazione va su un secondo schermo.
 
-- **`trattato.html`, il Trattato generativo**: l'Atto I. Il testo si modifica con gli stessi slider: la Voce la muovono ATTRAVERSARE, AVVICINARSI e RIPRODURSI; l'Inchiostro NUTRIRSI e ALLEVARE; la Barratura CONTROLLARE; la Riformulazione COSTRUIRE. Accanto alla colonna del ledwall c'è un banco che spiega che cosa modifica ogni slider. Decisioni e storia del prototipo sono in `trattato/docs/PROTOTIPO_ATTO1.md`, il testo integrale in `trattato/docs/TRATTATO.md`.
+- **`trattato.html`, il Trattato generativo**: i quattro atti: `trattato.html` apre l'Atto I (alimentazione), `?atto=2` l'Atto II (attraversamento), `?atto=3` l'Atto III (prossimità), `?atto=4` l'Atto IV (riproduzione). In cima al banco quattro bottoni (o le frecce ← →) passano da un atto all'altro. Testi e riformulazioni vengono da `TRATTATO.pdf`. Il testo si modifica con gli stessi slider. Ogni atto è legato a una coppia: la Riformulazione la muove la coppia dell'atto (Atto I: NUTRIRSI e ALLEVARE, nove punti; Atto II: ATTRAVERSARE e ABITARE, dieci punti; Atto III: CONFINARE e PRESIDIARE, otto punti; Atto IV, RIPRODURSI e MONITORARE: in redazione). I punti vengono riscritti uno alla volta e l'originale resta visibile sotto l'ink bleed. La Voce (peso del carattere) la muovono gli altri tre slider di *Canis lupus*. Accanto alla colonna del ledwall c'è un banco che spiega che cosa modifica ogni slider. Decisioni e storia del prototipo sono in `trattato/docs/PROTOTIPO_ATTO1.md`, il testo integrale in `trattato/docs/TRATTATO.md`.
+- **`stanza.html`, la stanza**: le due sale dell'allestimento ricostruite in Blender e viste come nuvole di punti; la navigazione riprende bidsforsurvival.com. **Sala 1**: il ledwall a 4 pannelli, con i quattro atti vivi, uno per pannello (`trattato.html?ledwall&atto=N` in un iframe, seguono gli slider); poi rack e monitor, fototrappola, stendardi, tavolo e dossier. **Sala 2 · negoziazione**: tavolo, prototipo, teli, stampante, schermo sospeso, proiezione. Si gira attorno al centro della sala (solo rotazione). Un clic su un oggetto porta la camera sulla sua inquadratura (le camere di Blender) e il resto della sala si sfalda; Esc o un clic tornano indietro. ‹ › o le frecce cambiano sala; P o il nome della sala aprono la pianta, con tutte le sale viste da lontano. Si disegna solo la sala in cui si è, e la sua nuvola si scarica quando ci si va; gli iframe del trattato si svuotano fuori dalla Sala 1. L'indirizzo ricorda dove si è (`#sala1`, `#sala2`, `#pianta`). Three.js e le nuvole li carica solo questa pagina, in `vendor/three/` e `stanza/`; le altre pagine non cambiano. Per rigenerare le nuvole dopo una modifica alla scena, apri `render_artefatti.blend` ed esegui `tools/esporta_stanza.py` (Text Editor › Run Script). Lo script scrive `stanza/stanza.json` e, per ogni sala, `<sala>.bin` più `<sala>_pianta.bin`. Colori e luce li legge Cycles dai materiali veri (immagini, procedurali, ombre, rimbalzi, schermi accesi). Con `STANZA_SALE=sala2` riesporta una sola sala. Le sale, gli oggetti attivi e le loro camere sono elencati in cima allo script.
 
 La simulazione gira nella tavola. La console le manda i gesti e riceve lo stato (`js/link.js`, BroadcastChannel).
 
@@ -31,10 +32,9 @@ La tavola è disegnata sulle coordinate del riferimento (2576 × 1449) e si scal
 | frecce su uno slider (console) | ±2, con Maiusc ±10 |
 | `C` (tavola) | apre la console in una finestra |
 | `T` (tavola) | apre il trattato in una finestra |
-| `1` `2` `3` · `I` · `H` (trattato) | formato del ledwall (9:16, 1:2, 1:3) · inverti · nascondi il banco |
-| trascina sulla mappa | sposta la vista |
-| rotellina, pizzico, doppio clic | zoom (fino a 4×), `+` / `−` / `0` da tastiera |
-| `U` (tavola) | mostra o nasconde le uccisioni documentate (dato reale, con il numero di eventi) |
+| `←` `→` (trattato) | atto precedente e successivo |
+| `1` `2` `3` · `I` · `H` (trattato) | formato del ledwall (9:16, 1:2, 1:3) · inverti · nascondi il banco (`trattato.html?ledwall`: solo la colonna, a tutta pagina) |
+| manopola sopra gli slider (console) · `1` `2` `3` (tavola) | livello della tavola: 1 territorio, 2 + presenze, 3 + conflitti (si parte da 3) |
 | `R` / **reset** | tutto a 50 |
 | `D` (tavola) | debug: valori, ancore, statistiche, MIDI/seriale |
 | `F` | schermo intero |
@@ -42,24 +42,24 @@ La tavola è disegnata sulle coordinate del riferimento (2576 × 1449) e si scal
 ## Il pannello
 
 - **Verbi**: il valore dello slider e la direzione dell'ultimo movimento. Il triangolo è pieno mentre lo slider si muove.
-- **Fattori** (Cani da guardiania, Pascolo, … Dispersione): sono le variabili del territorio di `calcolaStato()`. Passandoci sopra si legge il valore, e il piolo diventa rosso mentre il valore cambia.
-- **Quadranti**: le quattro necessità. In alto *Homo sapiens* (tacche nere), in basso *Canis lupus* (tacche brune). Risorse = cibo, Spazi = spazio, Limiti = incolumità, Famiglia = discendenza.
+- **Elementi del territorio**: 4 di *Homo sapiens* sopra i quadranti (Infrastrutture, Cani da guardiania, Animali, Incontri) e 4 di *Canis lupus* sotto (Selvaggina, Corridoi, Branchi, Uccisioni). Tutti hanno la forma `50 + Σ peso × (slider − 50)`, tra 0 e 100, e leggono solo gli slider: si calcolano in `calcolaElementi()` (`js/simulation.js`). Passandoci sopra si legge il valore, e il piolo diventa rosso mentre il valore cambia.
+- **Quadranti**: le quattro necessità, uguali per le due specie: Risorse, Spazi, Limiti, Continuità. In alto *Homo sapiens* (tacche nere), in basso *Canis lupus* (tacche brune). Hanno la forma `50 + Σ peso × (elemento − 50)` e leggono solo gli elementi, mai gli slider (`calcolaStato()` in `js/simulation.js`).
 - **Stato della convivenza**: combina lo squilibrio tra le necessità medie delle due specie e il conflitto. Se la convivenza è stabile, la scritta STABILE è scura e le linee sono dritte. Quando non lo è, la scritta si schiarisce, diventa INSTABILE e le linee vanno a zig-zag.
 - **Stato del conflitto**: 18 barre, quante ne dice il conflitto simulato.
 - **Grafico**: ogni punto è un evento della seduta. Asse x: il tempo (ultime 8 settimane, scorre). Asse y: l'intensità.
 - **Ultimo evento e verbale**: l'ultimo evento simulato (`js/eventi.js`, calendario simulato che parte dalla data di apertura, un giorno ogni 1,5 s) e le frasi più recenti della negoziazione (`DN.config.W`).
-- **Sulla tavola**: □ (animale da allevamento ucciso) e × (*Canis lupus* ucciso) sono gli eventi **simulati** delle ultime settimane. Le uccisioni documentate, reali, si accendono con `U`.
+- **Sulla tavola**: □ (animale da allevamento ucciso) e × (*Canis lupus* ucciso) sono gli eventi **simulati** delle ultime settimane.
 
-Passando il mouse sulla tavola leggi la cella: uso del suolo, presenze, tipo di conflitto e costo per entrambi. Sui nodi e sui quadrati delle uccisioni documentate compaiono le schede.
+Passando il mouse sulla tavola leggi la cella: uso del suolo, presenze, tipo di conflitto e costo per entrambi. Sui nodi e sugli eventi simulati compaiono le schede.
 
 ## Come funziona la negoziazione
 
-1. **Lo slider resta dove lo lasci.** Ogni slider ha un punto di riposo, l'*ancora*. Quando lo rilasci, l'ancora diventa la posizione in cui l'hai lasciato.
-2. **Gli altri rispondono.** Ogni slider che nessuno tiene va verso `ancora + somma delle spinte`. La spinta di A su B è `peso(A→B) × (A − 50)`, con i pesi della matrice in `js/config.js`. Esempio: CUSTODIRE a 10 spinge NUTRIRSI verso bovini e ovicaprini (mandrie e greggi incustodite) e CONTROLLARE in su (più animali uccisi, più richieste di abbattimento).
+1. **Si muovono solo gli slider di *Homo sapiens*.** I quattro di *Canis lupus* si possono afferrare, ma al rilascio tornano dove il sistema li vuole: li sposta solo il sistema. Uno slider lasciato resta dove l'hai messo.
+2. **Gli altri rispondono, durante il gesto.** Solo *Homo sapiens* spinge, con i pesi della matrice in `js/config.js`. All'inizio del gesto si salvano le posizioni di partenza. Uno slider di *Homo sapiens* spinto va a `partenza + peso × spostamento della sorgente` (es. ABITARE → ALLEVARE → PRESIDIARE); uno di *Canis lupus* va a `50 + Σ peso × (sorgente − 50)`. Gli slider spinti arrivano in circa mezzo secondo; mappa, necessità e conflitti seguono in tempo reale. Esempio: PRESIDIARE a 10 spinge NUTRIRSI verso gli animali da allevamento (mandrie e greggi incustodite) e CONFINARE verso la specie umana.
 3. **Si vede chi spinge chi.**
    - Sulla console, linee nere vanno dallo slider che spinge a quelli che rispondono. Lo spessore indica la forza della spinta, ▲/▼ la direzione.
    - Nel riquadro **Verbale**, nella colonna destra, c'è il motivo, in una frase.
-4. **Senza gesti, tutto resta fermo.** Dopo un gesto gli altri slider trovano il loro assetto e si fermano; la tavola non cambia più finché qualcuno non muove uno slider.
+4. **Senza gesti, tutto resta fermo.** Il gesto finisce quando lasci lo slider o dopo 600 ms senza cambiamenti. Gli slider spinti finiscono la corsa e si fermano; la tavola non cambia più finché qualcuno non muove uno slider. Non c'è nessun ritorno verso il centro.
 
 ## La tavola
 
@@ -76,21 +76,20 @@ Passando il mouse sulla tavola leggi la cella: uso del suolo, presenze, tipo di 
 
 **Stile.** La tavola segue `reference interfaccia.png` (`css/style.css`, JetBrains Mono e IBM Plex Mono). Le presenze sono aree piene: beige per *Canis lupus*, grigio per *Homo sapiens*, rosso con alone per i conflitti. La console resta un pannello di sintetizzatore come in `stile slider.png` (`css/console.css`): il LED di ogni modulo è rosso quando lo slider si muove da solo, nero quando è tenuto in mano.
 
-Strade, sentieri, acque, isoipse (TINITALY), malghe e paesi sono vettori reali.
+Strade, sentieri, isoipse (TINITALY), malghe e paesi sono vettori reali.
 
 **Cosa cambia con gli slider:**
 - **ALLEVARE**: sotto 55 i pascoli più lontani dalle malghe si abbandonano e diventano arbusteto. Sopra 55 il pascolo si allarga attorno alle malghe.
-- **COSTRUIRE**: sopra 45 i paesi crescono lungo le strade. Le strade locali più lontane dai paesi si chiudono quando COSTRUIRE scende (*ritirarsi*).
-- **Presenza di *Canis lupus*** (beige): è un campo continuo. Sale con il bosco e la quiete, scende vicino a paesi e strade, è attratta dai pascoli se NUTRIRSI tende a bovini e ovicaprini e mandrie e greggi sono incustodite. L'area mostrata cresce con il numero di lupi. Con RIPRODURSI basso diventa frammentata. AVVICINARSI riduce la distanza che il lupo tiene dai paesi.
+- **ABITARE**: sopra 45 i paesi crescono lungo le strade. Le strade locali più lontane dai paesi si chiudono quando ABITARE scende (*abbandonare il territorio*).
+- **Presenza di *Canis lupus*** (beige): è un campo continuo. Sale con il bosco e la quiete, scende vicino a paesi e strade, è attratta dai pascoli se NUTRIRSI tende a bovini e ovicaprini e mandrie e greggi sono incustodite. L'area mostrata cresce con il numero di lupi. Con RIPRODURSI basso diventa frammentata. CONFINARE riduce la distanza che il lupo tiene dai paesi.
 - **Presenza di *Homo sapiens*** (grigio): paesi, pascoli attivi e strade.
 - **Zone di conflitto** (rosso, l'unico colore d'accento). Sono di tre tipi:
   - *uccisioni di bovini e ovicaprini*: pascolo incustodito dentro la zona del lupo;
-  - *margine delle contrade*: con AVVICINARSI alto;
-  - *trappola* (×): con CONTROLLARE sopra 50, vicino a pascoli e paesi.
+  - *margine delle contrade*: con CONFINARE alto;
+  - *trappola* (×): con MONITORARE sopra 50, vicino a pascoli e paesi.
 
   Dove il pascolo è custodito compare invece un segno senza conflitto registrato.
-- **Corridoi e attraversamenti**: cammini a costo minimo tra le aree di presenza del lupo e verso il bordo della tavola, tanti quanto dice ATTRAVERSARE. Ogni punto in cui una strada aperta taglia un corridoio o un'area del lupo è un attraversamento: *interrotto*, *trappola*, oppure *passaggio per altre specie* se CUSTODIRE è alto.
-- **Uccisioni documentate** (quadrati rossi con il numero di eventi): **dati reali**, non simulati. Vengono da Tabarelli de Fatis 2025 e MUSE–PAT 2023, tramite l'Atlante. Restano fissi e servono a confrontare la simulazione con quello che è successo.
+- **Corridoi e attraversamenti**: cammini a costo minimo tra le aree di presenza del lupo e verso il bordo della tavola, tanti quanto dice ATTRAVERSARE. Ogni punto in cui una strada aperta taglia un corridoio o un'area del lupo è un attraversamento: *interrotto*, *trappola*, oppure *passaggio per altre specie* se PRESIDIARE è alto.
 
 ## Rigenerare i dati o spostare la finestra
 
@@ -105,17 +104,23 @@ La finestra (`W, S, E, N`) e il lato della cella (`CELLA_M`) sono in cima allo s
 ```
 index.html              tavola, legenda, NECESSITÀ, CONFLITTI
 console.html            gli 8 slider
-trattato.html           Trattato generativo, Atto I
+trattato.html           Trattato generativo, Atto I (?atto=2, 3, 4: gli altri atti)
 css/trattato.css        trattato
-js/trattato.js          testo marcato, quattro modifiche, banco
+js/trattato.js          testo marcato, due modifiche (voce, riformulazione), banco
 trattato/               docs (TRATTATO.md, PROTOTIPO_ATTO1.md), riferimenti, prototipo originale
+stanza.html             le sale dell'allestimento come nuvole di punti, con il trattato sugli schermi
+css/stanza.css          stanza
+js/stanza.js            nuvole di punti (pixel fissi, bordi che si sfaldano), sale, oggetti attivi, pianta, transizioni, schermi CSS3D
+stanza/                 nuvole esportate da Blender (stanza.json, sala1/sala2 .bin e _pianta.bin)
+vendor/three/           three.js 0.170 in locale (solo per stanza.html)
+tools/esporta_stanza.py esporta le nuvole da Blender
 css/style.css           tavola
 css/console.css         console
 data/lessinia.js        griglia e vettori reali (generato)
 tools/prepara_dati.py   dai GeoJSON dell'Atlante alla griglia
 js/config.js            matrice W con le frasi delle risposte, tempi, parametri di tavola e corridoi
 js/util.js              rumore, heap, A*, campi di distanza
-js/input.js             SliderBus (stato separato dalla sorgente) + adattatori MIDI e seriale
+js/input.js             SliderBus (stato separato dalla sorgente) + adattatori MIDI (BCF2000) e seriale
 js/link.js              collegamento tavola ↔ console
 js/eventi.js            calendario simulato ed eventi di conflitto
 js/console.js           la pagina degli slider
@@ -137,20 +142,52 @@ js/main.js              simulazione a 10 Hz, disegno a ogni frame
 
 ## Slider fisici
 
-`SliderBus` (`js/input.js`) separa lo stato degli slider dalla sorgente. Ogni tick `emitOutput()` manda le posizioni alle uscite, così i fader motorizzati seguono il sistema. Gli adattatori pronti si collegano dal pannello debug:
+`SliderBus` (`js/input.js`) separa lo stato degli slider dalla sorgente. Ogni tick `emitOutput()` manda le posizioni alle uscite, così i fader motorizzati seguono il sistema. Mouse, tastiera, console a schermo e fader fisici lavorano insieme sullo stesso stato.
 
-- **MIDI**: CC 0–7 in ingresso e in uscita.
-- **Seriale** (Web Serial, 115200 baud): righe `allevare:73`, più `touch:allevare:1/0` facoltativi.
+### Behringer BCF2000
+
+La BCF2000 si collega alla **tavola** (`index.html`), dove gira la simulazione. Funziona anche con `console.html` chiusa; se è aperta, gli slider a schermo seguono i fader e viceversa.
+
+1. Collega la BCF2000 via USB e apri la tavola in **Chrome o Edge** da `http://localhost` o `http://127.0.0.1` (Web MIDI non funziona da `file://` né in Safari o Firefox). Tavola e console vanno aperte dallo stesso indirizzo, altrimenti non si parlano.
+2. Al primo avvio il browser chiede il permesso per i dispositivi MIDI: consentilo. La tavola si collega da sola (`DN.config.MIDI.AUTO`) e aggancia la BCF2000 anche se la colleghi dopo. In alternativa: pannello debug (`D`) → *collega MIDI*.
+3. Lo stato è nel pannello debug (righe `MIDI`, messaggi ricevuti, tick al secondo) e nell'intestazione di `console.html` (*fader MIDI collegati*). Per vedere i messaggi grezzi del preset caricato: `tools/midi-monitor.html`.
+
+**Fader 1→8**, da sinistra a destra, come sulla console a schermo: MONITORARE · PRESIDIARE · ABITARE · ALLEVARE | NUTRIRSI · ATTRAVERSARE · CONFINARE · RIPRODURSI. Si cambia con `DN.config.MIDI.ORDINE`.
+
+**Encoder 1: livello della tavola.** Come la manopola della console, a tre posizioni: un gesto, un livello. Basta un minimo movimento per passare al livello successivo o precedente; una rotazione lunga sposta comunque di un solo livello. Il gesto finisce dopo una pausa di 180 ms (`GESTO_MS`) (1 territorio, 2 presenze, 3 conflitti). L'anello di LED mostra il livello: 5, 10 o 15 LED accesi, anche quando il livello cambia dalla console o dai tasti `1` `2` `3`. Sulla BCF2000 l'anello dell'encoder 1 va impostato in modo **barra** nel preset. Il CC dell'encoder si regola in `DN.config.MIDI.ENCODER` (di default CC 10 sul canale 1; per verificarlo, girare l'encoder in `tools/midi-monitor.html`).
+
+**Encoder 2–8: avanti e indietro.** Non servono: i loro anelli fanno di continuo una barra che si riempie e si svuota, tutti sincronizzati. I CC degli encoder vanno indicati in `DN.config.MIDI.ANELLI.CC` (di default 2–8 sul canale 1) e gli anelli vanno impostati in modo **barra** nel preset. Un CC che coincide con un fader, l'encoder 1 o un tasto non viene mai mandato, per non muovere un motore. `ANELLI.ATTIVA: false` spegne l'animazione.
+
+**Fader di *Canis lupus*.** Si possono toccare, ma il gesto non entra nel sistema: mentre la mano è sul fader il motore non spinge, quando la mano si stacca il motore lo riporta dove lo vuole il sistema.
+
+**Modi della BCF2000** (`DN.config.MIDI.MODO`, di default `auto`: il modo si riconosce dal primo fader mosso):
+
+- **BC standard** (`cc`): Control Change, in uno di due schemi riconosciuti da soli: fader *n* = CC 7 sul canale *n* (preset da mixer, `CC_PER_CANALE`), oppure fader su CC 81–88 sul canale 1 (`CC_PRIMO`, `CC_CANALE`). In questo modo la BCF2000 non dice quando la mano tocca o lascia il fader: il fader si considera lasciato dopo 700 ms senza movimento (`RILASCIO_MS`). I fader che devono tornare indietro si considerano lasciati dopo 300 ms (`RILASCIO_BLOCCATO_MS`). Finché la mano è sul fader il motore non lavora; i fader che devono tornare indietro (quelli di *Canis lupus*, e tutti durante l'attesa) tornano poi in una corsa sola. In modo Mackie Control (`mc`) il tocco è esatto e il ritorno parte appena la mano si stacca.
+- **Mackie Control** (`mc`): fader in pitch bend a 14 bit sui canali 1–8, tocco sulle note 104–111. Presa e rilascio sono esatti: finché la mano è sul fader il motore non lo muove. **È il modo consigliato per l'installazione.** Si sceglie all'accensione della BCF2000 (vedi il manuale Behringer).
+
+**Calibrazione dei fader fisici.** Se un fader legge male la propria posizione, si corregge in `DN.config.MIDI.CALIBRAZIONE` con il numero del fader fisico (1–8) e il minimo e il massimo che legge davvero (in valori MIDI 0–127, da `tools/midi-monitor.html`). La correzione è solo hardware: la simulazione continua a vedere 0–100. **Oggi il fader 4 (ALLEVARE) legge 11 invece di 0 in fondo alla corsa ed è calibrato `[11, 127]`**: dopo la riparazione va tolta quella riga. Il codice è in `js/input.js` (`_daFader`, `_aFader`), con i commenti per passare a una correzione non lineare.
+
+**Seduta e tasti 91/92** (`js/seduta.js`, `MIDI.TASTI` e `SEDUTA` in `js/config.js`). All'apertura la tavola è *in attesa*: i fader di *Homo sapiens* non muovono il sistema. Il tasto CC 91 ("debug") azzera la seduta, muove i fader in un'onda sinusoidale da sinistra a destra (le barre a tacche del pannello vanno 0 → 100 → 0 → valore della seduta) e apre la negoziazione. Il tasto CC 92 la chiude: avviso *in stampa*, poi dopo `RITORNO_MS` (4 s) la seduta si azzera e si torna in attesa. I tasti della BCF2000 sono on/off: ogni messaggio vale come pressione e la spia la decide la tavola (accesa = tasto da premere). La console a schermo resta sempre attiva, per gli esperimenti. Da tastiera sulla tavola: `A` apre, `X` chiude. `SEDUTA.ATTIVA: false` salta l'attesa.
+
+**Movimento dei motori.** Mentre la mano si muove, gli slider in risposta restano fermi. Quando la mano è ferma da `RISPOSTA_ATTESA_MS`, partono uno alla volta, a catena (la spinta più grande per prima): il successivo parte quando il precedente è quasi arrivato (`RISPOSTA_ARRIVO`) e dopo almeno `RISPOSTA_SFALSAMENTO_MS` dalla sua partenza (`TEMPO` in `js/config.js`). Al suo turno ogni motore riceve una posizione sola, quella d'arrivo, e ci arriva con la sua corsa continua, come i fader di *Canis lupus* quando la mano si stacca. Tavola e console a schermo seguono la stessa sequenza. L'uscita gira al passo degli slider (`SLIDER_HZ`) e manda solo i valori cambiati.
+
+Quando il fader si muove sotto il motore rimanda la sua posizione: l'adattatore la riconosce e non la scambia per una mano (`ECO_MS`).
+
+**Finestre coperte.** Chrome rallenta i timer delle pagine nascoste o coperte. Gli orologi della simulazione girano in un Web Worker (`orologio()` in `js/main.js`), così la tavola e i motori rispondono anche quando davanti c'è la console.
+
+### Altri dispositivi
+
+- **MIDI generico**: imposta in `DN.config.MIDI` `DISPOSITIVO` (parte del nome della porta, `null` = tutte), `CC_PRIMO` e `CC_CANALE`.
+- **Seriale** (Web Serial, 115200 baud): righe `allevare:73`, più `touch:allevare:1/0` facoltativi; `livello:2` sceglie il livello della tavola come i tasti `1` `2` `3`.
 
 ## Scelte di modellazione
 
-- **Memoria al posto dell'inerzia.** La versione precedente seguiva alla lettera `target = 50 + Σ W·(v−50)`: ALLEVARE e COSTRUIRE, che nessuno influenza, tornavano subito a 50 e la scelta sembrava rifiutata. Ora la scelta resta e viene riassorbita in minuti.
+- **Gesti al posto dell'inerzia.** Le versioni precedenti facevano scivolare gli slider verso `50 + Σ W·(v−50)`, poi verso un'*ancora*: il sistema tirava verso il centro e smussava le scelte, e il lupo spingeva a sua volta gli umani. Ora conta solo lo spostamento prodotto dal gesto; quando il gesto finisce, il sistema si ferma.
 - **Presenze, non animali.** Non ci sono simboli di lupi, pecore o cani. La presenza del lupo è un campo simulato e **non rappresenta territori reali**: i territori dei branchi non sono pubblicati, come nota l'Atlante.
-- **Bisogni.** Sono calcolati come prima, dagli slider. La tavola rende visibile dove si pagano, ma non li modifica, tranne `corridoiAperti`, che si misura sui corridoi della tavola.
-- **Calibrazioni ereditate** dalla prima versione: i pesi del cibo e della discendenza del lupo sono alzati per avere la stessa scala dell'umano; c'è un bonus bosco con branchi stabili.
+- **Necessità.** Leggono solo gli elementi, che leggono solo gli slider. La catena va solo dagli slider alla mappa: i corridoi disegnati sulla mappa non tornano nei numeri, e l'elemento Corridoi è una cosa distinta.
+- **Parità di scala.** Con tutti gli slider a 50 elementi e necessità valgono 50 per entrambe le specie: la forma comune `50 + Σ peso × (x − 50)` sostituisce le calibrazioni della prima versione.
 
 ## Limiti noti
 
 - La copertura OSM ha completezza variabile: circa il 4% delle celle è senza dato e resta vuoto come il pascolo.
-- Le posizioni delle uccisioni documentate hanno precisione variabile; è indicata nella scheda.
 - Se la scheda del browser va in background, la simulazione rallenta.

@@ -1,18 +1,34 @@
 /* =====================================================================
    RENDER — la tavola (Canvas 2D), nello stile di "reference interfaccia.png".
-   Sotto: fondo bianco con il pattern del suolo (^^ bosco, // prateria)
-   e le isoipse. Sopra, aree piene con bordo:
-     - presenza di Canis lupus: beige,
-     - presenza di Homo sapiens: grigio,
-     - aree di conflitto: rosso con alone.
-   Il pattern e le isoipse restano visibili dentro le aree, con un colore
-   adatto al fondo (clip sulle aree).
-   Poi: strade (doppia linea), sentieri, corridoi (doppio tratteggio beige,
-   con // rossi se contesi e ▽ se trappola), pascoli (frecce), malghe
-   attive (casetta), eventi della seduta (□ animale da allevamento ucciso,
-   × Canis lupus ucciso), nomi dei paesi.
+   Tre fogli sovrapposti, ognuno ridisegnato solo quando cambia ciò che
+   contiene, poi composti nell'ordine sulla tavola:
+     1. territorio (T.version): come il compositore dell'atlante
+        (reference-mappa-nuova.png) — aree piene di bosco, prateria non
+        pascolata, roccia, abitato (vettori OSM, in cache: si ridisegnano
+        solo al ridimensionamento); sopra, ciò che gli slider cambiano
+        (pascolo attorno alle malghe, margini di bosco resi pascolo, case
+        sparse); isoipse, strade principali e locali aperte, malghe (■ solo
+        se c'è pascolo attorno), nomi dei centri abitati;
+     2. presenze (T.presVersion, Co.version): presenza di Canis lupus
+        (beige con contorno) e di Homo sapiens (grigio su tutta
+        l'occupazione umana, pascoli compresi; più scuro dove si abita),
+        semitrasparenti sopra il foglio 1; aree di conflitto (rosso con
+        alone, dal conflitto di sintesi contatto × attrito); corridoi
+        (file di punti);
+     3. conflitti (anche eventi.versione): segni fissi (// rosse sui
+        tratti contesi, ▽ trappole) ed
+        eventi della seduta (□ animale da allevamento ucciso, × Canis lupus ucciso):
+        quelli dell'ultimo gesto in evidenza, dei due precedenti attenuati.
+   Il livello (1, 2, 3: manopola della console, tasti 1/2/3, seriale
+   "livello:n") sceglie fino a quale foglio si vede la tavola; un foglio
+   nascosto non si ridisegna, la simulazione continua.
 
-   Vista: schermo = (ox, oy) + mappa × k, con k in px per cella.
+   Vista fissa (lo schermo dell'installazione non si tocca): la tavola sta
+   tutta nel riquadro, centrata, con la proporzione 4:3 dell'atlante (nessun
+   taglio, nessuna deformazione); si adatta al ridimensionamento.
+   Gli spessori del foglio 1 sono quelli del compositore, in mm del foglio
+   di riferimento (180 mm): 1 mm = meta.mm_m metri a terra.
+   Schermo = (ox, oy) + mappa × k, con k in px per cella.
    I segni hanno una grandezza costante sullo schermo, misurata in "u":
    l'unità di disegno della pagina (1 u = 1 px del riferimento 2576×1449).
    ===================================================================== */
@@ -24,25 +40,59 @@
   const PAL = {
     carta: '#FFFFFF',
     inchiostro: '#2E2A29',
-    umano: '#ABAAA9',
-    umanoBordo: '#6F6967',
-    lupo: '#DFD7D3',
-    lupoBordo: '#BDAA9F',
     rosso: '#EE4747',
     rossoChiaro: '#F5A3A3',
-    strada: '#5B5351',
-    corridoio: '#C3A595',
-    patternBianco: 'rgba(70,70,70,0.5)',
-    patternLupo: 'rgba(120,102,94,0.55)',
-    patternUmano: 'rgba(255,255,255,0.42)',
-    isoBianco: 'rgba(0,0,0,0.12)',
-    isoLupo: 'rgba(255,255,255,0.6)',
-    isoUmano: 'rgba(255,255,255,0.3)'
+    corridoio: 'rgb(120,98,86)'
+  };
+  /* foglio 2: aree delle specie, posate con trasparenza sopra il foglio 1.
+     Homo sapiens in due passi: un grigio deciso su tutta l'occupazione umana
+     (pascoli compresi: il pascolo diventa grigio-giallo, distinto dal beige
+     di Canis lupus), poi un secondo grigio dove si abita (paesi, case,
+     strade, malghe): sommati danno circa il 50%. */
+  const SPECIE = {
+    lupo:          { fill: 'rgba(214,190,168,0.55)', bordo: 'rgb(160,128,104)' },
+    umano:         { fill: 'rgba(108,114,124,0.32)', bordo: 'rgb(90,84,82)' },
+    umanoAbitato:  { fill: 'rgba(108,114,124,0.26)' }
+  };
+  /* foglio 1: colori, opacità e spessori del compositore dell'atlante
+     (Atlante-Lessinia/src/compositore.js), nell'ordine di disegno */
+  const TERRA = {
+    foglio: '#FBFBF8',
+    // aree di base (dati OSM), in cache. La prateria qui è quella non pascolata:
+    // la stessa tinta dell'atlante, più chiara. L'arbusteto non si disegna
+    // (come nel riferimento: resta il foglio).
+    aree: [                                  // [chiave in dati.aree, colore, opacità]
+      ['bosco', '#B9CDAE', 0.7],
+      ['prateria', '#EEE7C8', 0.35],
+      ['roccia', '#E3E1DC', 0.8],
+      ['abitato', '#E2DEDA', 0.8]
+    ],
+    // pascolo: la prateria usata attorno alle malghe, con il colore pieno
+    // della prateria dell'atlante (cambia con ALLEVARE, si ridisegna sopra)
+    pascolo: ['#EEE7C8', 0.8],
+    isoipse: ['#A8957C', 0.12, 0.4],         // colore, mm, opacità
+    locali: ['#9A938C', 0.22],
+    principali: ['#8C7F73', 0.5],
+    malga: ['#1D2226', 1.1]                  // colore, lato del quadrato in mm
   };
   const FONT = '"JetBrains Mono", "IBM Plex Mono", Menlo, monospace';
-  const ZOOM_MAX = 4;
   const SOGLIA_UMANO = 0.3;
   const SOGLIA_LUPO = 0.5;
+  const ALFA_EVENTI_PRECEDENTI = 0.35;
+  const ALFA_FOGLIO2_LIVELLO3 = 0.65;    // foglio 2 sotto i segni del livello 3
+  const SCHEDA_TRAPPOLA = {
+    titolo: 'Trappola',
+    umano: 'pressione di abbattimento vicino a paesi e pascoli',
+    lupo: 'Mortalità ricorrente nei passaggi vicini.'
+  };   // eventi dei due gesti prima dell'ultimo
+  const SOGLIA_SINTESI = DN.territory.SOGLIA_SINTESI;   // oltre: rosso pieno (definita in territory.js)
+  const PASSO_CORRIDOIO = 1.2; // distanza tra i punti dei corridoi, in celle
+  const SOGLIA_EMERGE = 0.26;   // macchia chiara: conflitto vicino alla soglia (e bordo del rosso)
+  function rgba(c) {
+    if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1];
+    const v = c.match(/[\d.]+/g).map(Number);
+    return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
+  }
 
   /* --------------------------------------------------------------------
      Aree piene da un campo per celle: marching squares su una griglia
@@ -70,15 +120,21 @@
     const cx = [0, 1, 1, 0], cy = [0, 0, 1, 1];
     const val = [0, 0, 0, 0], dentro = [false, false, false, false];
     const pts = [];
+    // le celle piene consecutive di una riga diventano un solo rettangolo
+    // (migliaia di sottotracciati in meno: è il costo maggiore del riempimento)
+    let run = -1;
+    const chiudi = (b, a) => { if (run >= 0) { fill.rect(X(run), Y(b), (a - run) * s, s); run = -1; } };
     for (let b = 0; b < NY - 1; b++) {
+      chiudi(b - 1, NX - 1);
       for (let a = 0; a < NX - 1; a++) {
         val[0] = G[b * NX + a]; val[1] = G[b * NX + a + 1];
         val[2] = G[(b + 1) * NX + a + 1]; val[3] = G[(b + 1) * NX + a];
         let n = 0;
         for (let c = 0; c < 4; c++) { dentro[c] = val[c] >= L; if (dentro[c]) n++; }
+        if (n === 4) { if (run < 0) run = a; continue; }
+        chiudi(b, a);
         if (!n) continue;
         const x0 = X(a), y0 = Y(b);
-        if (n === 4) { fill.rect(x0, y0, s, s); continue; }
         pts.length = 0;
         for (let c = 0; c < 4; c++) {
           const d = (c + 1) % 4;
@@ -97,6 +153,7 @@
           if (pts[k + 2] && pts[q + 2]) { line.moveTo(pts[k], pts[k + 1]); line.lineTo(pts[q], pts[q + 1]); }
         }
       }
+      chiudi(b, NX - 1);
     }
     return { fill, line };
   }
@@ -127,14 +184,6 @@
     prateria(p, x, y, u) {
       for (const dx of [-1.6 * u, 1.6 * u]) { p.moveTo(x + dx - 1.2 * u, y + 2.2 * u); p.lineTo(x + dx + 1.2 * u, y - 2.2 * u); }
     },
-    // frecce del pascolo: due sopra, una sotto (come nella legenda)
-    pascolo(p, x, y, u) {
-      const f = (cx, cy) => {
-        p.moveTo(cx, cy - 6 * u); p.lineTo(cx, cy + 6 * u);
-        p.moveTo(cx - 6 * u, cy); p.lineTo(cx, cy + 6 * u); p.lineTo(cx + 6 * u, cy);
-      };
-      f(x - 10 * u, y - 6 * u); f(x + 10 * u, y - 6 * u); f(x, y + 5 * u);
-    },
     casetta(p, x, y, u) {
       p.moveTo(x - 5.6 * u, y - 0.6 * u); p.lineTo(x, y - 6 * u); p.lineTo(x + 5.6 * u, y - 0.6 * u);
       p.lineTo(x + 5.6 * u, y + 5.6 * u); p.lineTo(x - 5.6 * u, y + 5.6 * u); p.closePath();
@@ -154,14 +203,14 @@
       this.cfg = cfg;
       this.D = territory.dati;
       this.eventi = null;           // impostato da main: eventi della seduta sulla tavola
-      this.documentati = false;     // uccisioni documentate (tasto U)
       this.hover = null;
       this.onView = null;
       this.u = 1;                   // px per unità del riferimento (vedi main)
-      this.cache = document.createElement('canvas');
-      this.cacheKey = '';
-      this.cacheView = null;
-      this._drawKey = '';
+      this.livello = 3;             // fogli visibili: 1 territorio, 2 + presenze, 3 + conflitti
+      this._livelloMostrato = 0;
+      // tre fogli di cache (territorio, presenze, conflitti)
+      this.fogli = [0, 1, 2].map(() => document.createElement('canvas'));
+      this.chiavi = ['', '', ''];
       this.geomKey = '';
       this.k = 1; this.ox = 0; this.oy = 0;
       // isoipse in coordinate di mappa (fisse)
@@ -171,117 +220,68 @@
         this.isoipse.moveTo(p[0], p[1]);
         for (let i = 2; i < p.length; i += 2) this.isoipse.lineTo(p[i], p[i + 1]);
       });
-      this.sentieri = new Path2D();
-      this.D.sentieri.forEach((p) => {
-        this.sentieri.moveTo(p[0], p[1]);
-        for (let i = 2; i < p.length; i += 2) this.sentieri.lineTo(p[i], p[i + 1]);
+      // aree di copertura: un Path2D per poligono (riempito evenodd, così i buchi
+      // restano buchi e poligoni sovrapposti dello stesso strato non si annullano)
+      this.mm = this.D.meta.mm_m / this.D.meta.cella_m;     // 1 mm del foglio, in celle
+      this.areeVet = {};
+      TERRA.aree.forEach(([key]) => {
+        this.areeVet[key] = (this.D.aree[key] || []).map((poly) => {
+          const p = new Path2D();
+          poly.forEach((r) => { this._linea(r, p); p.closePath(); });
+          return p;
+        });
       });
+      // colori delle aree già posati sul foglio (per le celle cambiate, dipinte piene)
+      const foglio = rgba(TERRA.foglio);
+      this.pieno = {};
+      TERRA.aree.concat([['pascolo'].concat(TERRA.pascolo)]).forEach(([key, col, a]) => {
+        const c = rgba(col);
+        this.pieno[key] = 'rgb(' + [0, 1, 2].map((i) => Math.round(a * c[i] + (1 - a) * foglio[i])).join(',') + ')';
+      });
+      this.fondo = document.createElement('canvas');   // aree di base, in cache
+      this.lavoro = document.createElement('canvas');  // foglio di lavoro per le opacità
+      this.fondoKey = '';
       this.resize();
     }
 
-    setLayer() { /* i livelli non si spengono più dalla legenda */ }
-
-    /* ---------------- vista ---------------------------------------------- */
-    _limiti() {
-      const W = this.T.W, H = this.T.H;
-      this.kIntera = Math.min(this.cw / W, this.ch / H);
-      this.kAdatta = Math.max(this.cw / W, this.ch / H);
-      this.kMin = this.kAdatta;          // la tavola riempie sempre il riquadro
-      this.kMax = this.kAdatta * ZOOM_MAX;
-    }
-
-    _blocca() {
-      const W = this.T.W, H = this.T.H;
-      this.k = U.clamp(this.k, this.kMin, this.kMax);
-      const w = W * this.k, h = H * this.k;
-      this.ox = w <= this.cw ? (this.cw - w) / 2 : U.clamp(this.ox, this.cw - w, 0);
-      this.oy = h <= this.ch ? (this.ch - h) / 2 : U.clamp(this.oy, this.ch - h, 0);
-    }
-
-    _cambiata() {
-      this._drawKey = '';
-      clearTimeout(this._tBase);
-      this._tBase = setTimeout(() => { this.cacheKey = ''; this._drawKey = ''; }, 140);
-      if (this.onView) this.onView(this);
-    }
-
-    inquadra(modo, centro) {
-      this._limiti();
-      this.k = modo === 'intera' ? this.kIntera : this.kAdatta;
-      const [cx, cy] = centro || [this.T.W / 2, this.T.H / 2];
-      this.ox = this.cw / 2 - cx * this.k;
-      this.oy = this.ch / 2 - cy * this.k;
-      this._blocca();
-      this._cambiata();
-    }
-
-    zoomA(f, sx, sy) {
-      const nk = U.clamp(this.k * f, this.kMin, this.kMax);
-      if (sx === undefined) { sx = this.cw / 2; sy = this.ch / 2; }
-      this.ox = sx - (sx - this.ox) * nk / this.k;
-      this.oy = sy - (sy - this.oy) * nk / this.k;
-      this.k = nk;
-      this._blocca();
-      this._cambiata();
-    }
-
-    sposta(dx, dy) {
-      this.ox += dx; this.oy += dy;
-      this._blocca();
-      this._cambiata();
-    }
-
-    get zoomRelativo() { return this.k / this.kAdatta; }
-
+    /* ---------------- vista fissa ---------------------------------------- */
+    // la tavola sta tutta nel riquadro (4:3 come nell'atlante), centrata;
+    // ogni ridimensionamento ridisegna i fogli e le aree di base
     resize() {
       const c = this.canvas, parent = c.parentElement;
       const r = parent.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const centro = this.cw ? [(this.cw / 2 - this.ox) / this.k, (this.ch / 2 - this.oy) / this.k] : null;
-      const rel = this.cw ? this.zoomRelativo : null;
+      // risoluzione della tela: su schermi Retina il doppio dei pixel costa
+      // circa 4 volte il disegno. Limite in config (RENDER.DPR_MAX)
+      const dmax = (this.cfg.RENDER && this.cfg.RENDER.DPR_MAX) || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, dmax);
+      const W = this.T.W, H = this.T.H;
       this.dpr = dpr;
       this.cw = Math.max(200, r.width); this.ch = Math.max(120, r.height);
       c.width = Math.round(this.cw * dpr); c.height = Math.round(this.ch * dpr);
       c.style.width = this.cw + 'px'; c.style.height = this.ch + 'px';
-      this.cache.width = c.width; this.cache.height = c.height;
-      this.cacheKey = ''; this.cacheView = null;
-      if (!centro) { this.inquadra('adatta'); return; }
-      this._limiti();
-      this.k = this.kAdatta * rel;
-      this.ox = this.cw / 2 - centro[0] * this.k;
-      this.oy = this.ch / 2 - centro[1] * this.k;
-      this._blocca();
-      this._drawKey = '';
+      this.fogli.concat(this.fondo, this.lavoro).forEach((f) => { f.width = c.width; f.height = c.height; });
+      this.chiavi = ['', '', ''];
+      this.fondoKey = '';
+      this.k = Math.min(this.cw / W, this.ch / H);
+      this.ox = (this.cw - W * this.k) / 2;
+      this.oy = (this.ch - H * this.k) / 2;
       if (this.onView) this.onView(this);
     }
 
     toMap(mx, my) { return [(mx - this.ox) / this.k, (my - this.oy) / this.k]; }
-    toScreen(x, y) { return [this.ox + x * this.k, this.oy + y * this.k]; }
 
     /* ---------------- aree (cambiano con le presenze) ---------------------- */
     _geometrie() {
-      const T = this.T, W = T.W, H = T.H, soglia = this.cfg.TERRITORIO.SOGLIA_CONFLITTO;
+      const T = this.T, W = T.W, H = T.H;
       this.gLupo = aree(T.presenza, W, H, SOGLIA_LUPO);
       this.gUmano = aree(T.umano, W, H, SOGLIA_UMANO);
-      // conflitto: solo i tipi che sono conflitto (non il pascolo custodito), sfumato in macchie
-      const CF = DN.territory.CONFLITTO, c = new Float32Array(T.N);
-      for (let i = 0; i < T.N; i++) c[i] = T.tipoConflitto[i] && T.tipoConflitto[i] !== CF.PRESIDIO ? T.conflitto[i] : 0;
-      const cb = boxBlur(c, W, H, 1);
-      this.gConflitto = aree(cb, W, H, soglia * 0.8);
-      this.gAlone = aree(cb, W, H, soglia * 0.4);
-      // pascoli: segni su una griglia rada, rossi dove il pascolo è a rischio
-      const pas = [];
-      const passo = 9;
-      for (let y = 3, r = 0; y < H; y += passo, r++) {
-        for (let x = 3 + (r % 2 ? 4 : 0); x < W; x += passo) {
-          const i = y * W + x;
-          if (T.cls[i] !== K.PRATERIA || U.hash2(x, y, 5) > 0.6) continue;
-          if (T.dMalga && T.dMalga[i] < 2) continue;
-          const rischio = T.tipoConflitto[i] === CF.PREDAZIONE && T.conflitto[i] >= soglia * 0.6;
-          pas.push({ x: x + 0.5, y: y + 0.5, rischio });
-        }
-      }
-      this.pascoli = pas;
+      this.gUmanoAbitato = aree(T.umanoAbitato, W, H, SOGLIA_UMANO);
+      // conflitto (livello 2): dal conflitto di sintesi (contatto × attrito), sfumato in
+      // macchie; rosso pieno oltre SOGLIA_SINTESI. Sotto, una macchia chiara solo
+      // appena prima della soglia (SOGLIA_EMERGE): il conflitto che sta per emergere
+      const cb = T.conflittoMorbido;
+      this.gConflitto = aree(cb, W, H, SOGLIA_SINTESI);
+      this.gAlone = aree(cb, W, H, SOGLIA_EMERGE);
     }
 
     hit(mx, my) {
@@ -293,16 +293,16 @@
         lista.forEach((n) => { const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = n; } });
         return best;
       };
-      if (this.eventi) {
-        const e = vicino(this.eventi.finestra(), 10 * this.u);
+      // schede solo sui segni dei fogli visibili
+      if (this.eventi && this.livello >= 3) {
+        const e = vicino(this.eventi.visibili(), 10 * this.u);
         if (e) return { tipo: 'evento', n: e };
       }
-      if (this.documentati) {
-        const d = vicino(this.D.conflittiDocumentati, 10 * this.u);
-        if (d) return { tipo: 'documentato', n: d };
+      if (this.livello >= 3) {
+        if (vicino(T.trappole || [], 10 * this.u)) return { tipo: 'nodo', n: SCHEDA_TRAPPOLA };
+        const nodo = vicino(this.Co.nodi || [], 10 * this.u);
+        if (nodo) return { tipo: 'nodo', n: nodo };
       }
-      const nodo = vicino(this.Co.nodi.filter((n) => n.tipo === 'stradale' || n.tipo === 'trappola'), 10 * this.u);
-      if (nodo) return { tipo: 'nodo', n: nodo };
       const malga = vicino(T.malghe, 9 * this.u);
       let luogo = null, ld = Math.max(r(26), 1.5);
       this.D.luoghi.forEach((l) => { const d = Math.hypot(l.x - x, l.y - y); if (d < ld) { ld = d; luogo = l; } });
@@ -311,105 +311,165 @@
 
     /* ---------------------------------------------------------------- */
     draw() {
-      const T = this.T, ctx = this.ctx, dpr = this.dpr, k = this.k;
+      const T = this.T, ctx = this.ctx, liv = this.livello;
       const ev = this.eventi ? this.eventi.versione : 0;
-      const dati = T.version + ':' + T.presVersion + ':' + this.Co.version + ':' + ev + ':' + this.documentati + ':' + this.u;
-      const vista = k.toFixed(3) + ',' + this.ox.toFixed(1) + ',' + this.oy.toFixed(1);
-      const dk = dati + '|' + vista + '|' + this.cacheKey;
-      if (dk === this._drawKey) return;
+      const chiavi = [
+        String(T.version),
+        T.presVersion + ':' + this.Co.version,
+        T.presVersion + ':' + this.Co.version + ':' + ev
+      ];
+      // un foglio nascosto non si ridisegna: la sua chiave resta vecchia e
+      // lo si ridisegna quando torna visibile
+      // al massimo un foglio per fotogramma: il lavoro si spezza e il thread
+      // resta libero per slider e motori tra un foglio e l'altro
+      const mis = this.misura || ((n, fn) => fn());
+      let cambiato = liv !== this._livelloMostrato;
+      if (chiavi[0] !== this.chiavi[0]) { mis('foglio 1', () => this._disegnaTerritorio()); this.chiavi[0] = chiavi[0]; cambiato = true; }
+      else if (liv >= 2 && chiavi[1] !== this.chiavi[1]) {
+        const gk = T.version + ':' + T.presVersion;
+        if (gk !== this.geomKey) { mis('geometrie', () => this._geometrie()); this.geomKey = gk; }
+        mis('foglio 2', () => this._disegnaPresenze()); this.chiavi[1] = chiavi[1]; cambiato = true;
+      }
+      else if (liv >= 3 && chiavi[2] !== this.chiavi[2]) { mis('foglio 3', () => this._disegnaConflitti()); this.chiavi[2] = chiavi[2]; cambiato = true; }
+      if (!cambiato) return;
+      this._livelloMostrato = liv;
 
-      const gk = T.version + ':' + T.presVersion;
-      if (gk !== this.geomKey) { this._geometrie(); this.geomKey = gk; }
-      if (dati !== this.cacheKey || !this.cacheView) { this._disegna(); this.cacheKey = dati; }
-      this._drawKey = dati + '|' + vista + '|' + this.cacheKey;
-
-      // la tavola in cache; durante zoom e trascinamento la si sposta come immagine
+      // composizione dei fogli del livello attivo, nell'ordine
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const cv = this.cacheView;
-      if (cv.k === k && cv.ox === this.ox && cv.oy === this.oy) ctx.drawImage(this.cache, 0, 0);
-      else {
-        const s = k / cv.k;
-        ctx.fillStyle = PAL.carta; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-        ctx.drawImage(this.cache, dpr * (this.ox - cv.ox * s), dpr * (this.oy - cv.oy * s), this.cache.width * s, this.cache.height * s);
+      ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      // al livello 3 il foglio 2 si attenua, così emergono i segni del foglio 3 (8e)
+      for (let i = 0; i < liv; i++) {
+        ctx.globalAlpha = liv === 3 && i === 1 ? ALFA_FOGLIO2_LIVELLO3 : 1;
+        ctx.drawImage(this.fogli[i], 0, 0);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /* trasformazioni: coordinate di mappa (celle) o di schermo (px CSS) */
+    _mappa(g) { const d = this.dpr, k = this.k; g.setTransform(d * k, 0, 0, d * k, d * this.ox, d * this.oy); }
+    _schermo(g) { const d = this.dpr; g.setTransform(d, 0, 0, d, 0, 0); }
+
+    /* un foglio pulito, con il clip alla tavola (da chiudere con g.restore()) */
+    _apri(foglio) {
+      const g = foglio.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, foglio.width, foglio.height);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      this._schermo(g);
+      g.save();
+      g.beginPath(); g.rect(this.ox, this.oy, this.T.W * this.k, this.T.H * this.k); g.clip();
+      return g;
+    }
+
+    /* isoipse del foglio 1 */
+    _suolo(g, colIso) {
+      this._mappa(g);
+      g.strokeStyle = colIso; g.lineWidth = this._mm(TERRA.isoipse[1]);
+      g.globalAlpha = TERRA.isoipse[2]; g.stroke(this.isoipse); g.globalAlpha = 1;
+    }
+
+    /* spessore in mm del foglio di riferimento → celle (mai sotto mezzo pixel) */
+    _mm(v) { return Math.max(v * this.mm, 0.5 / this.k); }
+
+    /* un insieme di tracciati riempiti su un foglio di lavoro, poi posati con
+       opacità a: come il compositore (sovrapposizioni dello stesso strato non si sommano) */
+    _posa(g, paths, colore, a, maschera) {
+      const w = this.lavoro.getContext('2d');
+      w.setTransform(1, 0, 0, 1, 0, 0); w.clearRect(0, 0, this.lavoro.width, this.lavoro.height);
+      this._mappa(w);
+      w.fillStyle = colore;
+      paths.forEach((p) => w.fill(p, 'evenodd'));
+      if (maschera) { w.globalCompositeOperation = 'destination-in'; w.fill(maschera); w.globalCompositeOperation = 'source-over'; }
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalAlpha = a; g.drawImage(this.lavoro, 0, 0);
+      g.restore();
+    }
+
+    /* aree di base (dati OSM): si ridisegnano solo quando cambia la scala */
+    _disegnaFondo() {
+      const key = this.k + ':' + this.dpr + ':' + this.ox + ':' + this.oy;
+      if (key === this.fondoKey) return;
+      this.fondoKey = key;
+      const g = this._apri(this.fondo);
+      g.fillStyle = TERRA.foglio; g.fillRect(0, 0, this.cw, this.ch);
+      TERRA.aree.forEach(([key, col, a]) => this._posa(g, this.areeVet[key], col, a));
+      g.restore();
+    }
+
+    /* foglio 1 — territorio */
+    _disegnaTerritorio() {
+      const T = this.T, q = this.u / this.k;   // un'unità u in celle
+      this._disegnaFondo();
+      const g = this._apri(this.fogli[0]);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.fondo, 0, 0); this._schermo(g);
+      this._cambiamenti(g);
+      this._suolo(g, TERRA.isoipse[0]);
+      this._viabilita(g, q);
+      this._malghe(g, q);
+      this._luoghi(g, q);
+      g.restore();
+    }
+
+    /* ciò che gli slider cambiano sopra le aree di base:
+       - pascolo dentro le praterie: colore pieno del pascolo, solo dentro i
+         poligoni reali di prateria (il contorno delle celle è ammorbidito);
+       - margini di bosco resi pascolo: celle ammorbidite, colore del pascolo;
+       - case sparse: celle singole di abitato (quadrate, come le celle) */
+    _cambiamenti(g) {
+      const T = this.T, N = T.N, W = T.W, H = T.H;
+      const pasPrat = new Float32Array(N), pasNuovo = new Float32Array(N), case_ = new Path2D();
+      const n = [0, 0, 0];
+      for (let i = 0; i < N; i++) {
+        const c = T.cls[i], b = T.base[i];
+        if (T.pascolo[i] && b === K.PRATERIA) { pasPrat[i] = 1; n[0]++; }
+        else if (T.pascolo[i]) { pasNuovo[i] = 1; n[1]++; }
+        else if (c === K.ABITATO && b !== K.ABITATO) { case_.rect(i % W, (i / W) | 0, 1, 1); n[2]++; }
+      }
+      if (n[0]) this._posa(g, this.areeVet.prateria, this.pieno.pascolo, 1, aree(pasPrat, W, H, 0.5).fill);
+      if (n[1]) this._posa(g, [aree(pasNuovo, W, H, 0.5).fill], this.pieno.pascolo, 1);
+      // la cella di abitato da sola sparirebbe sul pascolo: un filo del grigio delle strade
+      if (n[2]) {
+        this._mappa(g); g.fillStyle = this.pieno.abitato; g.fill(case_);
+        g.strokeStyle = TERRA.locali[0]; g.lineWidth = this._mm(0.15); g.stroke(case_);
       }
     }
 
-    _disegna() {
-      const g = this.cache.getContext('2d'), T = this.T, W = T.W, H = T.H, k = this.k, dpr = this.dpr, u = this.u;
-      const mappa = () => g.setTransform(dpr * k, 0, 0, dpr * k, dpr * this.ox, dpr * this.oy);
-      const schermo = () => g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const q = u / k;   // un'unità u in celle
+    /* foglio 2 — presenze: aree delle specie, aree di conflitto, corridoi */
+    _disegnaPresenze() {
+      const u = this.u, dpr = this.dpr, q = u / this.k;
+      const g = this._apri(this.fogli[1]);
+      this._mappa(g);
 
-      schermo();
-      g.fillStyle = PAL.carta; g.fillRect(0, 0, this.cw, this.ch);
-      g.lineCap = 'round'; g.lineJoin = 'round';
+      // presenza di Canis lupus: area piena con contorno
+      g.fillStyle = SPECIE.lupo.fill; g.fill(this.gLupo.fill);
+      g.strokeStyle = SPECIE.lupo.bordo; g.lineWidth = 1.4 * q; g.stroke(this.gLupo.line);
+      // presenza di Homo sapiens: occupazione (pascoli compresi), poi più scuro dove si abita
+      g.fillStyle = SPECIE.umano.fill; g.fill(this.gUmano.fill);
+      g.strokeStyle = SPECIE.umano.bordo; g.lineWidth = 0.8 * q; g.stroke(this.gUmano.line);
+      g.fillStyle = SPECIE.umanoAbitato.fill; g.fill(this.gUmanoAbitato.fill);
 
-      // pattern del suolo, in coordinate di schermo
-      const pat = new Path2D(), punti = new Path2D();
-      const sx = 17 * u, sy = 15 * u;
-      const x0 = Math.max(0, this.ox), x1 = Math.min(this.cw, this.ox + W * k);
-      const y0 = Math.max(0, this.oy), y1 = Math.min(this.ch, this.oy + H * k);
-      let riga = Math.floor((y0 - this.oy) / sy);
-      for (let y = this.oy + riga * sy; y < y1 + sy; y += sy, riga++) {
-        const off = (riga % 2) * sx / 2;
-        let col = Math.floor((x0 - this.ox - off) / sx);
-        for (let x = this.ox + off + col * sx; x < x1 + sx; x += sx, col++) {
-          const i = Math.floor((x - this.ox) / k), j = Math.floor((y - this.oy) / k);
-          if (i < 0 || j < 0 || i >= W || j >= H) continue;
-          const c = T.cls[j * W + i];
-          if (c === K.BOSCO) SEGNI.bosco(pat, x, y, u);
-          else if (c === K.PRATERIA) SEGNI.prateria(pat, x, y, u);
-          else if (c === K.ARBUSTO && (riga + col) % 2 === 0) { punti.moveTo(x + 0.9 * u, y); punti.arc(x, y, 0.9 * u, 0, Math.PI * 2); }
-        }
-      }
-      const lwPat = Math.max(0.6, 0.85 * u);
-      const suolo = (colPat, colIso) => {
-        schermo();
-        g.strokeStyle = colPat; g.fillStyle = colPat; g.lineWidth = lwPat;
-        g.stroke(pat); g.fill(punti);
-        mappa();
-        g.strokeStyle = colIso; g.lineWidth = 0.8 * q; g.stroke(this.isoipse);
-      };
-
-      // clip alla tavola
-      schermo();
-      g.save();
-      g.beginPath(); g.rect(this.ox, this.oy, W * k, H * k); g.clip();
-      suolo(PAL.patternBianco, PAL.isoBianco);
-
-      // presenza di Canis lupus
-      mappa();
-      g.fillStyle = PAL.lupo; g.fill(this.gLupo.fill);
-      g.save(); g.clip(this.gLupo.fill); suolo(PAL.patternLupo, PAL.isoLupo); g.restore();
-      mappa();
-      g.strokeStyle = PAL.lupoBordo; g.lineWidth = 1.4 * q; g.stroke(this.gLupo.line);
-
-      // presenza di Homo sapiens
-      g.fillStyle = PAL.umano; g.fill(this.gUmano.fill);
-      g.save(); g.clip(this.gUmano.fill); suolo(PAL.patternUmano, PAL.isoUmano); g.restore();
-      mappa();
-      g.strokeStyle = PAL.umanoBordo; g.lineWidth = 1.4 * q; g.stroke(this.gUmano.line);
-
-      // aree di conflitto, con alone
-      g.save();
-      g.shadowColor = 'rgba(238,71,71,0.55)'; g.shadowBlur = 14 * u * dpr;
-      g.fillStyle = 'rgba(245,150,140,0.32)'; g.fill(this.gAlone.fill);
-      g.restore();
-      g.save();
-      g.shadowColor = 'rgba(238,71,71,0.7)'; g.shadowBlur = 7 * u * dpr;
+      // aree di conflitto: macchia chiara dove il conflitto sta per emergere
+      // (senza alone), poi il rosso pieno con una sfumatura stretta attorno
+      g.fillStyle = 'rgba(240,120,110,0.35)'; g.fill(this.gAlone.fill);
+      // sfumatura stretta attorno al rosso: due bordi larghi e trasparenti
+      // (al posto di shadowBlur, che su tutta la tela costava centinaia di ms)
+      g.strokeStyle = 'rgba(238,71,71,0.18)'; g.lineWidth = 7 * q; g.stroke(this.gConflitto.line);
+      g.strokeStyle = 'rgba(238,71,71,0.28)'; g.lineWidth = 3.5 * q; g.stroke(this.gConflitto.line);
       g.fillStyle = PAL.rosso; g.fill(this.gConflitto.fill);
-      g.restore();
-      mappa();
       g.strokeStyle = 'rgba(214,52,52,0.7)'; g.lineWidth = 1 * q; g.stroke(this.gConflitto.line);
 
-      this._viabilita(g, q);
       this._corridoi(g, q);
-      this._pascoli(g, q);
-      this._malghe(g, q);
-      this._marcatori(g, q);
-      this._luoghi(g, q);
       g.restore();
-      this.cacheView = { k, ox: this.ox, oy: this.oy };
+    }
+
+    /* foglio 3 — conflitti: quadrati e croci degli eventi della seduta */
+    _disegnaConflitti() {
+      const g = this._apri(this.fogli[2]);
+      this._mappa(g);
+      this._segniCorridoi(g, this.u / this.k);
+      this._marcatori(g, this.u / this.k);
+      g.restore();
     }
 
     _linea(p, path) {
@@ -417,134 +477,125 @@
       for (let i = 2; i < p.length; i += 2) path.lineTo(p[i], p[i + 1]);
     }
 
+    /* strade come nel compositore: locali (rango 2 e 3) sottili, principali
+       (rango 1) più spesse; una strada locale chiusa da ABITARE non si disegna */
     _viabilita(g, q) {
       const T = this.T;
-      g.strokeStyle = PAL.strada; g.globalAlpha = 0.85; g.lineWidth = 1.1 * q; g.stroke(this.sentieri);
-      g.globalAlpha = 1;
-      const chiuse = new Path2D(), locali = new Path2D(), grandi = new Path2D();
+      this._mappa(g);
+      const locali = new Path2D(), principali = new Path2D();
       T.strade.forEach((s) => {
-        if (!s.aperta) this._linea(s.p, chiuse);
-        else if (s.r === 3) this._linea(s.p, locali);
-        else this._linea(s.p, grandi);
+        if (!s.aperta) return;
+        if (s.r === 1) this._linea(s.p, principali);
+        else this._linea(s.p, locali);
       });
-      g.setLineDash([2 * q, 4 * q]);
-      g.strokeStyle = 'rgba(91,83,81,0.45)'; g.lineWidth = 1 * q; g.stroke(chiuse);
-      g.setLineDash([]);
-      g.strokeStyle = PAL.strada; g.lineWidth = 1.5 * q; g.stroke(locali);
-      // strada: doppia linea
-      g.lineWidth = 4.4 * q; g.stroke(grandi);
-      g.strokeStyle = PAL.carta; g.lineWidth = 1.7 * q; g.stroke(grandi);
+      const [cl, wl] = TERRA.locali, [cp, wp] = TERRA.principali;
+      g.strokeStyle = cl; g.lineWidth = this._mm(wl); g.stroke(locali);
+      g.strokeStyle = cp; g.lineWidth = this._mm(wp); g.stroke(principali);
     }
 
+    /* lunghezze progressive di un percorso e punto alla distanza s (in celle) */
+    _lungo(pts) {
+      const lung = [0];
+      for (let i = 1; i < pts.length; i++) lung.push(lung[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const punto = (s) => {
+        let i = 1;
+        while (i < pts.length - 1 && lung[i] < s) i++;
+        const t = (s - lung[i - 1]) / Math.max(1e-6, lung[i] - lung[i - 1]);
+        const a = pts[i - 1], b = pts[i];
+        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
+      };
+      return { lung, punto };
+    }
+
+    /* foglio 2 — corridoi come tracce: una fila fitta di punti (uno ogni
+       PASSO_CORRIDOIO celle); visibili, ma non devono sembrare strade */
     _corridoi(g, q) {
+      const punti = new Path2D(), r = 2.6 * q;
       this.Co.percorsi.forEach((p) => {
         if (!p.disegna) return;
-        const pts = p.pts;
-        const path = new Path2D();
-        path.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i < pts.length - 1; i++) {
-          path.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+        const { lung, punto } = this._lungo(p.pts);
+        const tot = lung[lung.length - 1];
+        for (let s = 0.6; s < tot; s += PASSO_CORRIDOIO) {
+          const [x, y] = punto(s);
+          punti.moveTo(x + r, y); punti.arc(x, y, r, 0, 2 * Math.PI);
         }
-        path.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
-        // fascia bianca, poi doppio tratteggio beige: tratto spesso con un filo bianco al centro
-        g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 9 * q; g.stroke(path);
-        g.lineCap = 'butt';
-        g.setLineDash([7 * q, 4 * q]);
-        g.strokeStyle = PAL.corridoio; g.lineWidth = 5 * q; g.stroke(path);
-        g.setLineDash([]);
-        g.strokeStyle = PAL.carta; g.lineWidth = 1.5 * q; g.stroke(path);
-        g.lineCap = 'round';
+      });
+      g.fillStyle = PAL.corridoio; g.fill(punti);
+    }
 
-        // segni lungo i tratti contesi e trappola, a distanza costante sullo schermo
-        const lung = [0];
-        for (let i = 1; i < pts.length; i++) lung.push(lung[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-        const punto = (s) => {
-          let i = 1;
-          while (i < pts.length - 1 && lung[i] < s) i++;
-          const t = (s - lung[i - 1]) / Math.max(1e-6, lung[i] - lung[i - 1]);
-          const a = pts[i - 1], b = pts[i];
-          return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
-        };
-        const barre = new Path2D(), triangoli = new Path2D();
+    /* foglio 3 — segni fissi: // rosse sui tratti contesi, una coppia ogni
+       passo celle, passo = max(4, round(10 − 6 × (attrito − 0,5)/0,5)):
+       rade con attrito 0,5, fitte con attrito 1 (8d); ▽ trappole sulle
+       celle di pressione più alta (territory.trappole, 8c) */
+    _segniCorridoi(g, q) {
+      const passo = Math.max(4, Math.round(10 - 6 * (this.T.attrito - 0.5) / 0.5));
+      const barre = new Path2D();
+      this.Co.percorsi.forEach((p) => {
+        if (!p.disegna) return;
+        const { lung, punto } = this._lungo(p.pts);
         p.tratti.forEach((t) => {
-          const conteso = t.stato === 'conteso' || t.stato === 'interrotto';
-          if (!conteso && t.stato !== 'trappola') return;
+          if (t.stato !== 'conteso') return;
           const s0 = lung[t.da], s1 = lung[t.a];
-          const passo = (conteso ? 34 : 70) * q;
           const n = Math.max(1, Math.floor((s1 - s0) / passo));
           for (let m = 0; m < n; m++) {
             const [x, y, ang] = punto(s0 + (s1 - s0) * (m + 0.5) / n);
-            if (conteso) {
-              // due barre oblique rosse attraverso il corridoio
-              const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
-              for (const o of [-2.3, 2.3]) {
-                const bx = x + dx * o * q, by = y + dy * o * q;
-                barre.moveTo(bx - nx * 6 * q - dx * 3 * q, by - ny * 6 * q - dy * 3 * q);
-                barre.lineTo(bx + nx * 6 * q + dx * 3 * q, by + ny * 6 * q + dy * 3 * q);
-              }
-            } else {
-              const r = 5.5 * q;
-              triangoli.moveTo(x - r, y - r * 0.6); triangoli.lineTo(x + r, y - r * 0.6); triangoli.lineTo(x, y + r * 0.95); triangoli.closePath();
+            // due barre oblique rosse attraverso il corridoio
+            const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
+            for (const o of [-2.3, 2.3]) {
+              const bx = x + dx * o * q, by = y + dy * o * q;
+              barre.moveTo(bx - nx * 6 * q - dx * 3 * q, by - ny * 6 * q - dy * 3 * q);
+              barre.lineTo(bx + nx * 6 * q + dx * 3 * q, by + ny * 6 * q + dy * 3 * q);
             }
           }
         });
-        g.strokeStyle = PAL.rosso; g.lineWidth = 1.9 * q; g.stroke(barre);
-        g.fillStyle = PAL.carta; g.fill(triangoli); g.lineWidth = 1.7 * q; g.stroke(triangoli);
       });
-      // Canis lupus ucciso negli attraversamenti interrotti o trappola
-      const croci = new Path2D();
-      this.Co.nodi.forEach((n) => { if (n.tipo === 'stradale' || n.tipo === 'trappola') SEGNI.croce(croci, n.x, n.y, q * 0.8); });
-      g.strokeStyle = PAL.rosso; g.lineWidth = 2 * q; g.stroke(croci);
+      g.strokeStyle = PAL.rosso; g.lineWidth = 1.9 * q; g.stroke(barre);
+
+      const triangoli = new Path2D(), r = 7 * q;
+      (this.T.trappole || []).forEach(({ x, y }) => {
+        triangoli.moveTo(x - r, y - r * 0.6); triangoli.lineTo(x + r, y - r * 0.6); triangoli.lineTo(x, y + r * 0.95); triangoli.closePath();
+      });
+      g.fillStyle = PAL.carta; g.fill(triangoli);
+      g.lineJoin = 'round'; g.lineWidth = 2.2 * q; g.stroke(triangoli);
     }
 
-    _pascoli(g, q) {
-      const nero = new Path2D(), rosso = new Path2D();
-      (this.pascoli || []).forEach((p) => SEGNI.pascolo(p.rischio ? rosso : nero, p.x, p.y, q * 0.62));
-      g.lineWidth = 1.6 * q;
-      g.strokeStyle = '#1D1B1B'; g.stroke(nero);
-      g.strokeStyle = PAL.rosso; g.stroke(rosso);
-    }
-
+    /* malghe: si disegnano solo se c'è pascolo attorno; senza pascolo non compaiono */
     _malghe(g, q) {
-      const T = this.T, path = new Path2D();
-      T.malghe.forEach((m) => { if (T.dPascolo && T.dPascolo[m.idx] <= 1.5) SEGNI.casetta(path, m.x, m.y, q * 1.2); });
-      g.fillStyle = PAL.carta; g.fill(path);
-      g.strokeStyle = '#1D1B1B'; g.lineWidth = 2 * q; g.stroke(path);
+      const T = this.T, attive = new Path2D();
+      const r = this._mm(TERRA.malga[1]) / 2;
+      T.malghe.forEach((m) => {
+        if (T.dPascolo && T.dPascolo[m.idx] <= 1.5) attive.rect(m.x - r, m.y - r, 2 * r, 2 * r);
+      });
+      this._mappa(g);
+      g.fillStyle = TERRA.malga[0]; g.fill(attive);
     }
 
-    /* eventi della seduta sulla tavola (ultime settimane) e, a richiesta, uccisioni documentate */
+    /* eventi della seduta sulla tavola: l'ultimo gesto in evidenza, i due
+       precedenti attenuati (prima i vecchi, sotto); i più vecchi non si disegnano */
     _marcatori(g, q) {
-      const quadrati = new Path2D(), croci = new Path2D();
-      const r = 7 * q;
-      if (this.eventi) {
-        this.eventi.finestra().forEach((e) => {
+      if (!this.eventi) return;
+      const E = this.eventi, r = 7 * q;
+      const strati = [{ eta: (m) => m < E.momento, alfa: ALFA_EVENTI_PRECEDENTI }, { eta: (m) => m === E.momento, alfa: 1 }];
+      strati.forEach(({ eta, alfa }) => {
+        const quadrati = new Path2D(), croci = new Path2D();
+        E.visibili().forEach((e) => {
+          if (!eta(e.momento)) return;
           if (e.icona === 'bestiame') quadrati.rect(e.x - r, e.y - r, 2 * r, 2 * r);
           else if (e.icona === 'ucciso') SEGNI.croce(croci, e.x, e.y, q * 0.8);
         });
-      }
-      if (this.documentati) this.D.conflittiDocumentati.forEach((n) => quadrati.rect(n.x - r, n.y - r, 2 * r, 2 * r));
-      g.fillStyle = PAL.carta; g.fill(quadrati);
-      g.strokeStyle = PAL.rosso; g.lineWidth = 2.6 * q; g.stroke(quadrati); g.stroke(croci);
-      if (this.documentati) {
-        // le uccisioni documentate portano il numero di eventi: non sono simulate
-        g.font = `600 ${11 * q}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-        g.fillStyle = PAL.rosso;
-        this.D.conflittiDocumentati.forEach((n) => g.fillText(String(n.eventi), n.x + r + 3 * q, n.y));
-      }
+        g.globalAlpha = alfa;
+        g.fillStyle = PAL.carta; g.fill(quadrati);
+        g.strokeStyle = PAL.rosso; g.lineWidth = 2.6 * q; g.stroke(quadrati); g.stroke(croci);
+      });
+      g.globalAlpha = 1;
     }
 
     _luoghi(g, q) {
+      // solo i centri abitati (town, village), come nel compositore; le frazioni
+      // restano nei dati per i nomi degli eventi
+      this._mappa(g);
       g.textBaseline = 'middle'; g.textAlign = 'center';
       const sp = 'letterSpacing' in g;
-      if (this.k >= 22) {
-        g.font = `400 ${11 * q}px ${FONT}`;
-        this.D.luoghi.forEach((l) => {
-          if (l.tipo !== 'hamlet') return;
-          g.lineWidth = 3 * q; g.strokeStyle = 'rgba(255,255,255,0.85)';
-          g.strokeText(l.nome, l.x, l.y - 9 * q);
-          g.fillStyle = PAL.inchiostro; g.fillText(l.nome, l.x, l.y - 9 * q);
-        });
-      }
       g.font = `600 ${14 * q}px ${FONT}`;
       if (sp) g.letterSpacing = (1.1 * q) + 'px';
       this.D.luoghi.forEach((l) => {

@@ -13,70 +13,193 @@
     /* ---------------------------------------------------------------
        Gli 8 slider. Ogni slider è un'azione (un verbo), non una cosa.
        sx = estremo 0, dx = estremo 100.
+       manovrabile: false = lo slider si può afferrare ma il gesto non entra
+       nel sistema; al rilascio torna dove il sistema lo vuole.
        --------------------------------------------------------------- */
     SLIDERS: [
-      { id: 'allevare',    nome: 'ALLEVARE',    sx: 'lasciare i pascoli', dx: 'estendere i pascoli',   animale: 'umano', coppia: 'cibo' },
-      { id: 'costruire',   nome: 'COSTRUIRE',   sx: 'ritirarsi',         dx: 'insediarsi',             animale: 'umano', coppia: 'spazio' },
-      { id: 'proteggere',  nome: 'CUSTODIRE',   sx: 'lasciare incustodito', dx: 'vegliare',            animale: 'umano', coppia: 'limite' },
-      { id: 'abbattere',   nome: 'CONTROLLARE', sx: 'lasciar passare',   dx: 'uccidere',               animale: 'umano', coppia: 'discendenza' },
-      { id: 'predare',     nome: 'NUTRIRSI',    sx: 'caprioli, altri ungulati', dx: 'bovini, ovicaprini', animale: 'lupo', coppia: 'cibo' },
-      { id: 'disperdersi', nome: 'ATTRAVERSARE', sx: 'sostare',          dx: 'percorrere lunghe distanze', animale: 'lupo', coppia: 'spazio' },
-      { id: 'avvicinarsi', nome: 'AVVICINARSI', sx: 'lontano dalle contrade', dx: 'tra le contrade',   animale: 'lupo',  coppia: 'limite' },
-      { id: 'fareBranco',  nome: 'RIPRODURSI', sx: 'sciogliersi',       dx: 'riprodursi',             animale: 'lupo',  coppia: 'discendenza' }
+      { id: 'allevare',     nome: 'ALLEVARE',     sx: "abbandonare l'alpeggio", dx: "estendere l'alpeggio", manovrabile: true,  animale: 'umano', coppia: 'risorse' },
+      { id: 'abitare',      nome: 'ABITARE',      sx: 'abbandonare il territorio', dx: 'costruire il territorio', manovrabile: true,  animale: 'umano', coppia: 'spazi' },
+      { id: 'presidiare',   nome: 'PRESIDIARE',   sx: 'lasciare il gruppo incustodito', dx: 'proteggere il gregge', manovrabile: true,  animale: 'umano', coppia: 'limiti' },
+      { id: 'monitorare',   nome: 'MONITORARE',   sx: 'non intervenire sulla specie del lupo', dx: 'eliminare la specie del lupo', manovrabile: true,  animale: 'umano', coppia: 'continuita' },
+      { id: 'nutrirsi',     nome: 'NUTRIRSI',     sx: 'tendenza per la selvaggina', dx: 'tendenza per gli animali da allevamento', manovrabile: false, animale: 'lupo', coppia: 'risorse' },
+      { id: 'attraversare', nome: 'ATTRAVERSARE', sx: 'spostamenti ostacolati', dx: 'spostamenti senza ostacoli', manovrabile: false, animale: 'lupo', coppia: 'spazi' },
+      { id: 'confinare',    nome: 'CONFINARE',    sx: 'allontanarsi dalla specie umana', dx: 'avvicinarsi alla specie umana', manovrabile: false, animale: 'lupo', coppia: 'limiti' },
+      { id: 'riprodursi',   nome: 'RIPRODURSI',   sx: 'condizioni sfavorevoli alla riproduzione', dx: 'condizioni favorevoli alla riproduzione', manovrabile: false, animale: 'lupo', coppia: 'continuita' }
     ],
 
     COPPIE: [
-      { id: 'cibo',        umano: 'allevare',   lupo: 'predare' },
-      { id: 'spazio',      umano: 'costruire',  lupo: 'disperdersi' },
-      { id: 'limite',      umano: 'proteggere', lupo: 'avvicinarsi' },
-      { id: 'discendenza', umano: 'abbattere',  lupo: 'fareBranco' }
+      { id: 'risorse',     umano: 'allevare',   lupo: 'nutrirsi' },
+      { id: 'spazi',       umano: 'abitare',    lupo: 'attraversare' },
+      { id: 'limiti',      umano: 'presidiare', lupo: 'confinare' },
+      { id: 'continuita',  umano: 'monitorare', lupo: 'riprodursi' }
+    ],
+
+    // Le quattro necessità, uguali per le due specie (formule in simulation.js).
+    // id nel codice, nome sullo schermo (pannello e console).
+    NECESSITA: [
+      { id: 'risorse',    nome: 'Risorse' },
+      { id: 'spazi',      nome: 'Spazi' },
+      { id: 'limiti',     nome: 'Limiti' },
+      { id: 'continuita', nome: 'Continuità' }
     ],
 
     /* ---------------------------------------------------------------
-       Matrice delle influenze W[sorgente][bersaglio].
-       w   = peso: target[j] = ancora[j] + Σ_i w(i→j) · (value[i] − 50)
-       su  = cosa succede quando la sorgente sta SOPRA il centro (50)
-       giu = cosa succede quando la sorgente sta SOTTO il centro
-       Le frasi compaiono nel "Verbale" sotto il bilancio.
+       Matrice delle influenze W[sorgente][bersaglio]. Solo Homo sapiens spinge.
+       w   = peso. Durante un gesto (vedi simulation.js):
+             Homo sapiens spinto: target = partenza + Σ_i w(i→j) · (v_i − partenza_i)
+             Canis lupus:         target = 50 + Σ_i w(i→j) · (v_i − 50)
+       su  = cosa succede quando la sorgente SALE
+       giu = cosa succede quando la sorgente SCENDE
+       [SOSPESO, 2/12/2026] Le frasi su/giu non compaiono più sulla tavola:
+       il verbale è uscito dal pannello CONFLITTI con il nuovo layout.
+       Restano qui, pronte da ricollegare (console, Trattato o altro):
+       decisione rimandata.
        Registro: LESSICO_TRATTATO.md. "Il modello assume" segna i legami
        che non hanno appoggio nelle schede delle fonti.
        --------------------------------------------------------------- */
     W: {
+      // --- Homo sapiens: gli unici slider manovrabili (calibrazione del 29/11/2026)
       allevare: {
-        predare:     { w: +0.30, su: 'Più bovini e ovicaprini al pascolo. A verbale più animali uccisi. Ogni capo ucciso apre un debito.', giu: 'Meno bovini e ovicaprini al pascolo. A verbale più caprioli e altri ungulati uccisi. Nessuno li rappresenta.' },
-        avvicinarsi: { w: +0.10, su: 'I pascoli raggiungono i margini dei paesi. Il limite si sposta con loro.', giu: 'Meno pascoli vicino alle case. Il limite non è stato notificato a chi lo attraversa.' }
+        nutrirsi:     { w: +0.30, su: 'Più bovini e ovicaprini al pascolo. A verbale più animali uccisi. Ogni capo ucciso apre un debito.', giu: 'Meno bovini e ovicaprini al pascolo. A verbale più caprioli e altri ungulati uccisi. Nessuno li rappresenta.' },
+        confinare:    { w: +0.10, su: 'I pascoli raggiungono i margini dei paesi. Il limite si sposta con loro.', giu: 'Meno pascoli vicino alle case. Il limite non è stato notificato a chi lo attraversa.' },
+        presidiare:   { w: +0.20, su: 'Più bovini e ovicaprini in alpeggio, più custodia: pastore, cani da guardiania, recinzioni. Le notti di veglia sono a carico di chi alleva.', giu: 'Meno bovini e ovicaprini in alpeggio, meno custodia. I cani da guardiania restano a valle.' },
+        attraversare: { w: -0.20, su: 'Più alpeggio aperto, meno copertura: il modello assume spostamenti più esposti e ostacolati. Il pascolo non è stato consultato.', giu: 'L\'alpeggio abbandonato si chiude in arbusteto: il modello assume spostamenti con meno ostacoli. L\'arbusteto non costituisce corridoio concordato.' }
       },
-      costruire: {
-        avvicinarsi: { w: +0.20, su: 'Più margini delle contrade da attraversare. Il margine è annotato da chi resta.', giu: 'Meno margini delle contrade. La contrada arretra. <i>Canis lupus</i> non ne è informato.' },
-        fareBranco:  { w: -0.20, su: 'Territorio frammentato: il modello assume meno branchi stabili. La frammentazione è sottoscritta da una sola specie.', giu: 'Territorio continuo: il modello assume branchi più stabili. La continuità non costituisce accordo.' }
+      abitare: {
+        confinare:    { w: +0.20, su: 'Più margini delle contrade da attraversare. Il margine è annotato da chi resta.', giu: 'Meno margini delle contrade. La contrada arretra. <i>Canis lupus</i> non ne è informato.' },
+        riprodursi:   { w: -0.20, su: 'Territorio frammentato: il modello assume meno branchi stabili. La frammentazione è sottoscritta da una sola specie.', giu: 'Territorio continuo: il modello assume branchi più stabili. La continuità non costituisce accordo.' },
+        attraversare: { w: -0.30, su: 'Più strade, case e recinzioni: spostamenti ostacolati. L\'ostacolo è registrato da chi lo ha costruito.', giu: 'Meno strade aperte, meno ostacoli agli spostamenti. La strada chiusa resta sulla carta.' },
+        allevare:     { w: +0.10, su: 'Contrade abitate tengono aperte le malghe. Il modello assume che chi resta allevi.', giu: 'Contrade abbandonate, malghe senza custodi. L\'alpeggio si chiude senza delibera.' }
       },
-      proteggere: {
-        predare:   { w: -0.35, su: 'Mandrie e greggi custodite da pastore, cani e recinzione. A verbale meno bovini e ovicaprini uccisi. Dei custodi uno solo ha sottoscritto.', giu: 'Mandrie e greggi incustodite. A verbale più bovini e ovicaprini uccisi. Il costo delle notti di veglia non è stato ripartito.' },
-        abbattere: { w: -0.20, su: 'Meno bovini e ovicaprini uccisi, meno richieste di abbattimento. <i>Homo sapiens</i> si impegna a non chiamarla vittoria.', giu: 'Più bovini e ovicaprini uccisi, più richieste di abbattimento.' }
+      presidiare: {
+        nutrirsi:     { w: -0.40, su: 'Mandrie e greggi custodite da pastore, cani e recinzione. A verbale meno bovini e ovicaprini uccisi. Dei custodi uno solo ha sottoscritto.', giu: 'Mandrie e greggi incustodite. A verbale più bovini e ovicaprini uccisi. Il costo delle notti di veglia non è stato ripartito.' },
+        attraversare: { w: -0.15, su: 'Reti, cani da guardiania e pastore ostacolano gli spostamenti attorno al pascolo. Il limite è segnalato in una sola lingua.', giu: 'Pascoli incustoditi: spostamenti senza ostacoli. Nessuno ha notificato il varco.' },
+        allevare:     { w: -0.10, su: 'La custodia costa notti, cani e reti. Il modello assume meno capi in alpeggio. Le tre valute non sono convertibili.', giu: 'Meno costi di custodia, più capi in alpeggio. Il rischio non è stato ripartito.' },
+        confinare:    { w: -0.25, su: 'Mandrie e greggi custodite: <i>Canis lupus</i> evita case e stalle. L\'evitamento è registrato come presenza, non come assenso.', giu: 'Custodia allentata: passaggi più vicini a case e stalle. A verbale la preoccupazione di chi abita.' }
       },
-      abbattere: {
-        fareBranco:  { w: -0.40, su: 'Il modello assume che uccidere individui adulti riduca la stabilità dei branchi. Ogni <i>Canis lupus</i> ucciso apre un debito. Nessun animale risulta creditore.', giu: 'Meno uccisioni: il modello assume branchi più stabili.' },
-        disperdersi: { w: +0.20, su: 'Il modello assume che i giovani rimasti senza branco si allontanino.', giu: 'Il modello assume che i giovani restino nel branco.' },
+      monitorare: {
+        riprodursi:   { w: -0.40, su: 'Il modello assume che uccidere individui adulti riduca la stabilità dei branchi. Ogni <i>Canis lupus</i> ucciso apre un debito. Nessun animale risulta creditore.', giu: 'Meno uccisioni: il modello assume branchi più stabili.' },
         // PARADOSSO: giovani senza un branco da cui apprendere la caccia
         // ad altri ungulati uccidono più bovini e ovicaprini
-        predare:     { w: +0.25, su: 'Il modello assume che giovani senza branco da cui apprendere uccidano più bovini e ovicaprini.', giu: 'Il modello assume che branchi stabili si nutrano soprattutto di caprioli e altri ungulati.' }
-      },
-      predare: {
-        abbattere:  { w: +0.35, su: 'Aumentano le richieste di abbattimento. Ogni capo ucciso apre un debito. Il Trattato non stabilisce verso chi.', giu: 'Meno bovini e ovicaprini uccisi, meno richieste di abbattimento. Le partite precedenti restano aperte.' },
-        proteggere: { w: +0.20, su: 'Chi alleva aggiunge reti, cani e notti di veglia. <i>Canis lupus</i> non è stato informato della spesa.', giu: 'Meno bovini e ovicaprini uccisi, la custodia si allenta. L\'assenza di uccisioni non dimostra l\'assenza di <i>Canis lupus</i>.' }
-      },
-      disperdersi: {
-        avvicinarsi: { w: +0.15, su: '<i>Canis lupus</i> in aree nuove, spesso con case e contrade. Il passaggio non costituisce visita né dichiarazione.', giu: 'Meno passaggi vicino ai paesi. Il verbale annota l\'assenza.' },
-        abbattere:   { w: +0.10, su: '<i>Canis lupus</i> in comunità non ancora attrezzate. Aumentano le richieste di abbattimento.', giu: 'Meno comparse inattese. Inattese da una sola specie.' }
-      },
-      avvicinarsi: {
-        abbattere:  { w: +0.30, su: '<i>Canis lupus</i> rilevato vicino alle case. Aumentano le richieste di abbattimento.', giu: '<i>Canis lupus</i> non rilevato vicino alle case, meno richieste di abbattimento. Il verbale non stabilisce dove sia passato.' },
-        proteggere: { w: +0.10, su: 'Preoccupazione nei paesi, più reti e cani. La preoccupazione è misurata da chi la prova.', giu: 'Meno preoccupazione, meno reti e cani. Il limite va rinnovato.' }
-      },
-      fareBranco: {
-        predare:     { w: -0.20, su: 'Il modello assume che un branco stabile si nutra soprattutto di caprioli e altri ungulati. I caprioli non sono stati convocati.', giu: 'Il modello assume che individui soli uccidano più bovini e ovicaprini.' },
-        disperdersi: { w: +0.20, su: 'Più cuccioli, più giovani che si allontanano. La partenza non è stata notificata.', giu: 'Meno cuccioli, meno partenze.' }
+        nutrirsi:     { w: +0.25, su: 'Il modello assume che giovani senza branco da cui apprendere uccidano più bovini e ovicaprini.', giu: 'Il modello assume che branchi stabili si nutrano soprattutto di caprioli e altri ungulati.' },
+        confinare:    { w: -0.10, su: 'Il modello assume che dove si uccide <i>Canis lupus</i> si allontani dalle case. L\'allontanamento non vale accordo.', giu: 'Meno uccisioni: il modello assume passaggi più vicini alle case. Il passaggio non costituisce sconfinamento.' }
       }
+      // Canis lupus non ha righe: i suoi slider non spingono nessuno, li muove solo il sistema.
+    },
+
+    /* ---------------------------------------------------------------
+       Console MIDI (Behringer BCF2000, 8 fader motorizzati).
+       La tavola (index.html) legge i fader e li muove: quando il
+       sistema risponde, i motori portano i fader nella nuova posizione.
+       Gli slider a schermo (console.html) restano attivi in parallelo.
+       I fader di Canis lupus si possono toccare ma il gesto non entra:
+       al rilascio il motore li riporta dove li vuole il sistema.
+       MODO:
+         'auto' — riconosce da solo i messaggi in arrivo (consigliato)
+         'cc'   — modo BC standard: Control Change, rilascio a tempo
+         'mc'   — modo Mackie Control: pitch bend a 14 bit e tocco del
+                  fader (presa e rilascio esatti, i motori non lottano
+                  con la mano)
+       --------------------------------------------------------------- */
+    MIDI: {
+      AUTO: true,                   // prova a collegarsi all'apertura della tavola
+      DISPOSITIVO: 'BCF2000',       // parte del nome della porta; se manca usa tutte le porte
+      MODO: 'auto',
+      // fader 1→8 da sinistra a destra. null = stesso ordine della console a
+      // schermo (MONITORARE PRESIDIARE ABITARE ALLEVARE | NUTRIRSI ATTRAVERSARE
+      // CONFINARE RIPRODURSI)
+      ORDINE: null,
+      // modo BC: due schemi di Control Change, riconosciuti da soli
+      //  - per canale: fader n = CC_PER_CANALE sul canale n (preset da mixer, CC 7 = volume)
+      //  - consecutivi: fader n = CC_PRIMO + n − 1 sul canale CC_CANALE
+      CC_PER_CANALE: 7,
+      CC_CANALE: 1,                 // 1–16; null = qualsiasi canale
+      CC_PRIMO: 81,
+      TOCCO_NOTA: 104,              // modo MC: tocco dei fader su note 104–111
+      RILASCIO_MS: 700,             // modo CC: senza messaggi per questo tempo il fader è lasciato
+      RILASCIO_BLOCCATO_MS: 300,    // modo CC, fader che tornano indietro (Canis lupus, e tutti in attesa)
+      ECO_MS: 400,                  // ignora i valori che il fader rimanda mentre lo muove il motore
+
+      // CALIBRAZIONE DEI FADER FISICI — correzione solo hardware.
+      // Serve quando un fader legge male la propria posizione: la logica e i
+      // valori degli slider (0–100) non cambiano, la correzione sta tutta
+      // nell'adattatore MIDI (js/input.js, _daFader / _aFader).
+      //   chiave  = numero del fader fisico, 1–8 da sinistra (non il nome
+      //             dello slider: se cambia ORDINE la correzione resta sul
+      //             fader difettoso)
+      //   valore  = [minimo, massimo] letti dal fader in fondo e in cima alla
+      //             corsa, in valori MIDI 0–127 (si leggono con
+      //             tools/midi-monitor.html)
+      // In ingresso la lettura [minimo, massimo] diventa 0–100; in uscita i
+      // motori ricevono posizioni dentro [minimo, massimo], così non cercano
+      // un valore che il fader non legge mai (il motore si posiziona con la
+      // stessa lettura). La correzione è lineare: presuppone che l'errore sia
+      // uno spostamento uniforme lungo tutta la corsa.
+      //
+      // Fader 4 (oggi ALLEVARE), dicembre 2026: scorre per tutta la corsa ma
+      // in fondo legge 11 invece di 0. Da riparare; dopo la riparazione,
+      // togliere la riga (o mettere [0, 127]) e controllare con il monitor.
+      CALIBRAZIONE: {
+        4: [11, 127]
+      },
+      // Tasti della seduta (js/seduta.js), sul canale 1. Sono on/off: ogni
+      // pressione conta, la spia la decide la tavola (accesa = da premere).
+      //   AVVIA    "debug": dall'attesa, allineamento a onda e apertura
+      //   CONCLUDI chiude la negoziazione: avviso "in stampa", poi attesa
+      TASTI: { CANALE: 1, AVVIA: 91, CONCLUDI: 92 },
+      // Encoder 1: livello della tavola (1 territorio, 2 presenze, 3 conflitti),
+      // come la manopola della console. Sulla BCF2000 l'anello dell'encoder va
+      // impostato in modo "barra": i tre livelli accendono 5, 10, 15 LED.
+      ENCODER: {
+        CC: 1, CANALE: 1,           // modo cc: CC dell'encoder 1 nel preset caricato (vedi tools/midi-monitor.html)
+        TIPO: 'assoluto',           // 'assoluto' (0–127) o 'relativo' (64 ± scatti)
+        GESTO_MS: 180,              // un gesto = un livello; il gesto finisce dopo questa pausa
+        ANELLO: [42, 85, 127],      // valori che accendono 5, 10, 15 LED
+        MC_ANELLO: [0x24, 0x28, 0x2b] // modo mc: anello a barra, 4, 8, 11 posizioni su 11
+      },
+      // Encoder 2–8: non servono, i loro anelli vanno avanti e indietro di continuo
+      // (js/input.js, _caricamento). CC = il CC di ogni encoder nel preset
+      // caricato, nello stesso ordine di ENCODER (verificarli girandoli in
+      // tools/midi-monitor.html). Anelli in modo barra, come l'encoder 1.
+      // Un CC uguale a quello di un fader, dell'encoder 1 o di un tasto viene
+      // saltato. ATTIVA: false spegne l'animazione.
+      ANELLI: {
+        ATTIVA: true,
+        ENCODER: [2, 3, 4, 5, 6, 7, 8],
+        CC: [2, 3, 4, 5, 6, 7, 8], CANALE: 1,
+        PERIODO_MS: 2400,           // andata e ritorno completi
+        SFALSAMENTO: 0,             // ritardo tra un encoder e il successivo (frazione del periodo); 0 = tutti insieme
+        PASSI: 15,                  // gradini della barra (uno per LED)
+        HZ: 30                      // aggiornamenti al secondo, al massimo
+      }
+    },
+
+    /* ---------------------------------------------------------------
+       Seduta (js/seduta.js): attesa → allineamento → negoziazione →
+       conclusa → attesa. ATTIVA: false salta l'attesa (tavola sempre aperta).
+       Onda dell'allineamento: ogni fader oscilla attorno a 50 come una
+       sinusoide (ampiezza ONDA_AMPIEZZA, periodo ONDA_PERIODO_MS, ONDA_CICLI
+       oscillazioni complete) e parte ONDA_SFALSAMENTO_MS dopo quello alla
+       sua sinistra: l'onda corre da sinistra a destra e finisce a 50.
+       RITORNO_MS: durata dell'avviso "in stampa" prima di tornare in attesa.
+       --------------------------------------------------------------- */
+    SEDUTA: {
+      ATTIVA: true,
+      ONDA_AMPIEZZA: 45,
+      ONDA_PERIODO_MS: 600,
+      ONDA_CICLI: 2,
+      ONDA_SFALSAMENTO_MS: 70,
+      RITORNO_MS: 4000
+    },
+
+    /* ---------------------------------------------------------------
+       Disegno della mappa
+       DPR_MAX: risoluzione massima della tela rispetto ai pixel CSS.
+       1 = un pixel per pixel CSS (leggero); 2 = nitido su Retina ma
+       circa 4 volte più lento da disegnare.
+       --------------------------------------------------------------- */
+    RENDER: {
+      DPR_MAX: 1
     },
 
     /* ---------------------------------------------------------------
@@ -84,11 +207,24 @@
        --------------------------------------------------------------- */
     TEMPO: {
       TICK_HZ: 10,
-      RESPONSE_RATE: 0.02,          // quanto della distanza dal target si copre per tick
-      // MEMORIA: uno slider lasciato resta dove l'hai messo; gli altri trovano il loro
-      // assetto e si fermano. Il sistema non si muove mai da solo.
+      // Gli slider spinti seguono il gesto subito, con una corsa breve e continua
+      // (60 passi al secondo, indipendente da TICK_HZ): in CORSA_MS ne coprono
+      // il 63%, in 3 × CORSA_MS il 95%. La console anima con la stessa curva.
+      // Il sistema non si muove mai da solo.
+      SLIDER_HZ: 60,
+      CORSA_MS: 90,
       SOGLIA_QUIETE: 0.25,          // sotto questa distanza dal target lo slider si ferma
-      FRECCE_DURATA: 30,            // secondi dopo i quali le frecce del bilancio sfumano
+      FINE_GESTO_MS: 600,           // senza cambiamenti per questo tempo il gesto è finito
+      // Risposta uno alla volta (simulation.js): mentre la mano si muove gli
+      // slider spinti restano fermi; quando la mano è ferma da ATTESA partono
+      // a catena e vanno dritti alla posizione d'arrivo. Il successivo parte
+      // quando il precedente ha fatto ARRIVO della sua corsa (0–1) e sono
+      // passati almeno SFALSAMENTO ms dalla sua partenza.
+      // Valgono per tavola, console e motori.
+      RISPOSTA_ATTESA_MS: 200,
+      RISPOSTA_SFALSAMENTO_MS: 100,
+      RISPOSTA_ARRIVO: 0.6,
+      RITORNO_MS: 500,              // ritorno di uno slider non manovrabile dopo il rilascio
       SOGLIA_RISPOSTA: 2.5          // spinta minima (punti) per mostrare un legame o una frase
     },
 
@@ -96,22 +232,31 @@
        Territorio (sulla griglia reale di data/lessinia.js)
        --------------------------------------------------------------- */
     TERRITORIO: {
-      VELOCITA_TRANSIZIONE: 0.02,   // frazione del massimo di ciascun cambiamento per tick
-      // ALLEVARE: sotto PASCOLO_SOGLIA i pascoli più lontani dalle malghe si abbandonano
-      // e diventano arbusteto; sopra, il pascolo si allarga attorno alle malghe
-      PASCOLO_SOGLIA: 55,
-      ABBANDONO_MAX: 0.7,           // quota di praterie abbandonate con allevare = 0
-      ESPANSIONE_PASCOLO_MAX: 0.22, // praterie in più (rispetto alle esistenti) con allevare = 100
-      // COSTRUIRE: sopra ABITATO_SOGLIA i paesi crescono lungo le strade
-      ABITATO_SOGLIA: 45,
-      ABITATO_ESPANSIONE_MAX: 1.6,  // celle nuove = abitato reale × questo, con costruire = 100
-      STRADE_LOCALI_MIN: 0.35,      // quota di strade locali aperte con costruire = 0
-      // presenza del lupo: quota di territorio con lupi = 0 e lupi = 100
+      VELOCITA_TRANSIZIONE: 0.10,   // frazione del massimo di ciascun cambiamento per tick (circa 1 s)
+      // ALLEVARE: il pascolo è la prateria usata attorno alle malghe. A 50 sono
+      // pascolo le praterie entro PASCOLO_RAGGIO_CELLE da una malga; sotto 50 la
+      // quota cala dalle più lontane (a 0 nessun pascolo, solo prateria); sopra 50
+      // si allarga alle praterie più lontane e ai margini di bosco vicini alle malghe
+      PASCOLO_RAGGIO_CELLE: 8,      // circa 1 km (celle da 120 m)
+      ESPANSIONE_PASCOLO_MAX: 0.22, // celle di bosco/margine rese pascolo con allevare = 100, rispetto alle praterie esistenti
+      // ABITARE: Homo sapiens decide strade e case sparse, non la crescita dei paesi.
+      // Sotto 50 le strade locali più lontane dai paesi si chiudono (non si disegnano);
+      // sopra 50 compaiono case sparse lungo le strade. Le case esistenti restano.
+      STRADE_LOCALI_MIN: 0.4,       // quota di strade locali aperte con abitare = 0 (da 50 in su tutte)
+      CASE_SPARSE_MAX: 60,          // case sparse con abitare = 100
+      CASE_DIST_STRADA: 1,          // celle: al massimo a questa distanza da una strada aperta
+      CASE_DIST_ABITATO: 3,         // celle: almeno a questa distanza da qualunque abitato
+      CASE_DIST_TRA: 3,             // celle: almeno a questa distanza tra due case nuove
+      // presenza del lupo: quota di territorio con Branchi = 0 e Branchi = 100
       PRESENZA_AREA_MIN: 0.05,
       PRESENZA_AREA_MAX: 0.48,
-      EVITA_PAESI_CELLE: 7,         // distanza a cui il lupo evita i paesi (con avvicinarsi = 0)
-      EVITA_STRADE_CELLE: 2.5,
-      SOGLIA_CONFLITTO: 0.12        // intensità minima per disegnare una zona di conflitto
+      // posizione del lupo sulla mappa (territory.js, _presenze)
+      AMPLIFICA_LUPO: 2,          // scarto da 50 di CONFINARE e NUTRIRSI, moltiplicato
+      SPINTA_UMANA: 0.85,         // quanto l'occupazione umana (pascoli compresi) respinge
+      RICHIAMO_PASCOLI: 0.8,      // quanto i pascoli scoperti attirano se NUTRIRSI è alto
+      LIBERO_RIFERIMENTO: 0.66,   // quota di tavola non occupata da Homo sapiens con tutto a 50
+      EVITA_PAESI_CELLE: 7,         // distanza a cui il lupo evita i paesi (con confinare = 0)
+      EVITA_STRADE_CELLE: 2.5
     },
 
     /* ---------------------------------------------------------------
@@ -122,41 +267,20 @@
       MIN_MISURA: 3,
       INTERVALLO_MS: 500,
       SOGLIA_CAMBIO: 1.5,
-      COSTO: { vuoto: 2, bosco: 1, prateria: 3, arbusto: 1.4, roccia: 3, abitato: 16, acqua: 8 },
+      COSTO: { vuoto: 2, bosco: 1, prateria: 3, arbusto: 1.4, roccia: 3, abitato: 16 },
       COSTO_STRADA: [0, 26, 18, 7],   // per rango: 1 principale, 2 secondaria, 3 locale
-      COSTO_PASSAGGIO: 1.5,
-      SOGLIA_PASSAGGI: 58,
-      SOGLIA_TOLLERATO: 56,
-      SOGLIA_CONTESO_ALLEVARE: 55,
-      SOGLIA_CONTESO_PROTEGGERE: 46,
-      SOGLIA_TRAPPOLA: 0.52,
-      RAGGIO_PRESSIONE: 5,
-      PENALITA_INTERRUZIONE: 0.8
     },
 
     /* ---------------------------------------------------------------
-       Eventi della seduta (pannello CONFLITTI)
-       Il calendario è simulato: parte dalla data di apertura della pagina.
+       Eventi della seduta (pannello CONFLITTI e foglio 3)
+       Nessun calendario: gli eventi nascono a ogni gesto concluso e
+       portano il numero del gesto (momento 1, 2, 3...).
        --------------------------------------------------------------- */
     EVENTI: {
-      SECONDI_PER_GIORNO: 1.5,      // un giorno simulato ogni 1,5 s
-      FINESTRA_GIORNI: 56,          // ampiezza dell'asse del tempo nel grafico
+      // medie per gesto (Poisson) e luoghi: vedi js/eventi.js (8a, 8b)
+      MOMENTI_EVIDENTI: 3,          // ultimo gesto in evidenza, i due precedenti attenuati
       MAX: 120
-    },
-
-    /* ---------------------------------------------------------------
-       Livelli della mappa (tasti 1–8)
-       --------------------------------------------------------------- */
-    LIVELLI: [
-      { id: 'suolo',       nome: 'Matrice del suolo',        on: true },
-      { id: 'umano',       nome: 'Presenza di Homo sapiens', on: true },
-      { id: 'lupo',        nome: 'Presenza di Canis lupus',  on: true },
-      { id: 'conflitti',   nome: 'Zone di conflitto',        on: true },
-      { id: 'corridoi',    nome: 'Corridoi e attraversamenti', on: true },
-      { id: 'viabilita',   nome: 'Strade e sentieri',        on: true },
-      { id: 'documentati', nome: 'Uccisioni documentate',    on: true },
-      { id: 'rilievo',     nome: 'Isoipse, acque, nomi',     on: true }
-    ]
+    }
   };
 
 })(window.DN = window.DN || {});
