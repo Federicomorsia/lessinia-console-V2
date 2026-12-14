@@ -74,6 +74,8 @@ button {
 button:hover { background: var(--inchiostro); color: var(--carta); }
 button:active { background: var(--rosso); color: var(--carta); }
 button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px; }
+/* tasti della seduta: acceso quello da premere, come le spie della BCF2000 */
+.btn-seduta.acceso { background: var(--rosso); color: var(--carta); }
 
 /* ---------- mappa ---------- */
 #map-wrap { grid-area: map; position: relative; min-height: 0; min-width: 0; overflow: hidden; border-radius: var(--raggio); }

@@ -68,6 +68,7 @@
       this.gesti = m.gesti || this.gesti;
       this.contributi = m.contributi || [];
       this.midi = m.midi || '';
+      this.seduta = m.seduta || '';
       // il livello cambiato altrove (tasti sulla tavola, seriale): la manopola si gira da sola
       if (m.livello && !this.trascinaLivello && performance.now() - this.livelloGesto > ECO_LIVELLO_MS) this._mostraLivello(m.livello);
     }
@@ -193,6 +194,11 @@
       this.consoleRoot = root;
 
       document.getElementById('btn-reset').addEventListener('click', () => this.canale.send({ t: 'reset' }));
+      // tasti della seduta, come quelli della console fisica (seduta.js)
+      this.btnAvvia = document.getElementById('btn-avvia');
+      this.btnConcludi = document.getElementById('btn-concludi');
+      this.btnAvvia.addEventListener('click', () => this.canale.send({ t: 'avvia' }));
+      this.btnConcludi.addEventListener('click', () => this.canale.send({ t: 'concludi' }));
     }
 
     _fader(s) {
@@ -307,6 +313,8 @@
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         const k = e.key.toLowerCase();
         if (k === 'r') this.canale.send({ t: 'reset' });
+        else if (k === 'a') this.canale.send({ t: 'avvia' });      // come sulla tavola
+        else if (k === 'x') this.canale.send({ t: 'concludi' });
         else if (k === 'f') {
           if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
           else document.exitFullscreen && document.exitFullscreen();
@@ -323,6 +331,15 @@
         this.stato.className = 'collegamento ' + (collegata ? 'attivo' : 'assente');
         this.stato.textContent = collegata ? 'tavola collegata' + (bcf ? ' · fader MIDI collegati' : '') : 'in attesa della tavola: apri index.html';
         this.stato.title = this.midi || '';
+      }
+      // spie dei tasti della seduta: acceso quello da premere
+      const sed = collegata ? this.seduta : '';
+      if (this.btnAvvia && this._sedutaVista !== sed) {
+        this._sedutaVista = sed;
+        this.btnAvvia.classList.toggle('acceso', sed === 'attesa');
+        this.btnConcludi.classList.toggle('acceso', sed === 'negoziazione');
+        this.btnAvvia.title = 'come il tasto DEBUG della console fisica (tasto A)' + (sed ? ' · seduta: ' + sed : '');
+        this.btnConcludi.title = 'come il tasto di chiusura della console fisica: stampa (tasto X)' + (sed ? ' · seduta: ' + sed : '');
       }
       // gli slider spinti: la console anima da sé verso la posizione d'arrivo
       // (mete: il target, quando arriva il turno dello slider) con la stessa curva della tavola, a ogni fotogramma, senza

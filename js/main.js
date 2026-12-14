@@ -89,6 +89,8 @@
       else if (m.t === 'release' && ids.includes(m.id)) app.bus.release(m.id, 'console');
       else if (m.t === 'reset') app.reset();
       else if (m.t === 'livello') app.setLivello(m.n);
+      else if (m.t === 'avvia') app.seduta.avvia();          // come il tasto DEBUG della console fisica
+      else if (m.t === 'concludi') app.seduta.concludi();    // come il tasto di chiusura (stampa)
       else if (m.t === 'ciao') invia(performance.now(), true);   // la console chiede lo stato
     });
     let ultimoInvio = 0;
@@ -99,7 +101,7 @@
       ids.forEach((id) => { held[id] = app.bus.isHeld(id); eta[id] = now - (gesti[id] || -1e9); });
       const contributi = [];
       ids.forEach((j) => (app.sim.contributi[j] || []).forEach((o) => { if (Math.abs(o.c) >= 1) contributi.push([o.da, j, +o.c.toFixed(2)]); }));
-      canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, mete: app.sim.mete, held, motion: app.sim.motion, gesti: eta, contributi, livello: app.renderer.livello, midi: app.midi.status });
+      canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, mete: app.sim.mete, held, motion: app.sim.motion, gesti: eta, contributi, livello: app.renderer.livello, midi: app.midi.status, seduta: app.seduta.stato });
     };
 
     // slider: passo rapido, così la corsa degli slider spinti è continua
