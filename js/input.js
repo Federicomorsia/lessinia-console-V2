@@ -224,8 +224,9 @@
       this.ricevuti = (this.ricevuti || 0) + 1;
       this.ultimoMsg = performance.now();
       const tipo = d[0] & 0xf0, ch = d[0] & 0x0f;
+      if (tipo === 0xb0) this.ultimoCC = [ch + 1, d[1], d[2], performance.now(), false];   // diagnosi (pannello debug)
       if (tipo === 0xb0 && this._tasto(ch, d[1])) return;
-      if (tipo === 0xb0 && this._encoder(ch, d[1], d[2])) return;
+      if (tipo === 0xb0 && this._encoder(ch, d[1], d[2])) { this.ultimoCC[4] = true; return; }
       if (tipo === 0xb0) {                                   // Control Change (modo cc)
         if (this.rilevato === 'mc') return;
         let k = -1, schema = null;

@@ -6,198 +6,78 @@
 		<title>Dispositivo di negoziazione</title>
 		<meta
 			name="description"
-			content="Tavola dell'Alta Lessinia: presenze di Homo sapiens e Canis lupus, necessità delle due specie e conflitti della seduta. Gli slider sono in console.html."
+			content="Tavola dell'Alta Lessinia: territorio, presenze di Homo sapiens e Canis lupus, necessità delle due specie e conflitti della seduta. Gli slider sono in console.html."
 		/>
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link
-			href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400;1,600&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,700&display=swap"
-			rel="stylesheet"
-		/>
+		<link rel="preload" href="fonts/SilvanaText.ttf" as="font" type="font/ttf" crossorigin />
 		<link rel="stylesheet" href="css/style.css" />
 	</head>
 	<body>
-		<!-- La pagina è disegnata sulle coordinate di "reference interfaccia.png" (2576 × 1449):
-       1 unità = var(--u), che scala tutto per riempire lo schermo. -->
+		<!-- Palco di 2576 × 1449 unità ("IMMAGINI REFERENCE/reference interfaccia.png"):
+       1 unità = var(--u), che scala tutto per riempire lo schermo.
+       Le misure del Figma (1920 × 1080) si riportano qui × 1,3417. -->
 		<div id="stage">
+			<!-- Legenda e radar: coordinate del Figma (1920 × 1080) dentro un gruppo
+			     scalato × 2576/1920. Testi e numeri del pannello: #pannello (js/ui.js). -->
 			<svg
 				id="carta"
 				viewBox="0 0 2576 1449"
-				aria-hidden="false"
 				role="img"
-				aria-label="Legenda, necessità e conflitti"
+				aria-label="Legenda della tavola e radar delle necessità"
 			>
-				<defs>
-					<!-- segni della legenda, centrati in 0,0 -->
-					<g id="s-canis">
-						<rect
-							x="-20"
-							y="-8.5"
-							width="40"
-							height="17"
-							rx="8.5"
-							fill="#E9DBCF"
-							stroke="#A08068"
-							stroke-width="4"
-						/>
-					</g>
-					<g id="s-homo">
-						<rect
-							x="-20"
-							y="-8.5"
-							width="40"
-							height="17"
-							rx="8.5"
-							fill="#B6B9BE"
-							stroke="#5A5452"
-							stroke-width="4"
-						/>
-					</g>
-					<g id="s-conflitto">
-						<rect
-							x="-20"
-							y="-8.5"
-							width="40"
-							height="17"
-							rx="8.5"
-							fill="#EE4747"
-							stroke="#F59A90"
-							stroke-width="4"
-						/>
-					</g>
-					<g id="s-strada">
-						<path
-							d="M-20 0H20"
-							stroke="#8C7F73"
-							stroke-width="3.9"
-							fill="none"
-						/>
-					</g>
-					<g id="s-strada-locale">
-						<path
-							d="M-20 0H20"
-							stroke="#9A938C"
-							stroke-width="1.8"
-							fill="none"
-						/>
-					</g>
-					<g id="s-malga">
-						<rect x="-4.3" y="-4.3" width="8.6" height="8.6" fill="#1D2226" />
-					</g>
-					<g id="s-corridoio" fill="#786256"><circle cx="-21" cy="0" r="2.8" /><circle cx="-14" cy="0" r="2.8" /><circle cx="-7" cy="0" r="2.8" /><circle cx="0" cy="0" r="2.8" /><circle cx="7" cy="0" r="2.8" /><circle cx="14" cy="0" r="2.8" /><circle cx="21" cy="0" r="2.8" /></g>
-					<g id="s-conteso">
-						<use href="#s-corridoio" />
-						<path
-							d="M-10 9L-2 -9M1 9L9 -9"
-							stroke="#EE4747"
-							stroke-width="2.6"
-							stroke-linecap="round"
-						/>
-					</g>
-					<g id="s-trappola">
-						<path
-							d="M-8 -6H8L0 7Z"
-							fill="#fff"
-							stroke="#EE4747"
-							stroke-width="2.6"
-							stroke-linejoin="round"
-						/>
-					</g>
-					<g id="s-ucciso">
-						<path
-							d="M-7 -9L7 9M7 -9L-7 9"
-							stroke="#EE4747"
-							stroke-width="3"
-							fill="none"
-						/>
-					</g>
-					<g id="s-bestiame">
-						<rect
-							x="-8"
-							y="-8"
-							width="16"
-							height="16"
-							fill="#fff"
-							stroke="#EE4747"
-							stroke-width="3"
-						/>
-					</g>
-					<g id="s-isoipse">
-						<path
-							d="M-24 0H24"
-							stroke="#A8957C" stroke-opacity="0.4"
-							stroke-width="1.2"
-							fill="none"
-						/>
-					</g>
-					<g id="s-bosco"><rect x="-17" y="-10" width="34" height="20" fill="#CDDBC4" /></g>
-					<g id="s-pascolo-area"><rect x="-17" y="-10" width="34" height="20" fill="#F1EBD2" /></g>
-					<g id="s-prateria"><rect x="-17" y="-10" width="34" height="20" fill="#F7F4E7" stroke="#E4DECB" stroke-width="1" /></g>
-				</defs>
+				<g transform="scale(1.3416667)">
+					<!-- ===================== LEGENDA (Figma: 30, 921 → 1233 × 129) ===================== -->
+					<g id="legenda" class="leg">
+						<!-- presenze -->
+						<rect x="30" y="945.5" width="40" height="15" fill="#FFFFFF" />
+						<text class="voce" x="91" y="953">Canis lupus</text>
+						<rect x="30" y="972.5" width="40" height="15" fill="#9A9A9A" />
+						<text class="voce" x="91" y="980">Homo sapiens</text>
+						<rect x="30" y="999.5" width="40" height="15" fill="#FF3F3F" />
+						<text class="voce" x="91" y="1007">Area di conflitto</text>
 
-				<!-- ===================== LEGENDA ===================== -->
-				<g id="legenda" class="leg">
-					<text class="titolo-leg" x="82" y="96">LEGENDA</text>
+						<!-- collegamenti e strutture -->
+						<path d="M344 953H384" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+						<text class="voce" x="408" y="953">Strada principale</text>
+						<path d="M344 980H384" stroke="#868686" stroke-width="2" stroke-linecap="round" />
+						<text class="voce" x="408" y="980">Strada locale</text>
+						<rect x="358" y="1001" width="12" height="12" fill="#FFFFFF" />
+						<text class="voce" x="408" y="1007">Malga attiva</text>
+						<path
+							d="M344 1034H345.5M386 1034H384.5M348.5 1034H351.5M354.5 1034H357.5M360.5 1034H363.5M366.5 1034H369.5M372.5 1034H375.5M378.5 1034H381.5"
+							stroke="#868686" stroke-width="2" stroke-linecap="round"
+						/>
+						<text class="voce" x="408" y="1034">Corridoio</text>
 
-					<use href="#s-canis" x="104" y="163" />
-					<text class="voce-b" x="149" y="159.5">Canis</text>
-					<text class="voce-b" x="149" y="175.5">lupus</text>
-					<use href="#s-homo" x="104" y="222" />
-					<text class="voce-b" x="149" y="218.5">Homo</text>
-					<text class="voce-b" x="149" y="234.5">sapiens</text>
-					<use href="#s-conflitto" x="104" y="281" />
-					<text class="voce-b" x="149" y="277.5">Aree di</text>
-					<text class="voce-b" x="149" y="293.5">conflitto</text>
+						<!-- criticità e conflitti -->
+						<g fill="none" stroke="#FF3F3F" stroke-width="2">
+							<path transform="translate(656.18 943.36)" d="M8.6638 13.5757L17.8176 0.575733M0.817638 13.5757L9.97149 0.575733" />
+							<path transform="translate(657 976)" d="M8.50118 9.65823L2.00117 1H15.0012L8.50118 9.65823Z" />
+							<path transform="translate(660.26 1000.33)" d="M10.7399 11.6727L0.73994 0.672673M0.73994 11.6727L10.7399 0.672673" />
+							<rect x="661" y="1029" width="10" height="10" />
+						</g>
+						<text class="voce" x="698" y="953">Corridoio conteso</text>
+						<text class="voce" x="698" y="980">Trappola</text>
+						<text class="voce" x="698" y="1007">Canis lupus ucciso</text>
+						<text class="voce" x="698" y="1034">Specie allevata mangiata</text>
 
+						<!-- elementi del territorio -->
+						<path d="M972.5 953H1014.5" stroke="#868686" stroke-opacity="0.34" stroke-linecap="round" />
+						<text class="voce" x="1037" y="953">Isoipse</text>
+						<rect x="975" y="972.5" width="39" height="15" fill="#9C9C9C" />
+						<text class="voce" x="1037" y="980">Bosco</text>
+						<rect x="975" y="999.5" width="39" height="15" fill="#6C6C6C" />
+						<text class="voce" x="1037" y="1007">Pascolo</text>
+						<rect x="975" y="1026.5" width="39" height="15" fill="#3A3A3A" />
+						<text class="voce" x="1037" y="1034">Prateria</text>
+					</g>
 
-					<text class="sezione" x="81" y="377">Collegamenti</text>
-					<text class="sezione" x="81" y="399">e strutture</text>
-					<use href="#s-strada" x="104" y="443" />
-					<text class="voce" x="149" y="439.5">Strada</text>
-					<text class="voce" x="149" y="455.5">principale</text>
-					<use href="#s-strada-locale" x="104" y="493" />
-					<text class="voce" x="149" y="489.5">Strada</text>
-					<text class="voce" x="149" y="505.5">locale</text>
-					<use href="#s-malga" x="104" y="543" />
-					<text class="voce" x="149" y="539.5">Malga</text>
-					<text class="voce" x="149" y="555.5">attiva</text>
-					<use href="#s-corridoio" x="104" y="593" />
-					<text class="voce" x="149" y="597.5">Corridoio</text>
-					<path class="divisore" d="M71 639H243" />
-
-					<text class="sezione" x="81" y="689">Criticità</text>
-					<text class="sezione" x="81" y="711">e conflitti</text>
-					<use href="#s-conteso" x="104" y="755" />
-					<text class="voce" x="149" y="751.5">Corridoio</text>
-					<text class="voce" x="149" y="767.5">conteso</text>
-					<use href="#s-trappola" x="104" y="805" />
-					<text class="voce" x="149" y="809.5">Trappola</text>
-					<use href="#s-ucciso" x="104" y="855" />
-					<text class="voce" x="149" y="851.5">Canis lupus</text>
-					<text class="voce" x="149" y="867.5">ucciso</text>
-					<use href="#s-bestiame" x="104" y="913" />
-					<text class="voce" x="149" y="901.5">Animale da</text>
-					<text class="voce" x="149" y="917.5">allevamento</text>
-					<text class="voce" x="149" y="933.5">ucciso</text>
-					<path class="divisore" d="M71 967H243" />
-
-					<text class="sezione" x="81" y="1017">Elementi del</text>
-					<text class="sezione" x="81" y="1039">territorio</text>
-					<use href="#s-isoipse" x="104" y="1083" />
-					<text class="voce" x="149" y="1087.5">Isoipse</text>
-					<use href="#s-bosco" x="104" y="1133" />
-					<text class="voce" x="149" y="1137.5">Bosco</text>
-					<use href="#s-pascolo-area" x="104" y="1183" />
-					<text class="voce" x="149" y="1187.5">Pascolo</text>
-					<use href="#s-prateria" x="104" y="1233" />
-					<text class="voce" x="149" y="1237.5">Prateria</text>
+					<!-- ===================== RADAR delle necessità (costruito da js/ui.js) ===================== -->
+					<g id="radar"></g>
 				</g>
-
-
-
-				<!-- ===================== NECESSITÀ e CONFLITTI (costruiti da js/ui.js) ===================== -->
-				<g id="pannello"></g>
 			</svg>
+
+			<!-- NECESSITÀ, sezione del livello (TERRITORIO / PRESENZE / CONFLITTI): js/ui.js -->
+			<div id="pannello" aria-live="off"></div>
 
 			<main id="map-wrap">
 				<canvas

@@ -1,20 +1,43 @@
 /* =====================================================================
-   Tavola (index.html), copia di "reference interfaccia.png".
+   Tavola (index.html). Palco di 2576 × 1449 unità, come la prima
+   reference ("IMMAGINI REFERENCE/reference interfaccia.png").
+   Redesign dic 2026 (Figma "Interfaccia nuova", frame 1920 × 1080):
+   le misure del Figma sono riportate sul palco moltiplicando per
+   2576 / 1920 = 1,3417.
    La pagina è un palco di 2576 × 1449 unità, come il riferimento:
    --u è la grandezza di un'unità, scelta perché il palco riempia lo
    schermo senza deformarsi. Legenda e pannello sono un unico SVG con lo
    stesso sistema di coordinate; la tavola è un canvas nel suo riquadro.
    Gli slider stanno in console.html (css/console.css).
    ===================================================================== */
+@font-face {
+  font-family: "Silvana Text";
+  src: url("../fonts/SilvanaText.ttf") format("truetype");
+  font-weight: 300 900;            /* font variabile: asse wght 300–900, Light = 300 */
+  font-style: normal;
+  font-display: block;
+}
+@font-face {                       /* stesso file, asse slnt: i nomi in corsivo (<i>) */
+  font-family: "Silvana Text";
+  src: url("../fonts/SilvanaText.ttf") format("truetype");
+  font-weight: 300 900;
+  font-style: oblique 0deg 12deg;
+  font-display: block;
+}
+
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --u: min(calc(100vw / 2576), calc(100vh / 1449));
-  --carta: #FFFFFF;
-  --inchiostro: #2E2A29;
-  --grigio: #6F6F6F;
-  --rosso: #EE4747;
-  --jet: "JetBrains Mono", "IBM Plex Mono", Menlo, Consolas, monospace;
-  --plex: "IBM Plex Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --carta: #000000;                /* fondo */
+  --inchiostro: #FFFFFF;           /* testo e segni */
+  --grigio: #9A9A9A;               /* Homo sapiens nella legenda, testi secondari */
+  --filo: #3A3A3A;                 /* linee di servizio su fondo nero */
+  --rosso: #FF3F3F;                /* area di conflitto */
+  /* la mappa resta per ora nello stile vecchio (chiaro): sarà ridisegnata */
+  --carta-mappa: #FFFFFF;
+  --inchiostro-mappa: #2E2A29;
+  --silvana: "Silvana Text", Georgia, serif;
+  --mono: Menlo, Consolas, monospace;   /* solo il testo del pannello debug, incolonnato */
 }
 
 * { box-sizing: border-box; }
@@ -22,7 +45,8 @@ html, body { margin: 0; height: 100%; }
 body {
   background: var(--carta);
   color: var(--inchiostro);
-  font-family: var(--jet);
+  font-family: var(--silvana);
+  font-weight: 300;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -34,82 +58,64 @@ body {
 }
 #carta { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
 
-/* ---------- testi dell'SVG ---------- */
-#carta text { font-family: var(--jet); fill: var(--inchiostro); }
-#carta .titolo-leg { font-size: 38px; font-weight: 800; letter-spacing: -0.5px; }
-#carta .titolo { font-size: 54px; font-weight: 800; letter-spacing: -1px; }
-#carta .voce-b { font-size: 13.2px; font-weight: 700; }
-#carta .voce { font-size: 13.2px; }
-#carta .sezione { font-size: 16px; }
-#carta .divisore { stroke: #9A9A9A; stroke-width: 1; fill: none; }
-#carta .etichetta { font-size: 16px; }
-#carta .stato-conv { font-size: 20px; letter-spacing: 1.5px; text-anchor: middle; transition: fill .6s; }
+/* ---------- legenda e radar (SVG, coordinate del Figma) ---------- */
+#carta text { font-family: var(--silvana); font-weight: 300; fill: var(--inchiostro); }
+#carta .voce { font-size: 16px; dominant-baseline: central; }
+#carta .asse { fill: rgba(255, 255, 255, 0.3); }
+/* radar: contorno nel colore della specie, riempimento appena visibile */
+#carta .specie-radar.lupo  { --c: #FFFFFF; }   /* Canis lupus, come in legenda */
+#carta .specie-radar.umano { --c: #9A9A9A; }   /* Homo sapiens, come in legenda */
+#carta .poli { fill: var(--c); fill-opacity: 0.08; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; }
+#carta .vertice { fill: var(--c); }
 
-/* necessità (Figma "Nuovo lato destro interfaccia").
-   Colori delle specie come sulla mappa e nella legenda:
-   Homo sapiens #5A5452 (pieno) / #B6B9BE (chiaro),
-   Canis lupus  #A08068 (pieno) / #E9DBCF (chiaro) */
-#carta { --umano: #5A5452; --umano-c: #B6B9BE; --lupo: #A08068; --lupo-c: #E9DBCF; }
-#carta .testa path:not(.buco) { stroke-width: 1.5; stroke-linejoin: round; transition: fill .4s; }
-#carta .testa.umano path:not(.buco) { fill: var(--umano); stroke: var(--umano); }
-#carta .testa.lupo path:not(.buco) { fill: var(--lupo); stroke: var(--lupo); }
-#carta .testa .buco { fill: #fff; transition: fill .4s; }
-#carta .testa.vuota path:not(.buco) { fill: #fff; }
-#carta .testa.umano.vuota .buco { fill: var(--umano); }
-#carta .testa.lupo.vuota .buco { fill: var(--lupo); }
-#carta .filo { stroke: #8C8C8C; stroke-width: 1; fill: none; transition: stroke .3s, stroke-width .3s; }
-#carta .filo.acceso { stroke: var(--inchiostro); stroke-width: 2.2; }
-#carta .scatola { fill: #fff; stroke: #3A3A3A; stroke-width: 1.3; transition: stroke-width .3s; }
-#carta .scatola-t { font-size: 13.4px; text-anchor: middle; }
-#carta .verbo-n { font-family: var(--plex); font-size: 17.5px; text-anchor: middle; font-variant-numeric: tabular-nums; }
-#carta .verbo-t { font-size: 13.4px; }
-#carta .ne-scatola.acceso .scatola { stroke: var(--inchiostro); stroke-width: 3; }
-#carta .ne-pallino { fill: #fff; stroke: #8C8C8C; stroke-width: 1.2; transition: fill .3s, stroke .3s; }
-#carta .ne-pallino.acceso { fill: var(--inchiostro); stroke: var(--inchiostro); }
-/* tacche: piene nel colore della specie, vuote nello stesso colore al 15% */
-#carta .ne-tacca { stroke: none; fill-opacity: 0.15; transition: fill-opacity .25s; }
-#carta .ne-tacca.umano { fill: var(--umano); }
-#carta .ne-tacca.lupo { fill: var(--lupo); }
-#carta .ne-tacca.piena { fill-opacity: 1; }
-#carta .nec-nome { font-size: 20px; text-anchor: middle; }
-
-/* conflitti (Figma "Nuovo lato destro interfaccia") */
-#carta .titolo-s { font-size: 26px; font-weight: 800; letter-spacing: -0.3px; }
-#carta .cornice { fill: none; stroke: #8C8C8C; stroke-width: 1.2; }
-#carta .tacca-c { fill: #fff; stroke: #CFC9C7; stroke-width: 1; transition: fill .3s, stroke .3s; }
-#carta .tacca-c.piena { fill: var(--rosso); stroke: var(--rosso); }
-#carta .tratteggio { fill: none; stroke: #9A9A9A; stroke-width: 1; stroke-dasharray: 6 5; }
-#carta .filo-rosso { fill: none; stroke: #F5A3A3; stroke-width: 1; }
-#carta .luce { fill: none; stroke: var(--rosso); stroke-width: 2.2; stroke-linecap: round; }
-#carta .porta { fill: #fff; stroke: #8C8C8C; stroke-width: 1.2; transition: fill .25s, stroke .25s; }
-#carta .porta.attiva { fill: var(--rosso); stroke: var(--rosso); }
-#carta .conta { font-family: var(--plex); font-size: 17.5px; text-anchor: middle; font-variant-numeric: tabular-nums; }
-#carta .coda-n { font-family: var(--plex); font-size: 11px; fill: var(--rosso); }
-#carta .tabella { fill: none; stroke: #4A4A4A; stroke-width: 1.2; }
-#carta .ev-titolo { font-family: var(--plex); font-size: 13.3px; font-weight: 700; fill: var(--rosso); }
-#carta .ev-testo { font-family: var(--plex); font-size: 16px; fill: #1F1D1D; }
-#carta .storico { font-family: var(--plex); font-size: 13.4px; fill: var(--grigio); letter-spacing: 0.2px; }
-#carta .storico.recente { fill: #3E3A39; }
-#carta tspan.it { font-style: italic; }
+/* ---------- pannello (HTML sopra il palco; posizioni da js/ui.js) ----------
+   Corpi del Figma × 1,3417: 36 → 48,3 · 22 → 29,5 · 16 → 21,5 · 24 → 32,2 ·
+   140 → 187,8 · 32 → 42,9 · 44 → 59 · 18 → 24,2 */
+#pannello { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+#pannello .t { position: absolute; white-space: nowrap; line-height: normal; }
+#pannello .t.dx { transform: translateX(-100%); text-align: right; }
+#pannello .t[title] { pointer-events: auto; }
+#pannello i { font-style: oblique 12deg; }
+.t-titolo  { font-size: calc(48.3 * var(--u)); }
+.t-verbo   { font-size: calc(29.5 * var(--u)); }
+.t-p       { font-size: calc(21.47 * var(--u)); font-variant-numeric: tabular-nums; }
+.t-notizia { font-size: calc(32.2 * var(--u)); line-height: 1.2; }
+.t-grande  { font-size: calc(187.8 * var(--u)); }
+.t-grande .u { font-size: calc(42.9 * var(--u)); }
+.t-medio   { font-size: calc(59 * var(--u)); }
+.t-medio .u { font-size: calc(24.15 * var(--u)); }
+#pannello .specie { opacity: 0.6; }
+#pannello .barra { position: absolute; background: rgba(255, 255, 255, 0.2); border-radius: calc(1.34 * var(--u)); }
+#pannello .barra.pieno { background: var(--inchiostro); transition: width .15s linear; }
+/* sezione del livello: una sola visibile */
+#pannello .livello { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
+#pannello .livello.visibile { opacity: 1; }
+#pannello .notizia { position: absolute; white-space: normal; }
+#pannello .notizia .t-titolo { line-height: normal; }
+#pannello .notizia .n-meta { margin-top: calc(5 * var(--u)); }
+#pannello .notizia .t-notizia { margin-top: calc(25 * var(--u)); }
+#pannello .notizia.entra { animation: notizia-entra .6s ease-out; }
+@keyframes notizia-entra { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- tavola ---------- */
+/* Figma: 30, 33 → 1230 × 868 */
 #map-wrap {
   position: absolute;
-  left: calc(273 * var(--u)); top: calc(67 * var(--u));
-  width: calc(1407 * var(--u)); height: calc(1316 * var(--u));
-  overflow: hidden; border-radius: calc(6 * var(--u));
-  background: var(--carta);
+  left: calc(40 * var(--u)); top: calc(44 * var(--u));
+  width: calc(1650 * var(--u)); height: calc(1165 * var(--u));
+  overflow: hidden;
+  background: var(--carta-mappa);
 }
 #map { position: absolute; inset: 0; display: block; touch-action: none; }
 
 .map-scala {
   position: absolute; right: calc(43 * var(--u)); bottom: calc(33 * var(--u)); z-index: 4; pointer-events: none;
   display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u));
-  font-size: calc(12 * var(--u)); letter-spacing: .04em; color: var(--inchiostro);
+  font-size: calc(12 * var(--u)); letter-spacing: .04em; color: var(--inchiostro-mappa);
 }
 .map-scala-barra {
   display: block; height: calc(5 * var(--u));
-  border: calc(1.6 * var(--u)) solid var(--inchiostro); border-top: 0;
+  border: calc(1.6 * var(--u)) solid var(--inchiostro-mappa); border-top: 0;
 }
 
 /* schede sulla tavola */
@@ -117,16 +123,16 @@ body {
   position: absolute; z-index: 5; pointer-events: none;
   max-width: 320px;
   background: var(--carta); border: 1px solid var(--inchiostro);
-  padding: 9px 11px; font-family: var(--plex); font-size: 11.5px; line-height: 1.4;
+  padding: 9px 11px; font-family: var(--silvana); font-size: 11.5px; line-height: 1.4;
 }
 .tooltip.conflitto { border-left: 4px solid var(--rosso); }
 .tooltip.convivenza { border-left: 4px solid var(--inchiostro); }
-.tt-title { font-family: var(--jet); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px; }
-.tt-sub { color: #555; margin: -2px 0 5px; }
+.tt-title { font-family: var(--silvana); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px; }
+.tt-sub { color: var(--grigio); margin: -2px 0 5px; }
 .tt-row { display: grid; grid-template-columns: 86px 1fr; gap: 8px; margin-top: 3px; }
-.tt-row b { font-weight: 500; font-size: 11px; color: #555; text-transform: uppercase; }
+.tt-row b { font-weight: 500; font-size: 11px; color: var(--grigio); text-transform: uppercase; }
 .tt-row b.specie { font-style: italic; text-transform: none; }
-.tt-sep { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 8px 0 2px; padding-top: 6px; border-top: 1px solid #D0D0D0; }
+.tt-sep { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 8px 0 2px; padding-top: 6px; border-top: 1px solid var(--filo); }
 .tooltip.conflitto .tt-sep { color: var(--rosso); }
 
 /* ---------- debug ---------- */
@@ -134,43 +140,31 @@ body {
   position: fixed; top: 24px; left: 24px; z-index: 20;
   background: var(--carta); border: 1px solid var(--inchiostro);
   padding: 10px 12px; max-height: calc(100vh - 48px); overflow: auto;
-  font-family: var(--plex);
+  font-family: var(--silvana);
 }
 .debug-head { font-weight: 600; font-size: 12px; margin-bottom: 6px; }
-.debug-head span { font-weight: 400; color: #808080; }
-#debug pre { margin: 0; font-family: var(--plex); font-size: 11px; line-height: 1.35; }
+.debug-head span { font-weight: 400; color: var(--grigio); }
+#debug pre { margin: 0; font-family: var(--mono); font-size: 11px; line-height: 1.35; }
 .debug-dev { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-#dev-status { font-size: 11px; color: #555; width: 100%; }
-.hint { font-size: 10.5px; color: #808080; margin: 8px 0 0; }
+#dev-status { font-size: 11px; color: var(--grigio); width: 100%; }
+.hint { font-size: 10.5px; color: var(--grigio); margin: 8px 0 0; }
 button {
-  font-family: var(--plex); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
-  background: #E2E2E2; color: var(--inchiostro); border: 0; border-radius: 4px; padding: 7px 14px; cursor: pointer;
+  font-family: var(--silvana); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  background: var(--filo); color: var(--inchiostro); border: 0; border-radius: 4px; padding: 7px 14px; cursor: pointer;
 }
 button:hover { background: var(--inchiostro); color: var(--carta); }
 button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px; }
 
-/* CONFLITTI spenta ai livelli 1 e 2 della mappa */
-#carta .sez-conflitti { transition: opacity .6s, filter .6s; }
-#carta .sez-conflitti.spenta { opacity: 0.12; filter: grayscale(1); }
-#carta .avviso-conflitti { opacity: 0; transition: opacity .6s; pointer-events: none; }
-#carta .avviso-conflitti.visibile { opacity: 1; }
-#carta .avviso-box { fill: #fff; stroke: var(--inchiostro); stroke-width: 1.3; }
-#carta .avviso-t { font-size: 22px; }
-#carta .avviso-r { font-family: var(--plex); font-size: 14.5px; fill: #1F1D1D; }
-#carta .avviso-pallino { fill: #F7C9C9; transition: fill .3s; }
-#carta .avviso-pallino.acceso { fill: var(--rosso); }
-
-/* ---------- seduta: attesa, allineamento, in stampa (js/seduta.js) ----------
-   Stesso disegno dell'avviso della sezione CONFLITTI ai livelli 1 e 2 */
+/* ---------- seduta: attesa, allineamento, in stampa (js/seduta.js) ---------- */
 .seduta {
   position: fixed; inset: 0; z-index: 50;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(0, 0, 0, 0.72);
   opacity: 0; pointer-events: none; transition: opacity .6s;
 }
 .seduta.visibile { opacity: 1; }
 .seduta-box {
-  background: #fff; border: 1.3px solid var(--inchiostro);
+  background: var(--carta); border: 1.3px solid var(--inchiostro);
   width: calc(560 * var(--u)); padding: calc(24 * var(--u)) calc(26 * var(--u)) calc(20 * var(--u));
 }
 .seduta-testa { display: flex; align-items: center; gap: calc(14 * var(--u)); margin-bottom: calc(14 * var(--u)); }
@@ -181,12 +175,11 @@ button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px
 .seduta[data-stato="attesa"] .seduta-pallino { animation: seduta-pulsa 1.6s ease-in-out infinite; }
 @keyframes seduta-pulsa { 50% { background: #F7C9C9; } }
 .seduta-t {
-  font-family: var(--jet); font-weight: 800; font-size: calc(30 * var(--u)); letter-spacing: -0.3px; color: var(--inchiostro);
+  font-family: var(--silvana); font-weight: 800; font-size: calc(30 * var(--u)); letter-spacing: -0.3px; color: var(--inchiostro);
 }
 .seduta-r {
-  font-family: var(--plex); font-size: calc(18 * var(--u)); line-height: 1.45; color: #1F1D1D; margin: 0;
+  font-family: var(--silvana); font-size: calc(18 * var(--u)); line-height: 1.45; color: var(--inchiostro); margin: 0;
 }
 
-/* durante l'allineamento le tacche scattano, senza dissolvenza */
-body[data-seduta="allineamento"] #carta .ne-tacca,
-body[data-seduta="allineamento"] #carta .tacca-c { transition: none; }
+/* durante l'allineamento le barre seguono l'onda senza ritardo */
+body[data-seduta="allineamento"] #pannello .barra.pieno { transition: none; }
