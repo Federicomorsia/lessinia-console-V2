@@ -50,6 +50,10 @@
 
   /* ---------------- sezione del livello ----------------------------------- */
   const LIV_TITOLO = { x: 1282, y: 761 };
+  // righe di TERRITORIO e PRESENZE (Figma, testa del testo). Rispetto al Figma
+  // le cifre scendono un po' (grandi 809 → 821, piccole 999,1 → 1009) e
+  // le etichette piccole di poco (982,7 → 986): etichette e cifre erano attaccate
+  const RIGHE = { etichetta: 819.9, grande: 821, etichettaPiccola: 986, piccolo: 1009 };
   const CF_PAUSA_MS = 3500;   // ogni caso resta almeno questo tempo: il tempo per leggerlo
   const CF_CODA_MAX = 3;      // se i casi arrivano più in fretta, si leggono gli ultimi tre
   const NE_PASSO_MS = 400;    // ogni quanto si ricalcolano i numeri di territorio e presenze
@@ -179,26 +183,26 @@
 
       // 1 · TERRITORIO
       const g1 = sezione(1, 'TERRITORIO');
-      testo(g1, 't-p', 1283.4, 819.9, 'BOSCHI');
-      testo(g1, 't-p', 1597.4, 819.9, 'PASCOLI');
+      testo(g1, 't-p', 1283.4, RIGHE.etichetta, 'BOSCHI');
+      testo(g1, 't-p', 1597.4, RIGHE.etichetta, 'PASCOLI');
       this.terr = {
-        boschi: numero(g1, 't-grande', 1284, 809, 'km²'),
-        pascoli: numero(g1, 't-grande', 1592, 809, 'km²')
+        boschi: numero(g1, 't-grande', 1284, RIGHE.grande, 'km²'),
+        pascoli: numero(g1, 't-grande', 1592, RIGHE.grande, 'km²')
       };
       // sotto, sulle stesse due colonne dei numeri grandi
       [['praterie', 'PRATERIE', 1283.4, 'km²'], ['strade', 'STRADE', 1597.4, 'km']]
         .forEach(([id, nome, x, u]) => {
-          testo(g1, 't-p', x, 982.7, nome);
-          this.terr[id] = numero(g1, 't-medio', x, 999.1, u);
+          testo(g1, 't-p', x, RIGHE.etichettaPiccola, nome);
+          this.terr[id] = numero(g1, 't-medio', x, RIGHE.piccolo, u);
         });
 
       // 2 · PRESENZE
       const g2 = sezione(2, 'PRESENZE');
-      testo(g2, 't-p', 1283.4, 819.9, 'CANIS LUPUS');
-      testo(g2, 't-p', 1597.4, 819.9, 'HOMO SAPIENS');
+      testo(g2, 't-p', 1283.4, RIGHE.etichetta, 'CANIS LUPUS');
+      testo(g2, 't-p', 1597.4, RIGHE.etichetta, 'HOMO SAPIENS');
       this.pres = {
-        lupo: numero(g2, 't-grande', 1284, 809, 'km²'),
-        umano: numero(g2, 't-grande', 1592, 809, 'km²')
+        lupo: numero(g2, 't-grande', 1284, RIGHE.grande, 'km²'),
+        umano: numero(g2, 't-grande', 1592, RIGHE.grande, 'km²')
       };
 
       // 3 · CONFLITTI: l'ultimo caso della seduta, come notizia
@@ -296,7 +300,7 @@
       const tip = document.getElementById('tooltip');
       const R = this.app.renderer, T = this.app.territory;
       const pct = (x) => Math.round(x * 100) + '%';
-      // scheda dell'area di conflitto (rosso del livello 2): costo per entrambe le specie
+      // scheda dell'area di conflitto (rosso, livello 3): costo per entrambe le specie
       const COSTI = {
         pascolo: ['Bovini e ovicaprini esposti alla predazione. Ogni animale ucciso apre un debito.', 'Si nutre al pascolo. Esposizione all\'uccisione.'],
         abitato: ['presenze vicino alle case, paura', 'Attraversamento tra cani e luci. Esposizione all\'uccisione.']
@@ -335,7 +339,7 @@
           html = `<div class="tt-title">${d.uso}${d.strada ? ' · strada' : ''}</div>${dove ? `<div class="tt-sub">${dove}</div>` : ''}
             <div class="tt-row"><b class="specie">Canis lupus</b><span>presenza ${pct(d.lupo)}</span></div>
             <div class="tt-row"><b class="specie">Homo sapiens</b><span>presenza ${pct(d.umano)}</span></div>`;
-          if (R.livello >= 2 && d.conflitto >= DN.territory.SOGLIA_SINTESI) {
+          if (R.livello >= 3 && d.conflitto >= DN.territory.SOGLIA_SINTESI) {
             const c = COSTI[d.pascolo ? 'pascolo' : 'abitato'];
             cls += ' conflitto';
             html += `<div class="tt-sep">Area di conflitto · intensità ${pct(d.conflitto)}</div>

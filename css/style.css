@@ -33,9 +33,9 @@
   --grigio: #9A9A9A;               /* Homo sapiens nella legenda, testi secondari */
   --filo: #3A3A3A;                 /* linee di servizio su fondo nero */
   --rosso: #FF3F3F;                /* area di conflitto */
-  /* la mappa resta per ora nello stile vecchio (chiaro): sarà ridisegnata */
-  --carta-mappa: #FFFFFF;
-  --inchiostro-mappa: #2E2A29;
+  /* mappa (js/render.js): fondo nero come la pagina */
+  --carta-mappa: #000000;
+  --inchiostro-mappa: #FFFFFF;
   --silvana: "Silvana Text", Georgia, serif;
   --mono: Menlo, Consolas, monospace;   /* solo il testo del pannello debug, incolonnato */
 }

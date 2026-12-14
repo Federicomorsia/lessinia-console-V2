@@ -1,5 +1,11 @@
 /* =====================================================================
-   RENDER — la tavola (Canvas 2D), nello stile di "reference interfaccia.png".
+   RENDER — la tavola (Canvas 2D).
+   Redesign dic 2026 (Figma "Interfaccia nuova"): fondo nero, territorio in
+   grigi, nomi in Silvana Text, presenze a tratteggio, conflitti in rosso
+   #FF3F3F con i segni della legenda.
+   Il foglio 1 è diviso in strati, composti con i fogli 2 e 3 così:
+     coperture (solo livello 1) · isoipse e strade · [foglio 2] ·
+     malghe (livelli 1 e 2) · [foglio 3] · nomi dei paesi.
    Tre fogli sovrapposti, ognuno ridisegnato solo quando cambia ciò che
    contiene, poi composti nell'ordine sulla tavola:
      1. territorio (T.version): come il compositore dell'atlante
@@ -9,23 +15,24 @@
         (pascolo attorno alle malghe, margini di bosco resi pascolo, case
         sparse); isoipse, strade principali e locali aperte, malghe (■ solo
         se c'è pascolo attorno), nomi dei centri abitati;
-     2. presenze (T.presVersion, Co.version): presenza di Canis lupus
-        (beige con contorno) e di Homo sapiens (grigio su tutta
-        l'occupazione umana, pascoli compresi; più scuro dove si abita),
-        semitrasparenti sopra il foglio 1; aree di conflitto (rosso con
+     2. presenze (T.presVersion, Co.version): tratteggi con contorno.
+        Canis lupus bianco, linee "/"; Homo sapiens grigio, linee "\" su
+        tutta l'occupazione umana (pascoli compresi), il doppio più fitto
+        dove si abita. Dove le specie si sovrappongono il tratteggio si
+        incrocia;
+     3. conflitti (anche eventi.versione): aree di conflitto (rosso con
         alone, dal conflitto di sintesi contatto × attrito); corridoi
-        (file di punti);
-     3. conflitti (anche eventi.versione): segni fissi (// rosse sui
-        tratti contesi, ▽ trappole) ed
+        (file di punti); segni fissi (// rosse sui tratti contesi, ▽ trappole) ed
         eventi della seduta (□ animale da allevamento ucciso, × Canis lupus ucciso):
         quelli dell'ultimo gesto in evidenza, dei due precedenti attenuati.
    Il livello (1, 2, 3: manopola della console, tasti 1/2/3, seriale
    "livello:n") sceglie fino a quale foglio si vede la tavola; un foglio
    nascosto non si ridisegna, la simulazione continua.
 
-   Vista fissa (lo schermo dell'installazione non si tocca): la tavola sta
-   tutta nel riquadro, centrata, con la proporzione 4:3 dell'atlante (nessun
-   taglio, nessuna deformazione); si adatta al ridimensionamento.
+   Vista fissa (lo schermo dell'installazione non si tocca): la tavola
+   riempie il riquadro, centrata, senza deformazioni. Il riquadro è più
+   largo del 4:3 dell'atlante: si taglia una fascia sopra e sotto (circa
+   il 6% dell'altezza); si adatta al ridimensionamento.
    Gli spessori del foglio 1 sono quelli del compositore, in mm del foglio
    di riferimento (180 mm): 1 mm = meta.mm_m metri a terra.
    Schermo = (ox, oy) + mappa × k, con k in px per cella.
@@ -38,44 +45,56 @@
   const K = DN.territory.K;
 
   const PAL = {
-    carta: '#FFFFFF',
-    inchiostro: '#2E2A29',
-    rosso: '#EE4747',
-    rossoChiaro: '#F5A3A3',
-    corridoio: 'rgb(120,98,86)'
+    carta: '#000000',
+    inchiostro: '#FFFFFF',
+    rosso: '#FF3F3F',
+    corridoio: '#868686'          // come "Corridoio" in legenda
+  };
+  /* foglio 3 (redesign): macchie rosse sfumate sul nero. Sfumatura fatta con
+     bordi larghi e trasparenti (shadowBlur su tutta la tela costa troppo) */
+  const ROSSO = {
+    emerge: 'rgba(255,63,63,0.22)',                       // conflitto vicino alla soglia
+    alone: [[12, 0.10], [7, 0.18], [3.5, 0.30]],          // [spessore in u, opacità], dal più largo
+    tratto: { conteso: 2.4, trappola: 2.4, evento: 2.4 }, // spessori dei segni, in u
+    puntoCorridoio: 1.9                                   // raggio dei punti dei corridoi, in u
   };
   /* foglio 2: aree delle specie, posate con trasparenza sopra il foglio 1.
      Homo sapiens in due passi: un grigio deciso su tutta l'occupazione umana
      (pascoli compresi: il pascolo diventa grigio-giallo, distinto dal beige
      di Canis lupus), poi un secondo grigio dove si abita (paesi, case,
      strade, malghe): sommati danno circa il 50%. */
+  /* foglio 2 (redesign): tratteggi. passo = distanza tra le linee, spessore
+     e bordo in u; verso +1 = "/", −1 = "\". Colori come in legenda. */
   const SPECIE = {
-    lupo:          { fill: 'rgba(214,190,168,0.55)', bordo: 'rgb(160,128,104)' },
-    umano:         { fill: 'rgba(108,114,124,0.32)', bordo: 'rgb(90,84,82)' },
-    umanoAbitato:  { fill: 'rgba(108,114,124,0.26)' }
+    lupo:  { colore: '#FFFFFF', verso: +1, passo: 7, spessore: 1.1, bordo: 1.3 },
+    umano: { colore: '#9A9A9A', verso: -1, passo: 7, spessore: 1.1, bordo: 1.1 }
   };
   /* foglio 1: colori, opacità e spessori del compositore dell'atlante
      (Atlante-Lessinia/src/compositore.js), nell'ordine di disegno */
+  /* Redesign: grigi su nero, a occhio sul Figma. Le tinte delle coperture
+     sono più scure di quelle della legenda del Figma (#9C9C9C, #6C6C6C,
+     #3A3A3A), che stese su metà della tavola la renderebbero chiara: la
+     legenda (index.html) usa le stesse tinte della mappa. Stesso ordine:
+     bosco il più chiaro, poi pascolo, poi prateria. */
   const TERRA = {
-    foglio: '#FBFBF8',
-    // aree di base (dati OSM), in cache. La prateria qui è quella non pascolata:
-    // la stessa tinta dell'atlante, più chiara. L'arbusteto non si disegna
-    // (come nel riferimento: resta il foglio).
+    foglio: '#000000',
+    // aree di base (dati OSM), in cache. La prateria qui è quella non pascolata.
+    // L'arbusteto non si disegna (resta il fondo).
     aree: [                                  // [chiave in dati.aree, colore, opacità]
-      ['bosco', '#B9CDAE', 0.7],
-      ['prateria', '#EEE7C8', 0.35],
-      ['roccia', '#E3E1DC', 0.8],
-      ['abitato', '#E2DEDA', 0.8]
+      ['bosco', '#474747', 1],
+      ['prateria', '#1F1F1F', 1],
+      ['roccia', '#2A2A2A', 1],
+      ['abitato', '#5E5E5E', 1]
     ],
-    // pascolo: la prateria usata attorno alle malghe, con il colore pieno
-    // della prateria dell'atlante (cambia con ALLEVARE, si ridisegna sopra)
-    pascolo: ['#EEE7C8', 0.8],
-    isoipse: ['#A8957C', 0.12, 0.4],         // colore, mm, opacità
-    locali: ['#9A938C', 0.22],
-    principali: ['#8C7F73', 0.5],
-    malga: ['#1D2226', 1.1]                  // colore, lato del quadrato in mm
+    // pascolo: la prateria usata attorno alle malghe (cambia con ALLEVARE, si ridisegna sopra)
+    pascolo: ['#333333', 1],
+    isoipse: ['#868686', 0.12, 0.34],        // colore, mm, opacità (legenda: Isoipse)
+    locali: ['#868686', 1.3],                // colore, spessore in u (legenda: Strada locale)
+    principali: ['#FFFFFF', 2.4],            // colore, spessore in u (legenda: Strada principale)
+    malga: ['#FFFFFF', 11]                   // colore, lato del quadrato in u (legenda: Malga attiva)
   };
-  const FONT = '"JetBrains Mono", "IBM Plex Mono", Menlo, monospace';
+  const FONT = '"Silvana Text", Georgia, serif';
+  const NOMI = { corpo: 21.5, alone: 'rgba(0,0,0,0.75)' };   // nomi dei paesi: Silvana Light, in u
   const SOGLIA_UMANO = 0.3;
   const SOGLIA_LUPO = 0.5;
   const ALFA_EVENTI_PRECEDENTI = 0.35;
@@ -240,12 +259,20 @@
       });
       this.fondo = document.createElement('canvas');   // aree di base, in cache
       this.lavoro = document.createElement('canvas');  // foglio di lavoro per le opacità
+      // strati del foglio 1 composti a parte (vedi in testa): coperture, malghe, nomi
+      this.coperture = document.createElement('canvas');
+      this.strMalghe = document.createElement('canvas');
+      this.strNomi = document.createElement('canvas');
       this.fondoKey = '';
       this.resize();
+      // i nomi sono in Silvana: quando il font è pronto si ridisegna il foglio 1
+      if (document.fonts && document.fonts.load) {
+        document.fonts.load(`300 20px ${FONT}`).then(() => { this.chiavi[0] = ''; this._livelloMostrato = 0; }).catch(() => {});
+      }
     }
 
     /* ---------------- vista fissa ---------------------------------------- */
-    // la tavola sta tutta nel riquadro (4:3 come nell'atlante), centrata;
+    // la tavola riempie il riquadro, centrata (taglio sopra e sotto);
     // ogni ridimensionamento ridisegna i fogli e le aree di base
     resize() {
       const c = this.canvas, parent = c.parentElement;
@@ -259,10 +286,10 @@
       this.cw = Math.max(200, r.width); this.ch = Math.max(120, r.height);
       c.width = Math.round(this.cw * dpr); c.height = Math.round(this.ch * dpr);
       c.style.width = this.cw + 'px'; c.style.height = this.ch + 'px';
-      this.fogli.concat(this.fondo, this.lavoro).forEach((f) => { f.width = c.width; f.height = c.height; });
+      this.fogli.concat(this.fondo, this.lavoro, this.coperture, this.strMalghe, this.strNomi).forEach((f) => { f.width = c.width; f.height = c.height; });
       this.chiavi = ['', '', ''];
       this.fondoKey = '';
-      this.k = Math.min(this.cw / W, this.ch / H);
+      this.k = Math.max(this.cw / W, this.ch / H);   // riempie il riquadro: il di più si taglia
       this.ox = (this.cw - W * this.k) / 2;
       this.oy = (this.ch - H * this.k) / 2;
       if (this.onView) this.onView(this);
@@ -334,14 +361,18 @@
       if (!cambiato) return;
       this._livelloMostrato = liv;
 
-      // composizione dei fogli del livello attivo, nell'ordine
+      // composizione del livello attivo, nell'ordine (vedi in testa)
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      ctx.fillStyle = TERRA.foglio;
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      const posa = (c, a) => { ctx.globalAlpha = a === undefined ? 1 : a; ctx.drawImage(c, 0, 0); };
+      if (liv === 1) posa(this.coperture);
+      posa(this.fogli[0]);
       // al livello 3 il foglio 2 si attenua, così emergono i segni del foglio 3 (8e)
-      for (let i = 0; i < liv; i++) {
-        ctx.globalAlpha = liv === 3 && i === 1 ? ALFA_FOGLIO2_LIVELLO3 : 1;
-        ctx.drawImage(this.fogli[i], 0, 0);
-      }
+      if (liv >= 2) posa(this.fogli[1], liv === 3 ? ALFA_FOGLIO2_LIVELLO3 : 1);
+      if (liv <= 2) posa(this.strMalghe);
+      if (liv >= 3) posa(this.fogli[2]);
+      posa(this.strNomi);
       ctx.globalAlpha = 1;
     }
 
@@ -397,16 +428,26 @@
       g.restore();
     }
 
-    /* foglio 1 — territorio */
+    /* foglio 1 — territorio, in quattro strati */
     _disegnaTerritorio() {
-      const T = this.T, q = this.u / this.k;   // un'unità u in celle
+      const q = this.u / this.k;   // un'unità u in celle
       this._disegnaFondo();
-      const g = this._apri(this.fogli[0]);
+      // coperture del suolo (solo al livello 1)
+      let g = this._apri(this.coperture);
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.fondo, 0, 0); this._schermo(g);
       this._cambiamenti(g);
+      g.restore();
+      // isoipse e strade (tutti i livelli)
+      g = this._apri(this.fogli[0]);
       this._suolo(g, TERRA.isoipse[0]);
       this._viabilita(g, q);
+      g.restore();
+      // malghe attive (livelli 1 e 2)
+      g = this._apri(this.strMalghe);
       this._malghe(g, q);
+      g.restore();
+      // nomi dei paesi (tutti i livelli, sopra a tutto)
+      g = this._apri(this.strNomi);
       this._luoghi(g, q);
       g.restore();
     }
@@ -431,44 +472,82 @@
       // la cella di abitato da sola sparirebbe sul pascolo: un filo del grigio delle strade
       if (n[2]) {
         this._mappa(g); g.fillStyle = this.pieno.abitato; g.fill(case_);
-        g.strokeStyle = TERRA.locali[0]; g.lineWidth = this._mm(0.15); g.stroke(case_);
+        g.strokeStyle = TERRA.locali[0]; g.lineWidth = 0.6 * this.u / this.k; g.stroke(case_);
       }
     }
 
-    /* foglio 2 — presenze: aree delle specie, aree di conflitto, corridoi */
+    /* motivo a linee parallele in pixel della tela: passo e spessore in u */
+    _motivo(S, passoU) {
+      const d = this.dpr, u = this.u;
+      // la tessera quadrata di lato n ripete le diagonali a distanza n/√2
+      const n = Math.max(3, Math.round(passoU * u * d * Math.SQRT2));
+      const c = document.createElement('canvas');
+      c.width = c.height = n;
+      const t = c.getContext('2d');
+      t.strokeStyle = S.colore; t.lineWidth = Math.max(0.6, S.spessore * u * d);
+      t.beginPath();
+      for (const o of [-n, 0, n]) {
+        if (S.verso > 0) { t.moveTo(o, n); t.lineTo(o + n, 0); }
+        else { t.moveTo(o, 0); t.lineTo(o + n, n); }
+      }
+      t.stroke();
+      return this.ctx.createPattern(c, 'repeat');
+    }
+
+    /* riempie un'area (coordinate di mappa) con un motivo fisso sullo schermo */
+    _tratteggia(g, area, motivo) {
+      const w = this.lavoro.getContext('2d');
+      w.setTransform(1, 0, 0, 1, 0, 0); w.clearRect(0, 0, this.lavoro.width, this.lavoro.height);
+      this._mappa(w);
+      w.fillStyle = '#000'; w.fill(area);
+      w.setTransform(1, 0, 0, 1, 0, 0);
+      w.globalCompositeOperation = 'source-in';
+      w.fillStyle = motivo; w.fillRect(0, 0, this.lavoro.width, this.lavoro.height);
+      w.globalCompositeOperation = 'source-over';
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.lavoro, 0, 0); g.restore();
+    }
+
+    /* foglio 2 — presenze: tratteggi delle due specie con il loro contorno */
     _disegnaPresenze() {
-      const u = this.u, dpr = this.dpr, q = u / this.k;
+      const q = this.u / this.k;
+      const mk = this.u + ':' + this.dpr;
+      if (this._motiviKey !== mk) {
+        this._motiviKey = mk;
+        this.motivi = {
+          lupo: this._motivo(SPECIE.lupo, SPECIE.lupo.passo),
+          umano: this._motivo(SPECIE.umano, SPECIE.umano.passo),
+          // dove si abita: una seconda serie di linee a metà passo, il tratteggio raddoppia
+          umanoFitto: this._motivo(SPECIE.umano, SPECIE.umano.passo / 2)
+        };
+      }
       const g = this._apri(this.fogli[1]);
+      // Homo sapiens sotto, Canis lupus sopra
+      this._tratteggia(g, this.gUmano.fill, this.motivi.umano);
+      this._tratteggia(g, this.gUmanoAbitato.fill, this.motivi.umanoFitto);
+      this._tratteggia(g, this.gLupo.fill, this.motivi.lupo);
       this._mappa(g);
-
-      // presenza di Canis lupus: area piena con contorno
-      g.fillStyle = SPECIE.lupo.fill; g.fill(this.gLupo.fill);
-      g.strokeStyle = SPECIE.lupo.bordo; g.lineWidth = 1.4 * q; g.stroke(this.gLupo.line);
-      // presenza di Homo sapiens: occupazione (pascoli compresi), poi più scuro dove si abita
-      g.fillStyle = SPECIE.umano.fill; g.fill(this.gUmano.fill);
-      g.strokeStyle = SPECIE.umano.bordo; g.lineWidth = 0.8 * q; g.stroke(this.gUmano.line);
-      g.fillStyle = SPECIE.umanoAbitato.fill; g.fill(this.gUmanoAbitato.fill);
-
-      // aree di conflitto: macchia chiara dove il conflitto sta per emergere
-      // (senza alone), poi il rosso pieno con una sfumatura stretta attorno
-      g.fillStyle = 'rgba(240,120,110,0.35)'; g.fill(this.gAlone.fill);
-      // sfumatura stretta attorno al rosso: due bordi larghi e trasparenti
-      // (al posto di shadowBlur, che su tutta la tela costava centinaia di ms)
-      g.strokeStyle = 'rgba(238,71,71,0.18)'; g.lineWidth = 7 * q; g.stroke(this.gConflitto.line);
-      g.strokeStyle = 'rgba(238,71,71,0.28)'; g.lineWidth = 3.5 * q; g.stroke(this.gConflitto.line);
-      g.fillStyle = PAL.rosso; g.fill(this.gConflitto.fill);
-      g.strokeStyle = 'rgba(214,52,52,0.7)'; g.lineWidth = 1 * q; g.stroke(this.gConflitto.line);
-
-      this._corridoi(g, q);
+      g.strokeStyle = SPECIE.umano.colore; g.lineWidth = SPECIE.umano.bordo * q; g.stroke(this.gUmano.line);
+      g.strokeStyle = SPECIE.lupo.colore; g.lineWidth = SPECIE.lupo.bordo * q; g.stroke(this.gLupo.line);
       g.restore();
     }
 
-    /* foglio 3 — conflitti: quadrati e croci degli eventi della seduta */
+    /* foglio 3 — conflitti: aree di conflitto, corridoi, segni fissi, eventi */
     _disegnaConflitti() {
+      const q = this.u / this.k;
       const g = this._apri(this.fogli[2]);
       this._mappa(g);
-      this._segniCorridoi(g, this.u / this.k);
-      this._marcatori(g, this.u / this.k);
+
+      // aree di conflitto: macchia tenue dove il conflitto sta per emergere,
+      // poi il rosso pieno con una sfumatura attorno
+      g.fillStyle = ROSSO.emerge; g.fill(this.gAlone.fill);
+      ROSSO.alone.forEach(([w, a]) => {
+        g.strokeStyle = `rgba(255,63,63,${a})`; g.lineWidth = w * q; g.stroke(this.gConflitto.line);
+      });
+      g.fillStyle = PAL.rosso; g.fill(this.gConflitto.fill);
+
+      this._corridoi(g, q);
+      this._segniCorridoi(g, q);
+      this._marcatori(g, q);
       g.restore();
     }
 
@@ -489,8 +568,8 @@
         else this._linea(s.p, locali);
       });
       const [cl, wl] = TERRA.locali, [cp, wp] = TERRA.principali;
-      g.strokeStyle = cl; g.lineWidth = this._mm(wl); g.stroke(locali);
-      g.strokeStyle = cp; g.lineWidth = this._mm(wp); g.stroke(principali);
+      g.strokeStyle = cl; g.lineWidth = wl * q; g.stroke(locali);
+      g.strokeStyle = cp; g.lineWidth = wp * q; g.stroke(principali);
     }
 
     /* lunghezze progressive di un percorso e punto alla distanza s (in celle) */
@@ -510,7 +589,7 @@
     /* foglio 2 — corridoi come tracce: una fila fitta di punti (uno ogni
        PASSO_CORRIDOIO celle); visibili, ma non devono sembrare strade */
     _corridoi(g, q) {
-      const punti = new Path2D(), r = 2.6 * q;
+      const punti = new Path2D(), r = ROSSO.puntoCorridoio * q;
       this.Co.percorsi.forEach((p) => {
         if (!p.disegna) return;
         const { lung, punto } = this._lungo(p.pts);
@@ -549,20 +628,22 @@
           }
         });
       });
-      g.strokeStyle = PAL.rosso; g.lineWidth = 1.9 * q; g.stroke(barre);
+      g.lineCap = 'butt';
+      g.strokeStyle = PAL.rosso; g.lineWidth = ROSSO.tratto.conteso * q; g.stroke(barre);
+      g.lineCap = 'round';
 
       const triangoli = new Path2D(), r = 7 * q;
       (this.T.trappole || []).forEach(({ x, y }) => {
         triangoli.moveTo(x - r, y - r * 0.6); triangoli.lineTo(x + r, y - r * 0.6); triangoli.lineTo(x, y + r * 0.95); triangoli.closePath();
       });
       g.fillStyle = PAL.carta; g.fill(triangoli);
-      g.lineJoin = 'round'; g.lineWidth = 2.2 * q; g.stroke(triangoli);
+      g.lineJoin = 'round'; g.lineWidth = ROSSO.tratto.trappola * q; g.stroke(triangoli);
     }
 
     /* malghe: si disegnano solo se c'è pascolo attorno; senza pascolo non compaiono */
     _malghe(g, q) {
       const T = this.T, attive = new Path2D();
-      const r = this._mm(TERRA.malga[1]) / 2;
+      const r = TERRA.malga[1] * q / 2;
       T.malghe.forEach((m) => {
         if (T.dPascolo && T.dPascolo[m.idx] <= 1.5) attive.rect(m.x - r, m.y - r, 2 * r, 2 * r);
       });
@@ -585,27 +666,25 @@
         });
         g.globalAlpha = alfa;
         g.fillStyle = PAL.carta; g.fill(quadrati);
-        g.strokeStyle = PAL.rosso; g.lineWidth = 2.6 * q; g.stroke(quadrati); g.stroke(croci);
+        g.strokeStyle = PAL.rosso; g.lineWidth = ROSSO.tratto.evento * q; g.stroke(quadrati); g.stroke(croci);
       });
       g.globalAlpha = 1;
     }
 
     _luoghi(g, q) {
       // solo i centri abitati (town, village), come nel compositore; le frazioni
-      // restano nei dati per i nomi degli eventi
+      // restano nei dati per i nomi degli eventi. Silvana Light, bianco, con
+      // un alone nero leggero che li stacca da strade e tratteggi
       this._mappa(g);
       g.textBaseline = 'middle'; g.textAlign = 'center';
-      const sp = 'letterSpacing' in g;
-      g.font = `600 ${14 * q}px ${FONT}`;
-      if (sp) g.letterSpacing = (1.1 * q) + 'px';
+      g.font = `300 ${NOMI.corpo * q}px ${FONT}`;
+      g.lineJoin = 'round';
       this.D.luoghi.forEach((l) => {
         if (l.tipo === 'hamlet') return;
-        const txt = l.nome.toUpperCase();
-        g.lineWidth = 3.5 * q; g.strokeStyle = 'rgba(255,255,255,0.85)';
-        g.strokeText(txt, l.x, l.y - 14 * q);
-        g.fillStyle = PAL.inchiostro; g.fillText(txt, l.x, l.y - 14 * q);
+        g.lineWidth = 4 * q; g.strokeStyle = NOMI.alone;
+        g.strokeText(l.nome, l.x, l.y);
+        g.fillStyle = PAL.inchiostro; g.fillText(l.nome, l.x, l.y);
       });
-      if (sp) g.letterSpacing = '0px';
     }
   }
 
