@@ -62,10 +62,12 @@ body {
 #carta text { font-family: var(--silvana); font-weight: 300; fill: var(--inchiostro); }
 #carta .voce { font-size: 16px; dominant-baseline: central; }
 #carta .asse { fill: rgba(255, 255, 255, 0.3); }
-/* radar: contorno nel colore della specie, riempimento appena visibile */
-#carta .specie-radar.lupo  { --c: #FFFFFF; }   /* Canis lupus, come in legenda */
-#carta .specie-radar.umano { --c: #9A9A9A; }   /* Homo sapiens, come in legenda */
-#carta .poli { fill: var(--c); fill-opacity: 0.08; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; }
+/* radar: contorno nel colore della specie, riempimento a tratteggio come le
+   aree delle presenze sulla mappa e in legenda (motivi #tr-lupo e #tr-umano
+   in index.html). Dove i due quadrilateri si sovrappongono le linee si incrociano */
+#carta .specie-radar.lupo  { --c: #FFFFFF; --tr: url(#tr-lupo); }    /* Canis lupus, come in legenda */
+#carta .specie-radar.umano { --c: #9A9A9A; --tr: url(#tr-umano); }   /* Homo sapiens, come in legenda */
+#carta .poli { fill: var(--tr); stroke: var(--c); stroke-width: 2; stroke-linejoin: round; }
 #carta .vertice { fill: var(--c); }
 
 /* ---------- pannello (HTML sopra il palco; posizioni da js/ui.js) ----------

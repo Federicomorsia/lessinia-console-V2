@@ -151,7 +151,7 @@
       this.zonaLupo = new Float32Array(N);      // presenza allargata (raggio d'azione)
       this.umano = new Float32Array(N);         // presenza umana 0..1 (pascoli compresi)
       this.umanoAbitato = new Float32Array(N);  // presenza umana senza i pascoli
-      this.conflittoSintesi = new Float32Array(N);  // contatto × attrito: aree rosse del livello 2
+      this.conflittoSintesi = new Float32Array(N);  // contatto modulato dall'attrito: aree rosse del livello 3
       this.attrito = 0.5;
       this.predazione = new Float32Array(N);        // □ (livello 3): solo sulle celle di pascolo
       this.sommaPredazione = 0;
@@ -286,8 +286,10 @@
       // l'occupazione umana (pascoli compresi) respinge: meno se CONFINARE è alto
       const spinta = C.SPINTA_UMANA * (1 - 0.6 * aC);
       // il richiamo dei pascoli: forte se NUTRIRSI è alto e le greggi sono scoperte;
-      // con PRESIDIARE alto diventa negativo (pascoli custoditi evitati)
-      const richiamo = C.RICHIAMO_PASCOLI * (aN * (1 - 0.8 * prot) - 0.25 * prot);
+      // la custodia lo attenua ma non lo rende negativo. [Rifinitura 14/12/2026]
+      // tolto il termine −0,25 × prot: PRESIDIARE agisce già su NUTRIRSI dalla
+      // matrice W, e qui lo si contava due volte rendendo i pascoli zone evitate
+      const richiamo = C.RICHIAMO_PASCOLI * aN * (1 - 0.8 * prot);
       // RIPRODURSI basso: presenza frammentata (rumore fisso: la mappa non si muove da sola)
       const frag = (1 - fb) * 0.5;
       const campo = new Float32Array(N);
@@ -323,21 +325,30 @@
       }
       this.zonaLupo = boxBlur(P, W, H, 1);
 
-      // conflitto di sintesi (livello 2): contatto × attrito
+      // conflitto di sintesi (livello 3): contatto, modulato dall'attrito
       // - contatto, per cella: √(presenza del lupo × max(umanoAbitato, 0,7 se pascolo))
-      // - attrito, uno per la tavola: Incontri lo alza, Cani da guardiania lo abbassa
+      // - attrito, uno per la tavola: Incontri lo alza, Cani da guardiania lo abbassa.
+      //   [Rifinitura 14/12/2026] peso dei cani 0,4 → 0,2: PRESIDIARE abbassa già
+      //   NUTRIRSI dalla matrice, qui entrava una seconda volta
+      // - [Rifinitura 14/12/2026] prima contatto × attrito × 1,3: l'attrito poteva
+      //   azzerare il contatto e la soglia netta faceva da interruttore. Ora
+      //   contatto × (0,6 + 0,4 × attrito) × 0,8125: l'attrito cambia l'intensità
+      //   ma non cancella il contatto (il conflitto comprende impatti percepiti e
+      //   disaccordi tra umani, che la custodia non annulla). 0,8125 tiene uguale
+      //   il valore con tutti gli slider a 50 (attrito 0,5: 0,8 × 0,8125 = 0,5 × 1,3)
       const inc = (stato.elementi.incontri - 50) / 50, cani = (stato.elementi.cani - 50) / 50;
-      const attrito = this.attrito = U.clamp(0.5 + 0.5 * inc - 0.4 * cani, 0.1, 1);
+      const attrito = this.attrito = U.clamp(0.5 + 0.5 * inc - 0.2 * cani, 0.1, 1);
       const Ab = this.umanoAbitato, CS = this.conflittoSintesi;
       let sintesiCelle = 0;
       for (let i = 0; i < N; i++) {
         const umano = Math.max(Ab[i], this.pascolo[i] ? 0.7 : 0);
-        CS[i] = Math.min(1, Math.sqrt(P[i] * umano) * attrito * 1.3);
+        CS[i] = Math.min(1, Math.sqrt(P[i] * umano) * (0.6 + 0.4 * attrito) * 0.8125);
         if (CS[i] > 0.3) sintesiCelle++;
       }
       // la stessa sfumatura che la tavola disegna: rosso pieno oltre SOGLIA_SINTESI.
-      // La leggono il foglio 2 (aree rosse) e gli eventi (luoghi di □ e ×)
+      // La leggono il foglio 3 (aree rosse) e gli eventi (luoghi di □ e ×)
       this.conflittoMorbido = boxBlur(CS, W, H, 1);
+      this._conflittoMinimo(P, Ab);
 
       this._livello3(stato, v);
 
@@ -345,10 +356,41 @@
       for (let i = 0; i < N; i++) { lupoCelle += M[i]; if (Um[i] > 0.3) umanoCelle++; }
       this.stats = {
         presenzaLupo: 100 * lupoCelle / N, presenzaUmana: 100 * umanoCelle / N,
-        attrito, conflittoSintesi: sintesiCelle,
+        attrito, conflittoSintesi: sintesiCelle, conflittoPercepito: this.conflittoPercepito ? 'sì (soglia minima)' : 'no',
         pascolo: Math.floor(this.counts.pascolo) + '/' + this.prateriaTot, pascoloNuovo: Math.floor(this.counts.espansione),
         caseSparse: Math.floor(this.counts.case), stradeLocali: Math.floor(this.counts.locali) + '/' + this.localiTot
       };
+    }
+
+    /* -------------------------------------------------------------------
+       Soglia minima del conflitto [decisione del 14/12/2026]: un conflitto
+       c'è sempre, anche quando le due presenze non si sovrappongono (per
+       esempio con PRESIDIARE al massimo). Il conflitto comprende impatti
+       percepiti, non solo il contatto (CLAUDE.md §3.3, IUCN F37).
+       Se le celle rosse sono meno di CONFLITTO_MIN_CELLE, si aggiunge un
+       conflitto percepito: vicinanza di Canis lupus (presenza allargata di
+       PERCEPITO_RAGGIO celle) × presenza umana, √ come il contatto,
+       riscalato perché esattamente CONFLITTO_MIN_CELLE celle arrivino al
+       rosso pieno. Si somma come massimo: dove il conflitto c'è già non
+       cambia. Sopra il minimo non fa niente (con tutto a 50 non interviene).
+       ------------------------------------------------------------------- */
+    _conflittoMinimo(P, Ab) {
+      const C = this.cfg.TERRITORIO, N = this.N, W = this.W, H = this.H;
+      const S = SOGLIA_SINTESI, min = C.CONFLITTO_MIN_CELLE || 0, M = this.conflittoMorbido;
+      let rosse = 0;
+      for (let i = 0; i < N; i++) if (M[i] >= S) rosse++;
+      this.conflittoPercepito = false;
+      if (!min || rosse >= min) return;
+      const Pv = boxBlur(P, W, H, C.PERCEPITO_RAGGIO || 3);
+      const perc = new Float32Array(N);
+      for (let i = 0; i < N; i++) perc[i] = Math.sqrt(Pv[i] * Math.max(Ab[i], this.pascolo[i] ? 0.7 : 0));
+      const pm = boxBlur(perc, W, H, 1);
+      const ord = Array.from(pm).sort((a, b) => b - a);
+      const t = ord[Math.min(min, N) - 1];
+      if (!(t > 0)) return;                       // nessuna vicinanza sulla tavola
+      const f = S * 1.001 / t;
+      for (let i = 0; i < N; i++) M[i] = Math.max(M[i], Math.min(1, pm[i] * f));
+      this.conflittoPercepito = true;
     }
 
     /* -------------------------------------------------------------------

@@ -156,22 +156,8 @@
         GESTO_MS: 180,              // un gesto = un livello; il gesto finisce dopo questa pausa
         ANELLO: [42, 85, 127],      // valori che accendono 5, 10, 15 LED
         MC_ANELLO: [0x24, 0x28, 0x2b] // modo mc: anello a barra, 4, 8, 11 posizioni su 11
-      },
-      // Encoder 2–8: non servono, i loro anelli vanno avanti e indietro di continuo
-      // (js/input.js, _caricamento). CC = il CC di ogni encoder nel preset
-      // caricato, nello stesso ordine di ENCODER (verificarli girandoli in
-      // tools/midi-monitor.html). Anelli in modo barra, come l'encoder 1.
-      // Un CC uguale a quello di un fader, dell'encoder 1 o di un tasto viene
-      // saltato. ATTIVA: false spegne l'animazione.
-      ANELLI: {
-        ATTIVA: true,
-        ENCODER: [2, 3, 4, 5, 6, 7, 8],
-        CC: [2, 3, 4, 5, 6, 7, 8], CANALE: 1,
-        PERIODO_MS: 2400,           // andata e ritorno completi
-        SFALSAMENTO: 0,             // ritardo tra un encoder e il successivo (frazione del periodo); 0 = tutti insieme
-        PASSI: 15,                  // gradini della barra (uno per LED)
-        HZ: 30                      // aggiornamenti al secondo, al massimo
       }
+      // Encoder 2–8: non usati, la tavola non manda niente ai loro anelli
     },
 
     /* ---------------------------------------------------------------
@@ -256,7 +242,13 @@
       RICHIAMO_PASCOLI: 0.8,      // quanto i pascoli scoperti attirano se NUTRIRSI è alto
       LIBERO_RIFERIMENTO: 0.66,   // quota di tavola non occupata da Homo sapiens con tutto a 50
       EVITA_PAESI_CELLE: 7,         // distanza a cui il lupo evita i paesi (con confinare = 0)
-      EVITA_STRADE_CELLE: 2.5
+      EVITA_STRADE_CELLE: 2.5,
+      // soglia minima del conflitto (territory.js, _conflittoMinimo): sotto queste
+      // celle rosse si aggiunge un conflitto percepito, dove Canis lupus è entro
+      // PERCEPITO_RAGGIO celle (120 m l'una) da pascoli e abitato.
+      // Con tutto a 50 le celle rosse sono circa 87: il minimo non interviene
+      CONFLITTO_MIN_CELLE: 25,
+      PERCEPITO_RAGGIO: 3
     },
 
     /* ---------------------------------------------------------------

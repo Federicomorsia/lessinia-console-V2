@@ -156,7 +156,7 @@ La BCF2000 si collega alla **tavola** (`index.html`), dove gira la simulazione. 
 
 **Encoder 1: livello della tavola.** Come la manopola della console, a tre posizioni: un gesto, un livello. Basta un minimo movimento per passare al livello successivo o precedente; una rotazione lunga sposta comunque di un solo livello. Il gesto finisce dopo una pausa di 180 ms (`GESTO_MS`) (1 territorio, 2 presenze, 3 conflitti). L'anello di LED mostra il livello: 5, 10 o 15 LED accesi, anche quando il livello cambia dalla console o dai tasti `1` `2` `3`. Sulla BCF2000 l'anello dell'encoder 1 va impostato in modo **barra** nel preset. Il CC dell'encoder si regola in `DN.config.MIDI.ENCODER` (di default CC 10 sul canale 1; per verificarlo, girare l'encoder in `tools/midi-monitor.html`).
 
-**Encoder 2–8: avanti e indietro.** Non servono: i loro anelli fanno di continuo una barra che si riempie e si svuota, tutti sincronizzati. I CC degli encoder vanno indicati in `DN.config.MIDI.ANELLI.CC` (di default 2–8 sul canale 1) e gli anelli vanno impostati in modo **barra** nel preset. Un CC che coincide con un fader, l'encoder 1 o un tasto non viene mai mandato, per non muovere un motore. `ANELLI.ATTIVA: false` spegne l'animazione.
+**Encoder 2–8.** Non sono usati: la tavola non legge i loro messaggi e non manda niente ai loro anelli.
 
 **Fader di *Canis lupus*.** Si possono toccare, ma il gesto non entra nel sistema: mentre la mano è sul fader il motore non spinge, quando la mano si stacca il motore lo riporta dove lo vuole il sistema.
 
