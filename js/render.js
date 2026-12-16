@@ -103,6 +103,11 @@
     titolo: 'Trappola',
     umano: 'pressione di abbattimento vicino a paesi e pascoli',
     lupo: 'Mortalità ricorrente nei passaggi vicini.'
+  };
+  const SCHEDA_RECINTO = {
+    titolo: 'Recinto',
+    umano: 'custodia di bovini e ovicaprini sui pascoli più esposti',
+    lupo: 'Passaggio deviato attorno al pascolo. La deviazione non costituisce accordo.'
   };   // eventi dei due gesti prima dell'ultimo
   const SOGLIA_SINTESI = DN.territory.SOGLIA_SINTESI;   // oltre: rosso pieno (definita in territory.js)
   const PASSO_CORRIDOIO = 1.2; // distanza tra i punti dei corridoi, in celle
@@ -326,6 +331,7 @@
         if (e) return { tipo: 'evento', n: e };
       }
       if (this.livello >= 3) {
+        if (vicino(T.recinti || [], 10 * this.u)) return { tipo: 'nodo', n: SCHEDA_RECINTO };
         if (vicino(T.trappole || [], 10 * this.u)) return { tipo: 'nodo', n: SCHEDA_TRAPPOLA };
         const nodo = vicino(this.Co.nodi || [], 10 * this.u);
         if (nodo) return { tipo: 'nodo', n: nodo };
@@ -605,7 +611,10 @@
     /* foglio 3 — segni fissi: // rosse sui tratti contesi, una coppia ogni
        passo celle, passo = max(4, round(10 − 6 × (attrito − 0,5)/0,5)):
        rade con attrito 0,5, fitte con attrito 1 (8d); ▽ trappole sulle
-       celle di pressione più alta (territory.trappole, 8c) */
+       celle di pressione più alta (territory.trappole, 8c); recinti
+       (territory.recinti, calibrazione PRESIDIARE C3): la stessa coppia //
+       dei tratti contesi, fissa sul pascolo e non lungo un corridoio.
+       In legenda le due cose sono una voce sola, "Ostacolo o recinto" */
     _segniCorridoi(g, q) {
       const passo = Math.max(4, Math.round(10 - 6 * (this.T.attrito - 0.5) / 0.5));
       const barre = new Path2D();
@@ -627,6 +636,12 @@
             }
           }
         });
+      });
+      (this.T.recinti || []).forEach(({ x, y }) => {
+        for (const o of [-2.3, 2.3]) {
+          barre.moveTo(x + o * q + 3 * q, y - 6 * q);
+          barre.lineTo(x + o * q - 3 * q, y + 6 * q);
+        }
       });
       g.lineCap = 'butt';
       g.strokeStyle = PAL.rosso; g.lineWidth = ROSSO.tratto.conteso * q; g.stroke(barre);

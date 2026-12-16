@@ -157,6 +157,7 @@
       this.sommaPredazione = 0;
       this.pressione = new Float32Array(N);         // ▽ (livello 3): dove si colloca una trappola
       this.trappole = [];                           // ▽ segni fissi: [{ i, x, y }]
+      this.recinti = [];                            // recinti, segni fissi: [{ i, x, y }]
       this.counts = { pascolo: -1, espansione: -1, case: -1, locali: -1 };
       this.version = 0;
       this.presVersion = 0;
@@ -337,7 +338,7 @@
       //   disaccordi tra umani, che la custodia non annulla). 0,8125 tiene uguale
       //   il valore con tutti gli slider a 50 (attrito 0,5: 0,8 × 0,8125 = 0,5 × 1,3)
       const inc = (stato.elementi.incontri - 50) / 50, cani = (stato.elementi.cani - 50) / 50;
-      const attrito = this.attrito = U.clamp(0.5 + 0.5 * inc - 0.2 * cani, 0.1, 1);
+      const attrito = this.attrito = U.clamp(0.5 + 0.5 * inc - 0.2 * cani, 0.25, 1);   // minimo 0,1 → 0,25 (16/12/2026)
       const Ab = this.umanoAbitato, CS = this.conflittoSintesi;
       let sintesiCelle = 0;
       for (let i = 0; i < N; i++) {
@@ -403,6 +404,12 @@
          sulle celle di pressione più alta, ad almeno 5 celle l'una
          dall'altra; scelte per classifica, non a caso, così non saltano
          mentre lo slider si muove
+       - recinti: round(max(0, PRESIDIARE − 50)/50 × 10) segni fissi sulle
+         celle di pascolo con predazione potenziale più alta,
+         √(presenza del lupo × 0,7), cioè la predazione senza i fattori
+         NUTRIRSI e Cani: dove la custodia serve, non dove già funziona.
+         Ad almeno 5 celle l'uno dall'altro, scelti per classifica come
+         le trappole. [Calibrazione PRESIDIARE C3, 16/12/2026]
        ------------------------------------------------------------------- */
     vicinanza(i) { return Math.max(Math.exp(-this.dAb[i] / 3), Math.exp(-this.dPascolo[i] / 2)); }
 
@@ -432,6 +439,25 @@
         }
       }
       this.trappole = trappole;
+
+      const nR = Math.round(Math.max(0, v.presidiare - 50) / 50 * 10);
+      const recinti = [];
+      if (nR > 0) {
+        const pot = [];
+        for (let i = 0; i < N; i++) {
+          if (!this.pascolo[i]) continue;
+          const p = Math.sqrt(P[i] * 0.7);
+          if (p > 0.01) pot.push([i, p]);
+        }
+        pot.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+        for (const [i] of pot) {
+          const x = (i % W) + 0.5, y = ((i / W) | 0) + 0.5;
+          if (recinti.some((t) => Math.hypot(t.x - x, t.y - y) < 5)) continue;
+          recinti.push({ i, x, y });
+          if (recinti.length >= nR) break;
+        }
+      }
+      this.recinti = recinti;
     }
 
     /* aree di presenza del lupo come gruppi connessi (per i corridoi) */

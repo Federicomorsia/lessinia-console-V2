@@ -22,7 +22,7 @@
         di nuovo fermo (passo 1 / TICK_HZ, come in main.js).
    Stampa, per ogni valore: gli 8 slider, le 8 necessità, presenzaLupo,
    presenzaUmana (% delle celle), attrito, celle di conflitto
-   (stats.conflittoSintesi) e numero di trappole.
+   (stats.conflittoSintesi), numero di trappole e di recinti.
    Nota: sulla tavola il territorio passa per le posizioni intermedie
    degli slider; qui salta da 50 all'arrivo. Le grandezze misurate
    dipendono solo dallo stato d'arrivo.
@@ -117,6 +117,7 @@ function misura(valore) {
   r.attrito = T.stats.attrito;
   r.conflittoSintesi = T.stats.conflittoSintesi;
   r.trappole = T.trappole.length;
+  r.recinti = (T.recinti || []).length;
   return r;
 }
 
@@ -134,7 +135,7 @@ if (fileConfronta) {
   if (JSON.stringify(prima.valori) !== JSON.stringify(VALORI)) esci(`${fileConfronta} usa altri valori (${prima.valori})`);
 }
 
-const DECIMALI = { attrito: 3, conflittoSintesi: 0, trappole: 0 };
+const DECIMALI = { attrito: 3, conflittoSintesi: 0, trappole: 0, recinti: 0 };
 const fmt = (k, x) => x.toFixed(DECIMALI[k] !== undefined ? DECIMALI[k] : 1);
 const fmtD = (k, d) => {
   const dd = DECIMALI[k] !== undefined ? DECIMALI[k] : 1;
@@ -149,7 +150,7 @@ const etichetta = (k) => {
   if (m) return (m[1] === 'umano' ? 'Homo sapiens · ' : 'Canis lupus · ') + m[2];
   return k;
 };
-const gruppi = [ids, Object.keys(righe).filter((k) => k.includes('.')), ['presenzaLupo', 'presenzaUmana', 'attrito', 'conflittoSintesi', 'trappole']];
+const gruppi = [ids, Object.keys(righe).filter((k) => k.includes('.')), ['presenzaLupo', 'presenzaUmana', 'attrito', 'conflittoSintesi', 'trappole', 'recinti']];
 
 const L = Math.max(...Object.keys(righe).map((k) => etichetta(k).length)) + 2;
 const C = prima ? 18 : 9;
