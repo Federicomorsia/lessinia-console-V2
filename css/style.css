@@ -87,7 +87,7 @@ body {
 .t-grande .u { font-size: calc(42.9 * var(--u)); }
 .t-medio   { font-size: calc(59 * var(--u)); }
 .t-medio .u { font-size: calc(24.15 * var(--u)); }
-#pannello .specie { opacity: 0.6; }
+#pannello .specie { opacity: 1; }   /* 16/12/2026: era 0.6; ora in grigio ci sono le frasi delle necessità critiche */
 #pannello .barra { position: absolute; background: rgba(255, 255, 255, 0.2); border-radius: calc(1.34 * var(--u)); }
 #pannello .barra.pieno { background: var(--inchiostro); transition: width .15s linear; }
 /* sezione del livello: una sola visibile */
@@ -186,3 +186,11 @@ button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px
 
 /* durante l'allineamento le barre seguono l'onda senza ritardo */
 body[data-seduta="allineamento"] #pannello .barra.pieno { transition: none; }
+
+/* frasi delle necessità critiche (ui.js, FRASE): nel quadrante, testo grigio
+   senza fondo né cornice; compaiono quando il vertice del radar è rosso */
+#pannello .critiche { position: absolute; display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+#pannello .critiche.sopra { transform: translateY(-100%); justify-content: flex-end; }
+#pannello .critiche.dx { text-align: right; }
+#pannello .critica { display: none; line-height: 1.25; white-space: normal; text-wrap: pretty; opacity: 0.6; }   /* pretty: niente parole vedove */
+#pannello .critica.visibile { display: block; }

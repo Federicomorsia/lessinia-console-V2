@@ -50,6 +50,10 @@
   // necessità critica: sotto questo valore (quello scritto nel quadrante) il
   // vertice del radar diventa rosso, come le aree di conflitto
   const CRITICA = 30;
+  // frase della necessità critica (config.NECESSITA[].critica): nel quadrante,
+  // sotto le righe delle specie nei quadranti in alto, sopra il nome in quelli
+  // in basso; testo grigio, senza fondo né cornice
+  const FRASE = { dy: 92, sopra: 14, w: 235 };
 
   /* ---------------- sezione del livello ----------------------------------- */
   const LIV_TITOLO = { x: 1282, y: 761 };
@@ -150,6 +154,20 @@
         [['umano', 30.4], ['lupo', 54.4]].forEach(([chi, dy]) => {
           testo(P, 't-p specie', Q.x, Q.y + dy, NOME_SPECIE[chi]);
           q[chi] = testo(P, 't-p', Q.fine, Q.y + dy, '50', true);
+        });
+        // frasi della necessità critica: una per specie, compaiono col vertice rosso
+        const nec = this.cfg.NECESSITA.find((n) => n.id === Q.id) || {};
+        const destra = Q.dir[0] > 0, alto = Q.dir[1] < 0;
+        const box = blocco(P, 'critiche' + (destra ? ' dx' : '') + (alto ? '' : ' sopra'),
+          destra ? Q.fine - FRASE.w : Q.x, alto ? Q.y + FRASE.dy : Q.y - FRASE.sopra, FRASE.w);
+        q.frase = {};
+        ['umano', 'lupo'].forEach((chi) => {
+          const f = document.createElement('div');
+          f.className = 't-p critica';
+          // ultime due parole legate (spazio unificatore): l'ultima riga non resta di una parola sola
+          f.textContent = ((nec.critica && nec.critica[chi]) || '').replace(/ (\S+)$/, String.fromCharCode(160) + '$1');
+          box.appendChild(f);
+          q.frase[chi] = f;
         });
         this.quadranti[Q.id] = q;
       });
@@ -447,7 +465,10 @@
           const t = String(Math.round(n)).padStart(2, '0');
           if (this.quadranti[Q.id][chi].textContent !== t) this.quadranti[Q.id][chi].textContent = t;
           const critica = !onda && Math.round(n) < CRITICA;
-          if (P.vertici[j].classList.contains('critico') !== critica) P.vertici[j].classList.toggle('critico', critica);
+          if (P.vertici[j].classList.contains('critico') !== critica) {
+            P.vertici[j].classList.toggle('critico', critica);
+            this.quadranti[Q.id].frase[chi].classList.toggle('visibile', critica);
+          }
           if (onda) n = this._riavvio(fase(COLONNE.findIndex((c) => c.nec === Q.id), chi), 100, n);
           const d = RADAR.r0 + U.clamp(n, 0, 100) / 100 * (RADAR.r - RADAR.r0);
           punti.push([RADAR.cx + Q.dir[0] * d, RADAR.cy + Q.dir[1] * d]);

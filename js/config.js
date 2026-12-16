@@ -36,11 +36,21 @@
 
     // Le quattro necessità, uguali per le due specie (formule in simulation.js).
     // id nel codice, nome sullo schermo (pannello e console).
+    // critica: la frase che compare nel quadrante quando la necessità di
+    // quella specie scende sotto 30 (vertice rosso del radar, ui.js)
     NECESSITA: [
-      { id: 'risorse',    nome: 'Risorse' },
-      { id: 'spazi',      nome: 'Spazi' },
-      { id: 'limiti',     nome: 'Limiti' },
-      { id: 'continuita', nome: 'Continuità' }
+      { id: 'risorse',    nome: 'Risorse', critica: {
+        umano: 'Pochi capi in alpeggio: il pascolo non regge.',
+        lupo: 'Prede poco accessibili: i branchi faticano a nutrirsi.' } },
+      { id: 'spazi',      nome: 'Spazi', critica: {
+        umano: 'Contrade e pascoli si svuotano.',
+        lupo: 'Passaggi frammentati: i corridoi si interrompono.' } },
+      { id: 'limiti',     nome: 'Limiti', critica: {
+        umano: 'Pascoli senza custodia.',
+        lupo: 'Nessuna zona lontana dagli umani.' } },
+      { id: 'continuita', nome: 'Continuità', critica: {
+        umano: 'La presenza in quota non si rinnova.',
+        lupo: 'I branchi non si rinnovano.' } }
     ],
 
     /* ---------------------------------------------------------------
