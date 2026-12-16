@@ -156,7 +156,7 @@
       },
       // Tasti della seduta (js/seduta.js), sul canale 1. Sono on/off: ogni
       // pressione conta, la spia la decide la tavola (accesa = da premere).
-      //   AVVIA    "debug": dall'attesa, allineamento a onda e apertura
+      //   AVVIA    "debug": dall'attesa avvia l'onboarding; durante l'onboarding lo salta
       //   CONCLUDI chiude la negoziazione: avviso "in stampa", poi attesa
       //   RESET    riporta gli slider a 50, come Reset sulla console (spia sempre spenta)
       TASTI: { CANALE: 1, RESET: 90, AVVIA: 91, CONCLUDI: 92 },
@@ -174,9 +174,9 @@
     },
 
     /* ---------------------------------------------------------------
-       Seduta (js/seduta.js): attesa → allineamento → negoziazione →
+       Seduta (js/seduta.js): attesa → onboarding → negoziazione →
        conclusa → attesa. ATTIVA: false salta l'attesa (tavola sempre aperta).
-       Onda dell'allineamento: ogni fader oscilla attorno a 50 come una
+       Onda (passo 1 dell'onboarding, vedi ONBOARDING): ogni fader oscilla attorno a 50 come una
        sinusoide (ampiezza ONDA_AMPIEZZA, periodo ONDA_PERIODO_MS, ONDA_CICLI
        oscillazioni complete) e parte ONDA_SFALSAMENTO_MS dopo quello alla
        sua sinistra: l'onda corre da sinistra a destra e finisce a 50.
@@ -189,6 +189,35 @@
       ONDA_CICLI: 2,
       ONDA_SFALSAMENTO_MS: 70,
       RITORNO_MS: 4000
+    },
+
+    /* ---------------------------------------------------------------
+       Onboarding: apertura della seduta (js/seduta.js; documento
+       "Onboarding: apertura della seduta", tabella Parametri). Valori di
+       partenza, da regolare provando con la console. Tempi in ms.
+       --------------------------------------------------------------- */
+    ONBOARDING: {
+      // durata di ogni riga di testo (tutti i passi):
+      // max(TESTO_MIN_MS, TESTO_BASE_MS + TESTO_MS_CARATTERE × caratteri)
+      TESTO_MIN_MS: 2500,
+      TESTO_BASE_MS: 1000,
+      TESTO_MS_CARATTERE: 55,
+      ONDA_CICLI: 1,                // onda dell'appello (passo 1)
+      APPELLO_PICCO: 55,            // fader di Homo sapiens all'appello: 50 → 55 → 50 (passo 1)
+      ATTESA_GESTO_MS: 8000,        // attesa del gesto su ALLEVARE, dalla fine di "Spostare ALLEVARE." (passo 2) [17/12/2026: era 5000]
+      GESTO_MIN: 15,                // spostamento minimo che vale come gesto, in punti (passo 2)
+      ALLEVARE_DEMO: 75,            // posizione di ALLEVARE se lo muove il motore (passo 2)
+      RITORNO_ALLEVARE_MS: 2000,    // ritardo prima del ritorno di ALLEVARE a 50 (passo 3)
+      ATTESA_FOGLIO_MS: 3500,       // attesa per ogni scatto della manopola, dalla fine del testo del foglio (passo 4)
+      SPIA_STAMPA_MS: 2000,         // accensione della spia del tasto STAMPA, MIDI.TASTI.CONCLUDI (passo 5)
+      LUPO_TENTATIVI: 3,            // tentativi sui fader di Canis lupus ...
+      LUPO_FINESTRA_MS: 30000,      // ... entro questo tempo (messaggio)
+      LUPO_MESSAGGIO_MS: 5000,      // durata del messaggio
+      LUPO_PAUSA_MS: 60000,         // pausa prima di una nuova comparsa
+      // durata minima dei passi 1–5 finché sono segnaposto (documento: circa
+      // 4 s, 3–8 s, circa 5 s, 6–12 s, circa 3 s); un passo dura comunque
+      // almeno la somma delle sue righe (e, nel passo 4, delle attese)
+      PASSI_MS: [4000, 3000, 5000, 6000, 3000]
     },
 
     /* ---------------------------------------------------------------

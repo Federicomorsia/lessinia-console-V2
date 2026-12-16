@@ -164,7 +164,7 @@ button {
 button:hover { background: var(--inchiostro); color: var(--carta); }
 button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px; }
 
-/* ---------- seduta: attesa, allineamento, in stampa (js/seduta.js) ---------- */
+/* ---------- seduta: attesa, onboarding, in stampa (js/seduta.js) ---------- */
 .seduta {
   position: fixed; inset: 0; z-index: 50;
   display: flex; align-items: center; justify-content: center;
