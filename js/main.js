@@ -71,7 +71,11 @@
       ORDINE: ordine,
       posizioni: () => app.sim.mete,             // i motori vanno dritti alla posizione d'arrivo, al loro turno
       livello: (n) => app.setLivello(n),          // encoder 1 → livello della tavola
-      tasto: (nome) => { if (nome === 'AVVIA') app.seduta.avvia(); else app.seduta.concludi(); },
+      tasto: (nome) => {
+        if (nome === 'RESET') { app.reset(); app.midi.luce('RESET', false); }   // come Reset sulla console; la spia resta spenta
+        else if (nome === 'AVVIA') app.seduta.avvia();
+        else app.seduta.concludi();
+      },
       aperta: () => app.seduta.aperta,
       leggiLivello: () => app.renderer.livello
     }));

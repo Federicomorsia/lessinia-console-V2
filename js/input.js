@@ -148,7 +148,7 @@
         RILASCIO_MS: 700, RILASCIO_BLOCCATO_MS: 300, ECO_MS: 250, ENCODER: null, CALIBRAZIONE: null,
         posizioni: null, TASTI: null
       }, opts || {});
-      // tasti della seduta (opzionale): TASTI = { CANALE, AVVIA: cc, CONCLUDI: cc },
+      // tasti della seduta (opzionale): TASTI = { CANALE, RESET: cc, AVVIA: cc, CONCLUDI: cc },
       // opts.tasto(nome) riceve la pressione, opts.aperta() dice se i fader
       // di Homo sapiens entrano nel sistema (seduta aperta)
       this.tasti = o.TASTI;
@@ -257,7 +257,7 @@
     _tasto(ch, cc) {
       const T = this.tasti;
       if (!T || !this.onTasto || (T.CANALE && ch !== T.CANALE - 1)) return false;
-      const nome = cc === T.AVVIA ? 'AVVIA' : cc === T.CONCLUDI ? 'CONCLUDI' : null;
+      const nome = cc === T.AVVIA ? 'AVVIA' : cc === T.CONCLUDI ? 'CONCLUDI' : cc === T.RESET ? 'RESET' : null;
       if (!nome) return false;
       this.onTasto(nome);
       return true;

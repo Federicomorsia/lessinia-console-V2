@@ -148,7 +148,8 @@
       // pressione conta, la spia la decide la tavola (accesa = da premere).
       //   AVVIA    "debug": dall'attesa, allineamento a onda e apertura
       //   CONCLUDI chiude la negoziazione: avviso "in stampa", poi attesa
-      TASTI: { CANALE: 1, AVVIA: 91, CONCLUDI: 92 },
+      //   RESET    riporta gli slider a 50, come Reset sulla console (spia sempre spenta)
+      TASTI: { CANALE: 1, RESET: 90, AVVIA: 91, CONCLUDI: 92 },
       // Encoder 1: livello della tavola (1 territorio, 2 presenze, 3 conflitti),
       // come la manopola della console. Sulla BCF2000 l'anello dell'encoder va
       // impostato in modo "barra": i tre livelli accendono 5, 10, 15 LED.
