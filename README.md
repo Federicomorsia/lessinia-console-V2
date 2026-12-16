@@ -42,8 +42,8 @@ La tavola è disegnata sulle coordinate del riferimento (2576 × 1449) e si scal
 ## Il pannello
 
 - **Verbi**: il valore dello slider e la direzione dell'ultimo movimento. Il triangolo è pieno mentre lo slider si muove.
-- **Elementi del territorio**: 4 di *Homo sapiens* sopra i quadranti (Infrastrutture, Cani da guardiania, Animali, Incontri) e 4 di *Canis lupus* sotto (Selvaggina, Corridoi, Branchi, Uccisioni). Tutti hanno la forma `50 + Σ peso × (slider − 50)`, tra 0 e 100, e leggono solo gli slider: si calcolano in `calcolaElementi()` (`js/simulation.js`). Passandoci sopra si legge il valore, e il piolo diventa rosso mentre il valore cambia.
-- **Quadranti**: le quattro necessità, uguali per le due specie: Risorse, Spazi, Limiti, Continuità. In alto *Homo sapiens* (tacche nere), in basso *Canis lupus* (tacche brune). Hanno la forma `50 + Σ peso × (elemento − 50)` e leggono solo gli elementi, mai gli slider (`calcolaStato()` in `js/simulation.js`).
+- **Elementi del territorio**: Branchi, Incontri, Cani da guardiania e Uccisioni. Non sono sul pannello: muovono la mappa (`js/territory.js`) e gli eventi (`js/eventi.js`). Hanno la forma `50 + Σ peso × (slider − 50)`, tra 0 e 100, e leggono solo gli slider: si calcolano in `calcolaElementi()` (`js/simulation.js`). I valori sono nel pannello di debug (tasto `D`).
+- **Quadranti**: le quattro necessità, uguali per le due specie: Risorse, Spazi, Limiti, Continuità. In alto *Homo sapiens* (tacche nere), in basso *Canis lupus* (tacche brune). Hanno la forma `50 + Σ peso × (slider − 50)` sugli 8 slider (`calcolaStato()` in `js/simulation.js`): ogni peso dice da solo quanto uno slider sposta una necessità.
 - **Stato della convivenza**: combina lo squilibrio tra le necessità medie delle due specie e il conflitto. Se la convivenza è stabile, la scritta STABILE è scura e le linee sono dritte. Quando non lo è, la scritta si schiarisce, diventa INSTABILE e le linee vanno a zig-zag.
 - **Stato del conflitto**: 18 barre, quante ne dice il conflitto simulato.
 - **Grafico**: ogni punto è un evento della seduta. Asse x: il tempo (ultime 8 settimane, scorre). Asse y: l'intensità.
@@ -118,6 +118,8 @@ css/style.css           tavola
 css/console.css         console
 data/lessinia.js        griglia e vettori reali (generato)
 tools/prepara_dati.py   dai GeoJSON dell'Atlante alla griglia
+tools/misura.js         calibrazione senza browser: risposta della tavola a uno slider di Homo sapiens (0–100), --salva / --confronta
+misure/                 misure salvate da tools/misura.js (prima-<slider>.json = punto di partenza del 16/12/2026)
 js/config.js            matrice W con le frasi delle risposte, tempi, parametri di tavola e corridoi
 js/util.js              rumore, heap, A*, campi di distanza
 js/input.js             SliderBus (stato separato dalla sorgente) + adattatori MIDI (BCF2000) e seriale
@@ -184,7 +186,7 @@ Quando il fader si muove sotto il motore rimanda la sua posizione: l'adattatore 
 
 - **Gesti al posto dell'inerzia.** Le versioni precedenti facevano scivolare gli slider verso `50 + Σ W·(v−50)`, poi verso un'*ancora*: il sistema tirava verso il centro e smussava le scelte, e il lupo spingeva a sua volta gli umani. Ora conta solo lo spostamento prodotto dal gesto; quando il gesto finisce, il sistema si ferma.
 - **Presenze, non animali.** Non ci sono simboli di lupi, pecore o cani. La presenza del lupo è un campo simulato e **non rappresenta territori reali**: i territori dei branchi non sono pubblicati, come nota l'Atlante.
-- **Necessità.** Leggono solo gli elementi, che leggono solo gli slider. La catena va solo dagli slider alla mappa: i corridoi disegnati sulla mappa non tornano nei numeri, e l'elemento Corridoi è una cosa distinta.
+- **Necessità.** Dal 16/12/2026 leggono direttamente gli 8 slider, con pesi equivalenti alla vecchia catena slider → elementi → necessità. Gli elementi rimasti (Branchi, Incontri, Cani, Uccisioni) servono solo alla mappa e agli eventi. La catena va solo dagli slider alla mappa: i corridoi disegnati sulla mappa non tornano nei numeri.
 - **Parità di scala.** Con tutti gli slider a 50 elementi e necessità valgono 50 per entrambe le specie: la forma comune `50 + Σ peso × (x − 50)` sostituisce le calibrazioni della prima versione.
 
 ## Limiti noti

@@ -20,49 +20,58 @@
   };
 
   /* -------------------------------------------------------------------
-     Gli 8 elementi del territorio. Tutti con la stessa forma:
+     Gli elementi del territorio che servono alla mappa e agli eventi:
+       branchi, incontri, cani   → territory.js (presenze e trappole)
+       uccisioni                 → eventi.js (× morte di Canis lupus)
+     Tutti con la stessa forma:
        elemento = 50 + Σ peso × (slider − 50), tra 0 e 100.
      Leggono solo gli slider (Homo sapiens e Canis lupus), mai altri
      elementi né la mappa: la catena va dagli slider alla mappa.
+     (Fino al 16/12/2026 c'erano anche selvaggina, infrastrutture,
+     corridoi e animali: servivano solo alle necessità, che ora leggono
+     direttamente gli slider.)
      ------------------------------------------------------------------- */
   const ELEMENTI = {
-    selvaggina:     { nutrirsi: +0.50, monitorare: +0.20, abitare: -0.20 },
-    infrastrutture: { abitare: +0.80, allevare: +0.10 },
-    corridoi:       { attraversare: +0.60, abitare: -0.30, presidiare: -0.10 },
     cani:           { presidiare: +0.70, allevare: +0.20, confinare: +0.10 },
     incontri:       { confinare: +0.60, abitare: +0.20, allevare: +0.10 },
     uccisioni:      { monitorare: +0.60, abitare: +0.20, confinare: +0.20 },
-    branchi:        { riprodursi: +0.60, monitorare: -0.30, abitare: -0.10 },
-    animali:        { allevare: +0.70, presidiare: +0.20, nutrirsi: -0.20 }
+    branchi:        { riprodursi: +0.60, monitorare: -0.30, abitare: -0.10 }
   };
 
   function calcolaElementi(v) { return combina(ELEMENTI, v); }
 
   /* -------------------------------------------------------------------
      Necessità: quattro per specie (risorse, spazi, limiti, continuita).
-     Stessa forma degli elementi:
-       necessità = 50 + Σ peso × (elemento − 50), tra 0 e 100.
-     Leggono solo gli elementi, mai gli slider. Con tutto a 50 le due
-     specie sono a 50: la parità di scala viene dalla forma.
+     Stessa forma degli elementi, direttamente sugli 8 slider:
+       necessità = 50 + Σ peso × (slider − 50), tra 0 e 100.
+     Con tutto a 50 le due specie sono a 50: la parità di scala viene
+     dalla forma. Ogni peso dice da solo quanto uno slider sposta una
+     necessità (prima passava per gli elementi e i contributi si
+     compensavano: PRESIDIARE → Risorse di Homo sapiens valeva −0,02).
+     I pesi del 16/12/2026 sono quelli equivalenti alla vecchia catena
+     slider → elementi → necessità (identici a parte i limiti 0–100
+     sugli elementi): la tavola si comporta come prima. Il punto di
+     partenza per la ricalibrazione.
+     I pesi verso gli slider di Canis lupus si sommano all'effetto
+     della matrice W (config.js), che li muove durante un gesto.
      ------------------------------------------------------------------- */
   const NECESSITA = {
     umano: {
-      risorse:    { animali: +0.60, infrastrutture: +0.20, cani: -0.20 },
-      spazi:      { infrastrutture: +0.60, animali: +0.40 },
-      limiti:     { cani: +0.50, incontri: -0.30, branchi: -0.20 },
-      continuita: { animali: +0.50, infrastrutture: +0.30, branchi: -0.20 }
+      risorse:    { allevare: +0.40, abitare: +0.16, presidiare: -0.02, nutrirsi: -0.12, confinare: -0.02 },
+      spazi:      { allevare: +0.34, abitare: +0.48, presidiare: +0.08, nutrirsi: -0.08 },
+      limiti:     { allevare: +0.07, abitare: -0.04, presidiare: +0.35, monitorare: +0.06, confinare: -0.13, riprodursi: -0.12 },
+      continuita: { allevare: +0.38, abitare: +0.26, presidiare: +0.10, monitorare: +0.06, nutrirsi: -0.10, riprodursi: -0.12 }
     },
     lupo: {
-      risorse:    { selvaggina: +0.60, animali: +0.20, cani: -0.20 },
-      spazi:      { corridoi: +0.50, infrastrutture: -0.30, animali: -0.20 },
-      limiti:     { uccisioni: -0.50, incontri: -0.30, infrastrutture: -0.20 },
-      continuita: { branchi: +0.50, uccisioni: -0.30, corridoi: +0.20 }
+      risorse:    { allevare: +0.10, abitare: -0.12, presidiare: -0.10, monitorare: +0.12, nutrirsi: +0.26, confinare: -0.02 },
+      spazi:      { allevare: -0.17, abitare: -0.39, presidiare: -0.09, nutrirsi: +0.04, attraversare: +0.30 },
+      limiti:     { allevare: -0.05, abitare: -0.32, monitorare: -0.30, confinare: -0.28 },
+      continuita: { abitare: -0.17, presidiare: -0.02, monitorare: -0.33, attraversare: +0.12, confinare: -0.06, riprodursi: +0.30 }
     }
   };
 
   function calcolaStato(v) {
-    const e = calcolaElementi(v);
-    return { elementi: e, umano: combina(NECESSITA.umano, e), lupo: combina(NECESSITA.lupo, e) };
+    return { elementi: calcolaElementi(v), umano: combina(NECESSITA.umano, v), lupo: combina(NECESSITA.lupo, v) };
   }
 
   /* -------------------------------------------------------------------
