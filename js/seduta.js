@@ -11,8 +11,17 @@
                    TESTO_MS_CARATTERE × caratteri). DEBUG premuto
                    durante l'onboarding lo salta. Alla fine tutto torna a 50,
                    la seduta si azzera e si apre la negoziazione.
-                   [Pezzo 1: i passi sono segnaposto, solo testi e tempi:
-                   niente motori, niente attese di gesti, niente evidenze.]
+                   Durante l'onboarding la tavola e il pannello sono
+                   attenuati (CSS, body[data-seduta="onboarding"]); ciò che
+                   il passo mostra prende la classe onb-luce.
+                   Passo 1, appello: onda dei fader (ONBOARDING.ONDA_CICLI),
+                   poi una fila alla volta scatta a APPELLO_PICCO, resta e
+                   torna a 50: prima Homo sapiens, poi Canis lupus, ognuna
+                   col suo riquadro e i suoi nomi accesi nel pannello. Le
+                   posizioni vanno ai motori (midi.onda) e alla console a
+                   schermo (main.js, "forzati"). "Presenti alla seduta"
+                   compare a fader fermi, in un terzo riquadro.
+                   [Passi 2–5 ancora segnaposto: solo testi e tempi.]
      negoziazione  i fader muovono il sistema. Il tasto di chiusura
                    (MIDI.TASTI.CONCLUDI) chiude la seduta.
      conclusa      avviso "in stampa"; dopo SEDUTA.RITORNO_MS si azzera
@@ -46,8 +55,10 @@
      ALLEVARE (ATTESA_GESTO_MS), passo 4 la manopola (ATTESA_FOGLIO_MS).
      Per ora né il fader né la manopola si ascoltano: l'attesa scade sempre */
   const PASSI = [
-    { titolo: 'APPELLO DELLE PARTI',
-      righe: ['Sono convocati: Homo sapiens, Canis lupus.', 'Presenti alla seduta: due specie.'] },
+    { titolo: 'APPELLO DELLE PARTI', appello: true,
+      // un riquadro per riga; luce: i nomi accesi nel pannello
+      righe: ['Convocata la parte: Homo sapiens.', 'Convocata la parte: Canis lupus.', 'Presenti alla seduta: due specie.'],
+      luce: ['Homo sapiens', 'Canis lupus', null] },
     { titolo: 'CHI MUOVE',
       righe: ['Spostare ALLEVARE.', 'Canis lupus risponde. Ogni risposta è registrata.'],
       attesa: { 0: 'ATTESA_GESTO_MS' } },
@@ -60,16 +71,21 @@
       righe: ['La seduta si conclude con il tasto STAMPA: le scelte della seduta sono consegnate in un verbale stampato.', 'La seduta è aperta.'] }
   ];
 
+  const RIQUADRO_MS = 250;   // appello: un riquadro sparisce e compare il successivo
+
   class Seduta {
     constructor(app, cfg) {
       this.app = app;
       this.C = Object.assign({ ONDA_SFALSAMENTO_MS: 70, ONDA_PERIODO_MS: 600, ONDA_CICLI: 2, ONDA_AMPIEZZA: 45, RITORNO_MS: 4000, ATTIVA: true }, cfg.SEDUTA || {});
       this.O = Object.assign({ TESTO_MIN_MS: 2500, TESTO_BASE_MS: 1000, TESTO_MS_CARATTERE: 55, ATTESA_GESTO_MS: 8000, ATTESA_FOGLIO_MS: 3500,
+        ONDA_CICLI: 1, APPELLO_PICCO: 75, APPELLO_FILA_MS: 2000, APPELLO_PAUSA_MS: 500, APPELLO_SCATTO_MS: 400,
         PASSI_MS: [4000, 3000, 5000, 6000, 3000] }, cfg.ONBOARDING || {});
       this.el = document.getElementById('seduta');
       this.titolo = this.el.querySelector('.seduta-t');
       this.righe = this.el.querySelectorAll('.seduta-r');
       this.timer = null;
+      this.timerFader = null;   // fine dei movimenti comandati (appello)
+      this.timerRiquadro = null; // cambio di riquadro (appello)
       this.stato = null;
       this.passo = 0;           // passo dell'onboarding (1–5), 0 fuori dall'onboarding
       this._vai(this.C.ATTIVA ? 'attesa' : 'negoziazione');
@@ -105,9 +121,16 @@
       return Math.max(O.TESTO_MIN_MS, O.TESTO_BASE_MS + O.TESTO_MS_CARATTERE * t.length);
     }
 
-    /* tempo di ogni riga di un passo (testo più eventuale attesa) */
+    /* tempo di ogni riga di un passo (testo più eventuale attesa). Appello:
+       ogni riquadro dura almeno quanto il movimento della sua fila */
     _tempi(P) {
-      return P.righe.map((t, i) => this.durataRiga(t) + (P.attesa && P.attesa[i] ? this.O[P.attesa[i]] || 0 : 0));
+      const t = P.righe.map((r, i) => this.durataRiga(r) + (P.attesa && P.attesa[i] ? this.O[P.attesa[i]] || 0 : 0));
+      if (P.appello) {
+        const O = this.O, F = O.APPELLO_FILA_MS, p = O.APPELLO_PAUSA_MS;
+        t[0] = Math.max(t[0], this._ondaMS() + p + F + p);   // onda, poi Homo sapiens
+        t[1] = Math.max(t[1], RIQUADRO_MS + F + p);           // Canis lupus
+      }
+      return t;
     }
 
     /* durata dei passi 1–5, in ms */
@@ -115,15 +138,88 @@
       return PASSI.map((P, k) => Math.max(this._tempi(P).reduce((a, b) => a + b, 0), this.O.PASSI_MS[k] || 0));
     }
 
+    /* ---- passo 1, appello: tempi e posizioni dei fader ---------------------
+       ordine dei fader come sulla BCF2000 (midi.ordine); fila 0 = Homo
+       sapiens, 1 = Canis lupus */
+    _ordine() { return this.app.midi ? this.app.midi.ordine : this.app.bus.ids; }
+    _ondaMS() { return (this._ordine().length - 1) * this.C.ONDA_SFALSAMENTO_MS + this.O.ONDA_CICLI * this.C.ONDA_PERIODO_MS; }
+    /* partenza delle due file: Homo sapiens dopo l'onda, Canis lupus quando
+       compare il suo riquadro */
+    _fileDa(P) {
+      const tempi = this._tempi(P);
+      return [this._ondaMS() + this.O.APPELLO_PAUSA_MS, tempi[0] + RIQUADRO_MS];
+    }
+
+    _appello(P) {
+      const C = this.C, O = this.O, ordine = this._ordine(), bus = this.app.bus;
+      const corsa = O.ONDA_CICLI * C.ONDA_PERIODO_MS, t0 = performance.now();
+      const da = this._fileDa(P), S = O.APPELLO_SCATTO_MS, F = O.APPELLO_FILA_MS;
+      // posizione del fader k all'istante: onda (sinusoide attorno a 50, cicli
+      // interi: parte e finisce a 50), poi lo scatto della sua fila: sale in
+      // S ms, resta in alto, torna in S ms (APPELLO_SCATTO_MS)
+      this._comanda((k) => {
+        const t = performance.now() - t0, tau = t - k * C.ONDA_SFALSAMENTO_MS;
+        if (tau > 0 && tau < corsa) return 50 + C.ONDA_AMPIEZZA * Math.sin(2 * Math.PI * tau / C.ONDA_PERIODO_MS);
+        const u = t - da[bus.manovrabile(ordine[k]) ? 0 : 1];
+        if (u <= 0 || u >= F) return 50;
+        const e = Math.min(1, u / S, (F - u) / S);
+        return 50 + (O.APPELLO_PICCO - 50) * e * e * (3 - 2 * e);   // parte e arriva piano
+      }, da[1] + F);
+    }
+
+    /* cambio di riquadro: quello vecchio sparisce, compare il nuovo */
+    _riquadro(fn) {
+      const box = this.el.querySelector('.seduta-box');
+      box.classList.add('cambio');
+      clearTimeout(this.timerRiquadro);
+      this.timerRiquadro = setTimeout(() => { fn(); box.classList.remove('cambio'); }, RIQUADRO_MS);
+    }
+
+    /* fader comandati dalla seduta per ms: posizione(k) va ai motori
+       (midi.onda) e, attraverso main.js, alla console a schermo */
+    _comanda(posizione, ms) {
+      this.posizione = posizione;
+      if (this.app.midi) this.app.midi.onda = posizione;
+      clearTimeout(this.timerFader);
+      this.timerFader = setTimeout(() => this._rilascia(), ms);
+    }
+    _rilascia() {
+      clearTimeout(this.timerFader);
+      if (this.posizione && this.app.midi && this.app.midi.onda === this.posizione) this.app.midi.fineOnda();
+      this.posizione = null;
+    }
+    /* posizioni comandate in questo momento, per la console a schermo (null se nessuna) */
+    forzati() {
+      if (!this.posizione) return null;
+      const out = {};
+      this._ordine().forEach((id, k) => { out[id] = +this.posizione(k).toFixed(2); });
+      return out;
+    }
+
+    /* evidenza: gli elementi del selettore restano accesi sulla tavola
+       attenuata; testo: solo quelli con questo testo */
+    _luce(selettore, testo) {
+      document.querySelectorAll('.onb-luce').forEach((e) => e.classList.remove('onb-luce'));
+      if (selettore) document.querySelectorAll(selettore).forEach((e) => {
+        if (!testo || e.textContent.trim() === testo) e.classList.add('onb-luce');
+      });
+    }
+
     /* un passo dell'onboarding: le righe una alla volta, poi il passo dopo */
     _passo(k) {
       this.passo = k;
       const P = PASSI[k - 1], tempi = this._tempi(P);
       this.titolo.textContent = P.titolo;
+      this._luce(null);
+      if (P.appello) this._appello(P);
       const resto = this.durate()[k - 1] - tempi.reduce((a, b) => a + b, 0);   // fino alla durata minima del passo
-      const riga = (i) => {
+      const scrivi = (i) => {
         this.righe[0].textContent = P.righe[i];
         this.righe.forEach((r, j) => { if (j > 0) r.textContent = ''; });
+        if (P.luce) this._luce('#pannello .specie', P.luce[i]);   // nomi delle specie accesi
+      };
+      const riga = (i) => {
+        if (P.appello && i > 0) this._riquadro(() => scrivi(i)); else scrivi(i);
         if (i + 1 < P.righe.length) this._dopo(tempi[i], () => riga(i + 1));
         else this._dopo(tempi[i] + resto, () => (k < PASSI.length ? this._passo(k + 1) : this._apri()));
       };
@@ -134,6 +230,9 @@
        negoziazione aperta */
     _apri() {
       clearTimeout(this.timer);
+      clearTimeout(this.timerRiquadro);
+      this.el.querySelector('.seduta-box').classList.remove('cambio');
+      this._rilascia();
       if (this.app.midi && this.app.midi.onda) this.app.midi.fineOnda();
       this.app.reset();
       this._vai('negoziazione');
@@ -143,7 +242,7 @@
 
     _vai(stato) {
       this.stato = stato;
-      if (stato !== 'onboarding') this.passo = 0;
+      if (stato !== 'onboarding') { this.passo = 0; this._luce(null); }
       const t = TESTI[stato];
       this.el.classList.toggle('visibile', !!t || stato === 'onboarding');
       this.el.dataset.stato = stato;

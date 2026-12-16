@@ -69,6 +69,7 @@
       this.contributi = m.contributi || [];
       this.midi = m.midi || '';
       this.seduta = m.seduta || '';
+      this.forzati = m.forzati || null;     // fader comandati dalla seduta (onboarding: onda, appello)
       // il livello cambiato altrove (tasti sulla tavola, seriale): la manopola si gira da sola
       if (m.livello && !this.trascinaLivello && performance.now() - this.livelloGesto > ECO_LIVELLO_MS) this._mostraLivello(m.livello);
     }
@@ -294,6 +295,7 @@
        il ritorno in corso, altrimenti il valore del sistema */
     _mostrato(id, now) {
       if (id in this.mano) return this.mano[id];
+      if (this.forzati && id in this.forzati) return this.forzati[id];
       if (id in this.finto) return this.finto[id];
       const r = this.ritorno[id];
       if (r) {
@@ -351,7 +353,7 @@
         let v = this._mostrato(id, now);
         const held = this._tenuto(id);
         const meta = this.mete && this.mete[id] !== undefined ? this.mete[id] : v;
-        if (held || id in this.finto || this.ritorno[id] || f.vis === undefined) f.vis = v;
+        if (held || id in this.finto || this.ritorno[id] || (this.forzati && id in this.forzati) || f.vis === undefined) f.vis = v;
         else {
           f.vis += (meta - f.vis) * passo;
           if (Math.abs(meta - f.vis) < 0.05) f.vis = meta;

@@ -190,8 +190,17 @@ button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px
   font-family: var(--silvana); font-size: calc(18 * var(--u)); line-height: 1.45; color: var(--inchiostro); margin: 0;
 }
 
-/* durante l'allineamento le barre seguono l'onda senza ritardo */
-body[data-seduta="allineamento"] #pannello .barra.pieno { transition: none; }
+/* onboarding: il riquadro non scurisce lo schermo; tavola, legenda, radar e
+   pannello si attenuano, e ciò che il passo mostra (.onb-luce) resta acceso.
+   filter e non opacity: le sezioni del pannello usano già l'opacità */
+.seduta[data-stato="onboarding"] { background: transparent; }
+/* appello: un riquadro per specie, il vecchio sparisce prima del nuovo */
+.seduta-box { transition: opacity .25s; }
+.seduta-box.cambio { opacity: 0; }
+#map-wrap, #carta, #pannello > * { transition: filter .6s; }
+body[data-seduta="onboarding"] #map-wrap,
+body[data-seduta="onboarding"] #carta,
+body[data-seduta="onboarding"] #pannello > *:not(.onb-luce) { filter: brightness(0.3); }
 
 /* frasi delle necessità critiche (ui.js, FRASE): nel quadrante, testo grigio
    senza fondo né cornice; compaiono quando il vertice del radar è rosso */

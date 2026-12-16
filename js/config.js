@@ -203,7 +203,10 @@
       TESTO_BASE_MS: 1000,
       TESTO_MS_CARATTERE: 55,
       ONDA_CICLI: 1,                // onda dell'appello (passo 1)
-      APPELLO_PICCO: 55,            // fader di Homo sapiens all'appello: 50 → 55 → 50 (passo 1)
+      APPELLO_PICCO: 75,            // appello per file, dopo l'onda: 50 → 75 → 50, prima Homo sapiens poi Canis lupus (passo 1) [17/12/2026: era 55, fila 900, pausa 150]
+      APPELLO_FILA_MS: 2000,        // quanto una fila resta su, salita e discesa comprese (passo 1)
+      APPELLO_SCATTO_MS: 400,       // durata della salita e della discesa (passo 1) [17/12/2026: era 120, troppo a scatto]
+      APPELLO_PAUSA_MS: 500,        // pausa dopo l'onda e dopo ogni fila (passo 1)
       ATTESA_GESTO_MS: 8000,        // attesa del gesto su ALLEVARE, dalla fine di "Spostare ALLEVARE." (passo 2) [17/12/2026: era 5000]
       GESTO_MIN: 15,                // spostamento minimo che vale come gesto, in punti (passo 2)
       ALLEVARE_DEMO: 75,            // posizione di ALLEVARE se lo muove il motore (passo 2)
