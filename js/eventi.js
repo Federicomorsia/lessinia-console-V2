@@ -28,7 +28,8 @@
    I segni che spariscono non fanno casi.
    Ogni caso porta un numero progressivo (id) che non torna a zero, e il
    numero del gesto (momento 1, 2, 3...). Il pannello CONFLITTI legge gli id
-   nuovi e li fa scorrere sulle corsie (js/ui.js).
+   nuovi, li mette in coda e li mostra uno alla volta come notizia
+   (js/ui.js: almeno CF_PAUSA_MS ciascuno, in ordine, senza scartarne).
    Il nome è quello del luogo più vicino. Gli eventi sono SIMULATI.
    Registro dei testi: LESSICO_TRATTATO.md.
    ===================================================================== */
@@ -101,7 +102,7 @@
       for (let k = 0; k < nB; k++) nuovi.push(this._crea('bestiame'));
       for (let k = 0; k < nU; k++) nuovi.push(this._crea('ucciso'));
       this._segniNuovi(nuovi);
-      // ordine casuale: le corsie si riempiono mescolate
+      // ordine casuale: nel pannello le notizie dei diversi tipi arrivano mescolate
       const casi = nuovi.filter(Boolean);
       for (let k = casi.length - 1; k > 0; k--) { const j = Math.floor(this.rng() * (k + 1)); [casi[k], casi[j]] = [casi[j], casi[k]]; }
       casi.forEach((e) => this._aggiungi(e));

@@ -110,6 +110,8 @@ body {
   background: var(--carta-mappa);
 }
 #map { position: absolute; inset: 0; display: block; touch-action: none; }
+/* anello di evidenza del caso mostrato in CONFLITTI (render.js, ANELLO) */
+.map-evidenza { position: absolute; inset: 0; display: block; pointer-events: none; }
 
 .map-scala {
   position: absolute; right: calc(43 * var(--u)); bottom: calc(33 * var(--u)); z-index: 4; pointer-events: none;

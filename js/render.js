@@ -4,7 +4,8 @@
    grigi, nomi in Silvana Text, presenze a tratteggio, conflitti in rosso
    #FF3F3F con i segni della legenda.
    Il foglio 1 è diviso in strati, composti con i fogli 2 e 3 così:
-     coperture (solo livello 1) · isoipse e strade · [foglio 2] ·
+     coperture (solo livello 1) · isoipse (attenuate ai livelli 2 e 3) ·
+     strade · [foglio 2] ·
      malghe (livelli 1 e 2) · [foglio 3] · nomi dei paesi.
    Tre fogli sovrapposti, ognuno ridisegnato solo quando cambia ciò che
    contiene, poi composti nell'ordine sulla tavola:
@@ -80,19 +81,23 @@
      sono più scure di quelle della legenda del Figma (#9C9C9C, #6C6C6C,
      #3A3A3A), che stese su metà della tavola la renderebbero chiara: la
      legenda (index.html) usa le stesse tinte della mappa. Stesso ordine:
-     bosco il più chiaro, poi pascolo, poi prateria. */
+     bosco il più chiaro, poi pascolo, poi prateria.
+     [16/12/2026: grigi più distanti tra loro, per distinguere le coperture
+     al livello 1 (le coperture non si vedono ai livelli 2 e 3). Erano:
+     bosco #474747, prateria #1F1F1F, roccia #2A2A2A, abitato #5E5E5E,
+     pascolo #333333] */
   const TERRA = {
     foglio: '#000000',
     // aree di base (dati OSM), in cache. La prateria qui è quella non pascolata.
     // L'arbusteto non si disegna (resta il fondo).
     aree: [                                  // [chiave in dati.aree, colore, opacità]
-      ['bosco', '#474747', 1],
-      ['prateria', '#1F1F1F', 1],
-      ['roccia', '#2A2A2A', 1],
-      ['abitato', '#5E5E5E', 1]
+      ['bosco', '#666666', 1],
+      ['prateria', '#181818', 1],
+      ['roccia', '#262626', 1],
+      ['abitato', '#8C8C8C', 1]
     ],
     // pascolo: la prateria usata attorno alle malghe (cambia con ALLEVARE, si ridisegna sopra)
-    pascolo: ['#333333', 1],
+    pascolo: ['#3E3E3E', 1],
     isoipse: ['#868686', 0.12, 0.34],        // colore, mm, opacità (legenda: Isoipse)
     locali: ['#868686', 1.3],                // colore, spessore in u (legenda: Strada locale)
     principali: ['#FFFFFF', 2.4],            // colore, spessore in u (legenda: Strada principale)
@@ -104,6 +109,7 @@
   const SOGLIA_LUPO = 0.5;
   const ALFA_EVENTI_PRECEDENTI = 0.35;   // eventi del gesto precedente all'ultimo
   const ALFA_FOGLIO2_LIVELLO3 = 0.65;    // foglio 2 sotto i segni del livello 3
+  const ALFA_ISOIPSE_LIVELLI_2_3 = 0.5;  // isoipse più scure sotto presenze e conflitti [16/12/2026]
   const SCHEDA_TRAPPOLA = {
     titolo: 'Trappola',
     umano: 'pressione di abbattimento vicino a paesi e pascoli',
@@ -113,7 +119,16 @@
     titolo: 'Recinto',
     umano: 'custodia di bovini e ovicaprini sui pascoli più esposti',
     lupo: 'Passaggio deviato attorno al pascolo. La deviazione non costituisce accordo.'
-  };   // eventi dei due gesti prima dell'ultimo
+  };
+  /* anello di evidenza: attorno al segno del caso che il pannello CONFLITTI
+     sta mostrando (ui.js, _scriviNotizia). Un anello fermo di raggio r e,
+     finché c'è la notizia, un impulso ogni PERIODO_MS: un cerchio che parte
+     dall'anello, si allarga fino a r × ALLARGA e svanisce in DURATA_MS.
+     Misure in u, bianco con contorno nero come i segni. Solo al livello 3,
+     su una tela sopra la mappa (map-evidenza). [16/12/2026: prima r 22 e
+     impulsi fino a × 2,6, poi solo tre impulsi all'arrivo della notizia] */
+  const ANELLO = { r: 18, tratto: 2.4, bordo: 2.6, PERIODO_MS: 1200, DURATA_MS: 1000, ALLARGA: 1.8 };
+  const RIDUCI_MOTO = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // niente impulsi, solo l'anello fermo
   const SOGLIA_SINTESI = DN.territory.SOGLIA_SINTESI;   // oltre: rosso pieno (definita in territory.js)
   const PASSO_CORRIDOIO = 1.2; // distanza tra i punti dei corridoi, in celle
   const SOGLIA_EMERGE = 0.29;   // [16/12/2026: era 0,26] macchia chiara: conflitto vicino alla soglia (e bordo del rosso)
@@ -271,9 +286,18 @@
       this.lavoro = document.createElement('canvas');  // foglio di lavoro per le opacità
       // strati del foglio 1 composti a parte (vedi in testa): coperture, malghe, nomi
       this.coperture = document.createElement('canvas');
+      this.strIsoipse = document.createElement('canvas');
       this.strMalghe = document.createElement('canvas');
       this.strNomi = document.createElement('canvas');
       this.fondoKey = '';
+      // tela dell'anello di evidenza, sopra la mappa: si ridisegna a ogni
+      // fotogramma solo mentre c'è un caso in evidenza
+      this.evid = document.createElement('canvas');
+      this.evid.className = 'map-evidenza';
+      this.evid.setAttribute('aria-hidden', 'true');
+      canvas.insertAdjacentElement('afterend', this.evid);
+      this.evidenza = null;          // caso in evidenza (un evento di eventi.js)
+      this._evidChiave = '';         // ultimo anello disegnato ('' = nessuno)
       this.resize();
       // i nomi sono in Silvana: quando il font è pronto si ridisegna il foglio 1
       if (document.fonts && document.fonts.load) {
@@ -296,7 +320,10 @@
       this.cw = Math.max(200, r.width); this.ch = Math.max(120, r.height);
       c.width = Math.round(this.cw * dpr); c.height = Math.round(this.ch * dpr);
       c.style.width = this.cw + 'px'; c.style.height = this.ch + 'px';
-      this.fogli.concat(this.fondo, this.lavoro, this.coperture, this.strMalghe, this.strNomi).forEach((f) => { f.width = c.width; f.height = c.height; });
+      this.evid.width = c.width; this.evid.height = c.height;
+      this.evid.style.width = c.style.width; this.evid.style.height = c.style.height;
+      this._evidChiave = null;      // da ridisegnare (la tela è stata svuotata)
+      this.fogli.concat(this.fondo, this.lavoro, this.coperture, this.strIsoipse, this.strMalghe, this.strNomi).forEach((f) => { f.width = c.width; f.height = c.height; });
       this.chiavi = ['', '', ''];
       this.fondoKey = '';
       this.k = Math.max(this.cw / W, this.ch / H);   // riempie il riquadro: il di più si taglia
@@ -347,8 +374,64 @@
       return { tipo: 'cella', i: Math.floor(y) * T.W + Math.floor(x), malga, luogo };
     }
 
+    /* caso in evidenza (un evento di eventi.js) o null */
+    evidenzia(e) { this.evidenza = e || null; this._evidT0 = performance.now(); }
+
+    /* dove sta ora sulla mappa il segno di un caso; null se non è più disegnato.
+       □ e ×: solo se il caso è tra gli eventi visibili (ultimi MOMENTI_EVIDENTI
+       gesti). ▽ e //: sono segni fissi che si spostano con gli slider; vale il
+       segno di adesso più vicino al luogo del caso, con le distanze con cui
+       eventi.js riconosce lo stesso segno (trappole 5 celle, pascoli contesi 4) */
+    segnoDi(e) {
+      if (!e) return null;
+      if (e.tipo === 'bestiame' || e.tipo === 'ucciso') {
+        return this.eventi && this.eventi.visibili().includes(e) ? { x: e.x, y: e.y } : null;
+      }
+      const lista = e.tipo === 'trappola' ? this.T.trappole : e.tipo === 'conteso' ? this.Co.nodi : null;
+      let best = null, bd = e.tipo === 'trappola' ? 5 : 4;
+      (lista || []).forEach((s) => { const d = Math.hypot(s.x - e.x, s.y - e.y); if (d < bd) { bd = d; best = s; } });
+      return best ? { x: best.x, y: best.y } : null;
+    }
+
+    /* anello di evidenza (vedi ANELLO): tela a parte, il resto della mappa
+       non si ridisegna; la tela stessa si ridisegna a ogni fotogramma mentre
+       c'è un anello (impulsi), altrimenti una volta sola per toglierlo */
+    _disegnaEvidenza() {
+      // il segno del caso, se è ancora sulla mappa: altrimenti nessun anello
+      const P = this.livello >= 3 ? this.segnoDi(this.evidenza) : null, attiva = !!P;
+      const x = attiva ? this.ox + P.x * this.k : 0, y = attiva ? this.oy + P.y * this.k : 0;
+      const t = performance.now() - (this._evidT0 || 0);
+      const impulsi = attiva && !RIDUCI_MOTO;
+      const chiave = attiva ? x.toFixed(1) + ',' + y.toFixed(1) + ',' + this.u : '';
+      if (!impulsi && chiave === this._evidChiave) return;
+      this._evidChiave = impulsi ? null : chiave;   // con gli impulsi si ridisegna sempre
+      const g = this.evid.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, this.evid.width, this.evid.height);
+      if (!attiva) return;
+      this._schermo(g);
+      const u = this.u;
+      const cerchio = (r, alfa) => {
+        g.globalAlpha = alfa;
+        g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI);
+        g.strokeStyle = PAL.carta; g.lineWidth = (ANELLO.tratto + ANELLO.bordo) * u; g.stroke();
+        g.strokeStyle = PAL.inchiostro; g.lineWidth = ANELLO.tratto * u; g.stroke();
+      };
+      if (impulsi) {
+        // impulsi partiti ogni PERIODO_MS dall'arrivo della notizia, ancora in corso
+        for (let n = Math.floor(t / ANELLO.PERIODO_MS); n >= 0; n--) {
+          const f = (t - n * ANELLO.PERIODO_MS) / ANELLO.DURATA_MS;
+          if (f >= 1) break;
+          cerchio(ANELLO.r * u * (1 + (ANELLO.ALLARGA - 1) * f), 1 - f);
+        }
+      }
+      cerchio(ANELLO.r * u, 1);
+      g.globalAlpha = 1;
+    }
+
     /* ---------------------------------------------------------------- */
     draw() {
+      this._disegnaEvidenza();
       const T = this.T, ctx = this.ctx, liv = this.livello;
       const ev = this.eventi ? this.eventi.versione : 0;
       const chiavi = [
@@ -378,6 +461,7 @@
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
       const posa = (c, a) => { ctx.globalAlpha = a === undefined ? 1 : a; ctx.drawImage(c, 0, 0); };
       if (liv === 1) posa(this.coperture);
+      posa(this.strIsoipse, liv === 1 ? 1 : ALFA_ISOIPSE_LIVELLI_2_3);
       posa(this.fogli[0]);
       // al livello 3 il foglio 2 si attenua, così emergono i segni del foglio 3 (8e)
       if (liv >= 2) posa(this.fogli[1], liv === 3 ? ALFA_FOGLIO2_LIVELLO3 : 1);
@@ -448,9 +532,12 @@
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.fondo, 0, 0); this._schermo(g);
       this._cambiamenti(g);
       g.restore();
-      // isoipse e strade (tutti i livelli)
-      g = this._apri(this.fogli[0]);
+      // isoipse (tutti i livelli; attenuate ai livelli 2 e 3, vedi draw)
+      g = this._apri(this.strIsoipse);
       this._suolo(g, TERRA.isoipse[0]);
+      g.restore();
+      // strade (tutti i livelli)
+      g = this._apri(this.fogli[0]);
       this._viabilita(g, q);
       g.restore();
       // malghe attive (livelli 1 e 2)

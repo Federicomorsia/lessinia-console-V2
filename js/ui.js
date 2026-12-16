@@ -61,8 +61,10 @@
   // le cifre scendono un po' (grandi 809 → 821, piccole 999,1 → 1009) e
   // le etichette piccole di poco (982,7 → 986): etichette e cifre erano attaccate
   const RIGHE = { etichetta: 819.9, grande: 821, etichettaPiccola: 986, piccolo: 1009 };
-  const CF_PAUSA_MS = 3500;   // ogni caso resta almeno questo tempo: il tempo per leggerlo
-  const CF_CODA_MAX = 3;      // se i casi arrivano più in fretta, si leggono gli ultimi tre
+  // ogni caso resta almeno questo tempo: il tempo per leggerlo e trovarlo sulla
+  // mappa. I casi in attesa restano tutti in coda, in ordine [16/12/2026: erano
+  // 3500 ms e una coda di al massimo 3 casi, i più recenti; poi 7000 ms]
+  const CF_PAUSA_MS = 5000;
   const NE_PASSO_MS = 400;    // ogni quanto si ricalcolano i numeri di territorio e presenze
   const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
   const VUOTO = {
@@ -256,6 +258,8 @@
         this.nMeta.textContent = `${e.luogo || 'Lessinia'}, ${dataBreve(n.data)} / Momento ${e.momento}`;
         this.nTesto.innerHTML = e.testo;
       }
+      // il segno del caso sulla mappa: anello di evidenza (render.js, ANELLO)
+      if (this.app.renderer) this.app.renderer.evidenzia(n ? n.e : null);
       // la notizia nuova entra con una breve dissolvenza
       this.notizia.classList.remove('entra');
       void this.notizia.offsetWidth;
@@ -276,11 +280,19 @@
         const ora = new Date();
         E.lista.forEach((e) => { if (e.id > this.cfVisto) this.cfCoda.push({ e, data: ora }); });
         this.cfVisto = E.seq;
-        if (this.cfCoda.length > CF_CODA_MAX) this.cfCoda.splice(0, this.cfCoda.length - CF_CODA_MAX);
       }
-      if (this.cfCoda.length && now - this.cfT >= CF_PAUSA_MS) {
-        this._scriviNotizia(this.cfCoda.shift());
-        this.cfT = now;
+      // la notizia cambia dopo CF_PAUSA_MS, oppure subito se il suo segno
+      // non è più sulla mappa (gli slider l'hanno tolto) e ce n'è un'altra.
+      // Le notizie il cui segno non c'è più si saltano: sulla mappa non
+      // resterebbe nulla da evidenziare (render.js, segnoDi)
+      const R = this.app.renderer;
+      const perso = this.cfMostrato && R && !R.segnoDi(this.cfMostrato.e);
+      if (this.cfCoda.length && (now - this.cfT >= CF_PAUSA_MS || perso)) {
+        while (this.cfCoda.length && R && !R.segnoDi(this.cfCoda[0].e)) this.cfCoda.shift();
+        if (this.cfCoda.length) {
+          this._scriviNotizia(this.cfCoda.shift());
+          this.cfT = now;
+        }
       }
     }
 
