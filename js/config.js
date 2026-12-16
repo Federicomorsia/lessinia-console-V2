@@ -79,11 +79,12 @@
         riprodursi:   { w: -0.15 }
       },
       monitorare: {
-        riprodursi:   { w: -0.40, su: 'Il modello assume che uccidere individui adulti riduca la stabilità dei branchi. Ogni <i>Canis lupus</i> ucciso apre un debito. Nessun animale risulta creditore.', giu: 'Meno uccisioni: il modello assume branchi più stabili.' },
+        riprodursi:   { w: -0.60, su: 'Il modello assume che uccidere individui adulti riduca la stabilità dei branchi. Ogni <i>Canis lupus</i> ucciso apre un debito. Nessun animale risulta creditore.', giu: 'Meno uccisioni: il modello assume branchi più stabili.' },
         // PARADOSSO: giovani senza un branco da cui apprendere la caccia
         // ad altri ungulati uccidono più bovini e ovicaprini
-        nutrirsi:     { w: +0.25, su: 'Il modello assume che giovani senza branco da cui apprendere uccidano più bovini e ovicaprini.', giu: 'Il modello assume che branchi stabili si nutrano soprattutto di caprioli e altri ungulati.' },
-        confinare:    { w: -0.10, su: 'Il modello assume che dove si uccide <i>Canis lupus</i> si allontani dalle case. L\'allontanamento non vale accordo.', giu: 'Meno uccisioni: il modello assume passaggi più vicini alle case. Il passaggio non costituisce sconfinamento.' }
+        nutrirsi:     { w: +0.40, su: 'Il modello assume che giovani senza branco da cui apprendere uccidano più bovini e ovicaprini.', giu: 'Il modello assume che branchi stabili si nutrano soprattutto di caprioli e altri ungulati.' },
+        confinare:    { w: -0.10, su: 'Il modello assume che dove si uccide <i>Canis lupus</i> si allontani dalle case. L\'allontanamento non vale accordo.', giu: 'Meno uccisioni: il modello assume passaggi più vicini alle case. Il passaggio non costituisce sconfinamento.' },
+        presidiare:   { w: -0.20 }
       }
       // Canis lupus non ha righe: i suoi slider non spingono nessuno, li muove solo il sistema.
     },
@@ -271,7 +272,7 @@
        --------------------------------------------------------------- */
     EVENTI: {
       // medie per gesto (Poisson) e luoghi: vedi js/eventi.js (8a, 8b)
-      MOMENTI_EVIDENTI: 3,          // ultimo gesto in evidenza, i due precedenti attenuati
+      MOMENTI_EVIDENTI: 2,          // ultimo gesto in evidenza, il precedente attenuato [16/12/2026: erano 3]
       MAX: 120
     }
   };

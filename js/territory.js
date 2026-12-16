@@ -339,14 +339,17 @@
       //   ma non cancella il contatto (il conflitto comprende impatti percepiti e
       //   disaccordi tra umani, che la custodia non annulla). 0,8125 tiene uguale
       //   il valore con tutti gli slider a 50 (attrito 0,5: 0,8 × 0,8125 = 0,5 × 1,3)
+      // [Calibrazione MONITORARE C1, 16/12/2026] + 0,4 × ucc: gli abbattimenti
+      // (elemento Uccisioni) alzano l'attrito
       const inc = (stato.elementi.incontri - 50) / 50, cani = (stato.elementi.cani - 50) / 50;
-      const attrito = this.attrito = U.clamp(0.5 + 0.5 * inc - 0.2 * cani, 0.25, 1);   // minimo 0,1 → 0,25 (16/12/2026)
+      const ucc = (stato.elementi.uccisioni - 50) / 50;
+      const attrito = this.attrito = U.clamp(0.5 + 0.5 * inc - 0.2 * cani + 0.4 * ucc, 0.25, 1);   // minimo 0,1 → 0,25 (16/12/2026)
       const Ab = this.umanoAbitato, CS = this.conflittoSintesi;
       let sintesiCelle = 0;
       for (let i = 0; i < N; i++) {
         const umano = Math.max(Ab[i], this.pascolo[i] ? 0.7 : 0);
         CS[i] = Math.min(1, Math.sqrt(P[i] * umano) * (0.6 + 0.4 * attrito) * 0.8125);
-        if (CS[i] > 0.3) sintesiCelle++;
+        if (CS[i] > SOGLIA_SINTESI) sintesiCelle++;   // 0,3 → 0,33 (calibrazione MONITORARE C2, 16/12/2026)
       }
       // la stessa sfumatura che la tavola disegna: rosso pieno oltre SOGLIA_SINTESI.
       // La leggono il foglio 3 (aree rosse) e gli eventi (luoghi di □ e ×)
@@ -505,7 +508,7 @@
     }
   }
 
-  const SOGLIA_SINTESI = 0.3;   // conflitto di sintesi oltre cui l'area è rosso pieno
+  const SOGLIA_SINTESI = 0.33;   // conflitto di sintesi oltre cui l'area è rosso pieno [16/12/2026: era 0,3]
 
   DN.territory = { Territory, K, NOMI, CHIAVI, SOGLIA_SINTESI };
 

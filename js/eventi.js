@@ -217,7 +217,7 @@
       return this.lista.filter((e) => e.momento > m0);
     }
 
-    /* eventi sulla tavola: l'ultimo gesto in evidenza, i due precedenti attenuati */
+    /* eventi sulla tavola: l'ultimo gesto in evidenza, il precedente attenuato */
     visibili() { return this.ultimi(this.cfg.EVENTI.MOMENTI_EVIDENTI); }
 
     get ultimo() { return this.lista[this.lista.length - 1] || null; }

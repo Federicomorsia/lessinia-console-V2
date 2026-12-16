@@ -24,7 +24,7 @@
         alone, dal conflitto di sintesi contatto × attrito); corridoi
         (file di punti); segni fissi (// rosse sui tratti contesi, ▽ trappole) ed
         eventi della seduta (□ animale da allevamento ucciso, × Canis lupus ucciso):
-        quelli dell'ultimo gesto in evidenza, dei due precedenti attenuati.
+        quelli dell'ultimo gesto in evidenza, del precedente attenuati.
    Il livello (1, 2, 3: manopola della console, tasti 1/2/3, seriale
    "livello:n") sceglie fino a quale foglio si vede la tavola; un foglio
    nascosto non si ridisegna, la simulazione continua.
@@ -102,7 +102,7 @@
   const NOMI = { corpo: 21.5, alone: 'rgba(0,0,0,0.75)' };   // nomi dei paesi: Silvana Light, in u
   const SOGLIA_UMANO = 0.3;
   const SOGLIA_LUPO = 0.5;
-  const ALFA_EVENTI_PRECEDENTI = 0.35;
+  const ALFA_EVENTI_PRECEDENTI = 0.35;   // eventi del gesto precedente all'ultimo
   const ALFA_FOGLIO2_LIVELLO3 = 0.65;    // foglio 2 sotto i segni del livello 3
   const SCHEDA_TRAPPOLA = {
     titolo: 'Trappola',
@@ -116,7 +116,7 @@
   };   // eventi dei due gesti prima dell'ultimo
   const SOGLIA_SINTESI = DN.territory.SOGLIA_SINTESI;   // oltre: rosso pieno (definita in territory.js)
   const PASSO_CORRIDOIO = 1.2; // distanza tra i punti dei corridoi, in celle
-  const SOGLIA_EMERGE = 0.26;   // macchia chiara: conflitto vicino alla soglia (e bordo del rosso)
+  const SOGLIA_EMERGE = 0.29;   // [16/12/2026: era 0,26] macchia chiara: conflitto vicino alla soglia (e bordo del rosso)
   function rgba(c) {
     if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1];
     const v = c.match(/[\d.]+/g).map(Number);
@@ -674,8 +674,8 @@
       g.fillStyle = TERRA.malga[0]; g.fill(attive);
     }
 
-    /* eventi della seduta sulla tavola: l'ultimo gesto in evidenza, i due
-       precedenti attenuati (prima i vecchi, sotto); i più vecchi non si disegnano */
+    /* eventi della seduta sulla tavola: l'ultimo gesto in evidenza, il
+       precedente attenuato (sotto); i più vecchi non si disegnano (EVENTI.MOMENTI_EVIDENTI) */
     _marcatori(g, q) {
       if (!this.eventi) return;
       const E = this.eventi, r = 7 * q;
