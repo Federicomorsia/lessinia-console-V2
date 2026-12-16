@@ -57,7 +57,7 @@
      ------------------------------------------------------------------- */
   const NECESSITA = {
     umano: {
-      risorse:    { allevare: +0.40, abitare: +0.16, presidiare: -0.15, nutrirsi: -0.12, confinare: -0.02 },
+      risorse:    { allevare: +0.50, abitare: +0.20, presidiare: -0.15, nutrirsi: -0.12, confinare: -0.02 },   // 16/12/2026: erano +0.40 e +0.16 (Risorse non scendeva sotto 30)
       spazi:      { allevare: +0.45, abitare: +0.48, presidiare: +0.08, monitorare: +0.10, nutrirsi: -0.08 },
       limiti:     { allevare: +0.07, abitare: -0.04, presidiare: +0.35, monitorare: +0.06, confinare: -0.13, riprodursi: -0.12 },
       continuita: { allevare: +0.38, abitare: +0.26, presidiare: +0.10, monitorare: +0.06, nutrirsi: -0.10, riprodursi: -0.12 }

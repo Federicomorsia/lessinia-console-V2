@@ -47,6 +47,9 @@
     { id: 'limiti',     x: 1284, y: 639, dir: [-1, +1], fine: 1419 }
   ];
   const RADAR = { cx: 1586, cy: 538, r0: 8, r: 160, lato: 10 };   // r: scarto massimo per asse a 100
+  // necessità critica: sotto questo valore (quello scritto nel quadrante) il
+  // vertice del radar diventa rosso, come le aree di conflitto
+  const CRITICA = 30;
 
   /* ---------------- sezione del livello ----------------------------------- */
   const LIV_TITOLO = { x: 1282, y: 761 };
@@ -443,6 +446,8 @@
           let n = res[chi][Q.id];
           const t = String(Math.round(n)).padStart(2, '0');
           if (this.quadranti[Q.id][chi].textContent !== t) this.quadranti[Q.id][chi].textContent = t;
+          const critica = !onda && Math.round(n) < CRITICA;
+          if (P.vertici[j].classList.contains('critico') !== critica) P.vertici[j].classList.toggle('critico', critica);
           if (onda) n = this._riavvio(fase(COLONNE.findIndex((c) => c.nec === Q.id), chi), 100, n);
           const d = RADAR.r0 + U.clamp(n, 0, 100) / 100 * (RADAR.r - RADAR.r0);
           punti.push([RADAR.cx + Q.dir[0] * d, RADAR.cy + Q.dir[1] * d]);
