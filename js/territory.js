@@ -289,8 +289,10 @@
       // il richiamo dei pascoli: forte se NUTRIRSI è alto e le greggi sono scoperte;
       // la custodia lo attenua ma non lo rende negativo. [Rifinitura 14/12/2026]
       // tolto il termine −0,25 × prot: PRESIDIARE agisce già su NUTRIRSI dalla
-      // matrice W, e qui lo si contava due volte rendendo i pascoli zone evitate
-      const richiamo = C.RICHIAMO_PASCOLI * aN * (1 - 0.8 * prot);
+      // matrice W, e qui lo si contava due volte rendendo i pascoli zone evitate.
+      // [16/12/2026] (1 − 0,8 × prot) → (0,7 − 0,2 × prot): uguale a PRESIDIARE 50
+      // (0,6), la custodia attenua meno il richiamo e il conflitto non crolla a 100
+      const richiamo = C.RICHIAMO_PASCOLI * aN * (0.7 - 0.2 * prot);
       // RIPRODURSI basso: presenza frammentata (rumore fisso: la mappa non si muove da sola)
       const frag = (1 - fb) * 0.5;
       const campo = new Float32Array(N);

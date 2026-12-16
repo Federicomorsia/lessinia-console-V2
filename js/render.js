@@ -56,7 +56,12 @@
     emerge: 'rgba(255,63,63,0.22)',                       // conflitto vicino alla soglia
     alone: [[12, 0.10], [7, 0.18], [3.5, 0.30]],          // [spessore in u, opacità], dal più largo
     tratto: { conteso: 2.4, trappola: 2.4, evento: 2.4 }, // spessori dei segni, in u
-    puntoCorridoio: 1.9                                   // raggio dei punti dei corridoi, in u
+    puntoCorridoio: 1.9,                                  // raggio dei punti dei corridoi, in u
+    // segni fissi ed eventi (//, ▽, □, ×): grandezza e spessore moltiplicati
+    // per scalaSegni, con un contorno nero (bordoSegni, in u oltre il tratto)
+    // che li stacca da tratteggi e macchie. [16/12/2026: prima 1 e nessun contorno]
+    scalaSegni: 1.5,
+    bordoSegni: 2.6
   };
   /* foglio 2: aree delle specie, posate con trasparenza sopra il foglio 1.
      Homo sapiens in due passi: un grigio deciso su tutta l'occupazione umana
@@ -552,8 +557,8 @@
       g.fillStyle = PAL.rosso; g.fill(this.gConflitto.fill);
 
       this._corridoi(g, q);
-      this._segniCorridoi(g, q);
-      this._marcatori(g, q);
+      this._segniCorridoi(g, q * ROSSO.scalaSegni);
+      this._marcatori(g, q * ROSSO.scalaSegni);
       g.restore();
     }
 
@@ -614,7 +619,7 @@
        celle di pressione più alta (territory.trappole, 8c); recinti
        (territory.recinti, calibrazione PRESIDIARE C3): la stessa coppia //
        dei tratti contesi, fissa sul pascolo e non lungo un corridoio.
-       In legenda le due cose sono una voce sola, "Ostacolo o recinto" */
+       In legenda le due cose sono una voce sola, "Corridoi ostacolati e recinti" */
     _segniCorridoi(g, q) {
       const passo = Math.max(4, Math.round(10 - 6 * (this.T.attrito - 0.5) / 0.5));
       const barre = new Path2D();
@@ -644,6 +649,7 @@
         }
       });
       g.lineCap = 'butt';
+      g.strokeStyle = PAL.carta; g.lineWidth = (ROSSO.tratto.conteso + ROSSO.bordoSegni) * q; g.stroke(barre);
       g.strokeStyle = PAL.rosso; g.lineWidth = ROSSO.tratto.conteso * q; g.stroke(barre);
       g.lineCap = 'round';
 
@@ -651,8 +657,10 @@
       (this.T.trappole || []).forEach(({ x, y }) => {
         triangoli.moveTo(x - r, y - r * 0.6); triangoli.lineTo(x + r, y - r * 0.6); triangoli.lineTo(x, y + r * 0.95); triangoli.closePath();
       });
+      g.lineJoin = 'round';
+      g.strokeStyle = PAL.carta; g.lineWidth = (ROSSO.tratto.trappola + ROSSO.bordoSegni) * q; g.stroke(triangoli);
       g.fillStyle = PAL.carta; g.fill(triangoli);
-      g.lineJoin = 'round'; g.lineWidth = ROSSO.tratto.trappola * q; g.stroke(triangoli);
+      g.strokeStyle = PAL.rosso; g.lineWidth = ROSSO.tratto.trappola * q; g.stroke(triangoli);
     }
 
     /* malghe: si disegnano solo se c'è pascolo attorno; senza pascolo non compaiono */
@@ -680,6 +688,7 @@
           else if (e.icona === 'ucciso') SEGNI.croce(croci, e.x, e.y, q * 0.8);
         });
         g.globalAlpha = alfa;
+        g.strokeStyle = PAL.carta; g.lineWidth = (ROSSO.tratto.evento + ROSSO.bordoSegni) * q; g.stroke(quadrati); g.stroke(croci);
         g.fillStyle = PAL.carta; g.fill(quadrati);
         g.strokeStyle = PAL.rosso; g.lineWidth = ROSSO.tratto.evento * q; g.stroke(quadrati); g.stroke(croci);
       });

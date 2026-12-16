@@ -72,7 +72,7 @@
         allevare:     { w: +0.10, su: 'Contrade abitate tengono aperte le malghe. Il modello assume che chi resta allevi.', giu: 'Contrade abbandonate, malghe senza custodi. L\'alpeggio si chiude senza delibera.' }
       },
       presidiare: {
-        nutrirsi:     { w: -0.40, su: 'Mandrie e greggi custodite da pastore, cani e recinzione. A verbale meno bovini e ovicaprini uccisi. Dei custodi uno solo ha sottoscritto.', giu: 'Mandrie e greggi incustodite. A verbale più bovini e ovicaprini uccisi. Il costo delle notti di veglia non è stato ripartito.' },
+        nutrirsi:     { w: -0.30, su: 'Mandrie e greggi custodite da pastore, cani e recinzione. A verbale meno bovini e ovicaprini uccisi. Dei custodi uno solo ha sottoscritto.', giu: 'Mandrie e greggi incustodite. A verbale più bovini e ovicaprini uccisi. Il costo delle notti di veglia non è stato ripartito.' },
         attraversare: { w: -0.25, su: 'Reti, cani da guardiania e pastore ostacolano gli spostamenti attorno al pascolo. Il limite è segnalato in una sola lingua.', giu: 'Pascoli incustoditi: spostamenti senza ostacoli. Nessuno ha notificato il varco.' },
         allevare:     { w: +0.10, su: 'La custodia costa notti, cani e reti. Il modello assume meno capi in alpeggio. Le tre valute non sono convertibili.', giu: 'Meno costi di custodia, più capi in alpeggio. Il rischio non è stato ripartito.' },
         confinare:    { w: -0.25, su: 'Mandrie e greggi custodite: <i>Canis lupus</i> evita case e stalle. L\'evitamento è registrato come presenza, non come assenso.', giu: 'Custodia allentata: passaggi più vicini a case e stalle. A verbale la preoccupazione di chi abita.' },
