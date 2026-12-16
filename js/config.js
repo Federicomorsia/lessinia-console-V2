@@ -66,7 +66,7 @@
         attraversare: { w: -0.10, su: 'Più alpeggio aperto, meno copertura: il modello assume spostamenti più esposti e ostacolati. Il pascolo non è stato consultato.', giu: 'L\'alpeggio abbandonato si chiude in arbusteto: il modello assume spostamenti con meno ostacoli. L\'arbusteto non costituisce corridoio concordato.' }
       },
       abitare: {
-        confinare:    { w: +0.20, su: 'Più margini delle contrade da attraversare. Il margine è annotato da chi resta.', giu: 'Meno margini delle contrade. La contrada arretra. <i>Canis lupus</i> non ne è informato.' },
+        confinare:    { w: +0.30, su: 'Più margini delle contrade da attraversare. Il margine è annotato da chi resta.', giu: 'Meno margini delle contrade. La contrada arretra. <i>Canis lupus</i> non ne è informato.' },
         riprodursi:   { w: -0.20, su: 'Territorio frammentato: il modello assume meno branchi stabili. La frammentazione è sottoscritta da una sola specie.', giu: 'Territorio continuo: il modello assume branchi più stabili. La continuità non costituisce accordo.' },
         attraversare: { w: -0.30, su: 'Più strade, case e recinzioni: spostamenti ostacolati. L\'ostacolo è registrato da chi lo ha costruito.', giu: 'Meno strade aperte, meno ostacoli agli spostamenti. La strada chiusa resta sulla carta.' },
         allevare:     { w: +0.10, su: 'Contrade abitate tengono aperte le malghe. Il modello assume che chi resta allevi.', giu: 'Contrade abbandonate, malghe senza custodi. L\'alpeggio si chiude senza delibera.' }

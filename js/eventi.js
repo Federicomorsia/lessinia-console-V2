@@ -9,8 +9,8 @@
          con tutto a 50, in media un □ per gesto;
          luogo: una cella di pascolo, peso = predazione;
      × morte di Canis lupus (8b)
-         media = min(2; 0,5 × (Uccisioni/50)²): con tutto a 50, una × ogni
-         due gesti;
+         media = min(2; 0,5 × (Uccisioni/50)² + 0,6 × case sparse/CASE_SPARSE_MAX):
+         con tutto a 50 (nessuna casa sparsa), una × ogni due gesti;
          luogo: dentro zonaLupo, peso = zonaLupo × max(e^(−d strada/1,5),
          0,6 × vicinanza a paesi o pascoli);
          causa: "strada" a ≤ 1,5 celle da una strada aperta, altrimenti
@@ -85,7 +85,10 @@
     medie(res) {
       return {
         bestiame: Math.min(3, this.T.sommaPredazione / this.predazioneRif),
-        ucciso: Math.min(2, 0.5 * Math.pow(res.elementi.uccisioni / 50, 2))
+        // [Calibrazione ABITARE C1, 16/12/2026] + 0,6 × case sparse / CASE_SPARSE_MAX:
+        // gli investimenti stradali crescono con le case sparse (ABITARE sopra 50)
+        ucciso: Math.min(2, 0.5 * Math.pow(res.elementi.uccisioni / 50, 2)
+          + 0.6 * Math.max(0, this.T.counts.case) / this.cfg.TERRITORIO.CASE_SPARSE_MAX)
       };
     }
 
