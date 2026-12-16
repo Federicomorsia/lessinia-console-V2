@@ -120,6 +120,7 @@
       this.bus.on('reset', () => {
         if (this.app.eventi) this.app.eventi.reset();
         this._resetConflitti();
+        this._rifNum = this._rifNec = null;   // dopo il reset non c'è un passaggio precedente
       });
     }
 
@@ -182,10 +183,12 @@
       this.poligoni = {};
       ['umano', 'lupo'].forEach((chi) => {   // Canis lupus sopra
         const g = mk('g', { class: 'specie-radar ' + chi }, R);
+        // traccia: solo il contorno del poligono al passaggio precedente
+        const traccia = mk('polygon', { class: 'traccia' }, g);
         const poli = mk('polygon', { class: 'poli' }, g);
         const vertici = QUADRANTI.map(() => mk('rect', { width: RADAR.lato, height: RADAR.lato, class: 'vertice' }, g));
         mk('title', {}, g).textContent = NOME_SPECIE[chi] + ': necessità soddisfatte (simulato)';
-        this.poligoni[chi] = { poli, vertici, chiave: '' };
+        this.poligoni[chi] = { poli, vertici, chiave: '', traccia, chiaveTraccia: '' };
       });
 
       // --- sezione del livello -------------------------------------------------
@@ -455,6 +458,20 @@
       const bus = this.bus, res = this.app.sim.result;
       const onda = !!this._allinea && now < this._allinea.fine;
       if (this._allinea && !onda) this._allinea = null;
+
+      // passaggio precedente: lo stato in cui ci si era fermati prima
+      // dell'ultimo gesto. Finché non c'è un gesto, _ultNec e _ultNum seguono
+      // lo stato fermo; quando un gesto comincia diventano il riferimento
+      // (_rifNec per il radar, _rifNum per i numeri di TERRITORIO e PRESENZE)
+      // e lo restano fino al gesto dopo
+      const sim = this.app.sim, inCorso = !!sim.gesto || !!sim._inCorso;
+      if (inCorso && !this._inCorsoPrima) { this._rifNec = this._ultNec || null; this._rifNum = this._ultNum || null; }
+      this._inCorsoPrima = inCorso;
+      if (!inCorso && !onda) {
+        const c = {};
+        ['umano', 'lupo'].forEach((chi) => { c[chi] = {}; QUADRANTI.forEach((Q) => { c[chi][Q.id] = res[chi][Q.id]; }); });
+        this._ultNec = c;
+      }
       const fase = (k, chi) => this._onda(now, k * ONDA_COLONNA_MS + (chi === 'lupo' ? ONDA_LUPO_MS : 0));
 
       // NECESSITÀ: verbi (valore dello slider e barra)
@@ -489,6 +506,16 @@
           punti.push([RADAR.cx + Q.dir[0] * d, RADAR.cy + Q.dir[1] * d]);
         });
         const chiave = punti.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+        // traccia del passaggio precedente (nascosta senza riferimento e durante l'onda)
+        const rif = !onda && this._rifNec ? this._rifNec[chi] : null;
+        const ct = rif ? QUADRANTI.map((Q) => {
+          const d = RADAR.r0 + U.clamp(rif[Q.id], 0, 100) / 100 * (RADAR.r - RADAR.r0);
+          return (RADAR.cx + Q.dir[0] * d).toFixed(1) + ',' + (RADAR.cy + Q.dir[1] * d).toFixed(1);
+        }).join(' ') : '';
+        if (ct !== P.chiaveTraccia) {
+          P.chiaveTraccia = ct;
+          if (ct) P.traccia.setAttribute('points', ct); else P.traccia.removeAttribute('points');
+        }
         if (chiave !== P.chiave) {
           P.chiave = chiave;
           P.poli.setAttribute('points', chiave);
@@ -508,10 +535,11 @@
       if (now - this._neT >= NE_PASSO_MS) {
         this._neT = now;
         const N = this._numeri();
-        // inizio della seduta: tutti gli slider a 50 (come all'avvio e dopo il
-        // reset). Si prende una volta, quando il territorio d'avvio è fermo
-        if (!this._numInizio && this.app.territory.fermo) this._numInizio = N;
-        const B = this._numInizio;
+        // passaggio precedente (vedi in testa a frame): lo stato fermo prima
+        // dell'ultimo gesto. Lo stato fermo vale solo a territorio fermo
+        // [16/12/2026: prima il riferimento era l'inizio della seduta]
+        if (!inCorso && this.app.territory.fermo) this._ultNum = N;
+        const B = this._rifNum;
         // numero arrotondato; lo scarto è tra i numeri arrotondati, così torna
         // con quello che si legge. A scarto zero non si scrive nulla
         const scrivi = (el, k) => {

@@ -69,6 +69,8 @@ body {
 #carta .specie-radar.umano { --c: #9A9A9A; --tr: url(#tr-umano); }   /* Homo sapiens, come in legenda */
 #carta .poli { fill: var(--tr); stroke: var(--c); stroke-width: 2; stroke-linejoin: round; }
 #carta .vertice { fill: var(--c); }
+/* traccia del passaggio precedente: solo il contorno, tratteggiato e attenuato (ui.js) */
+#carta .traccia { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.5; }
 #carta .vertice.critico { fill: var(--rosso); }   /* necessità sotto 30 (ui.js, CRITICA) */
 
 /* ---------- pannello (HTML sopra il palco; posizioni da js/ui.js) ----------
