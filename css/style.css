@@ -87,6 +87,8 @@ body {
 .t-grande .u { font-size: calc(42.9 * var(--u)); }
 .t-medio   { font-size: calc(59 * var(--u)); }
 .t-medio .u { font-size: calc(24.15 * var(--u)); }
+/* scarto dall'inizio della seduta, dopo l'unità ("+2 punti"): grigio, corpo piccolo */
+.t-grande .d, .t-medio .d { font-size: calc(21.47 * var(--u)); opacity: 0.6; margin-left: calc(14 * var(--u)); }
 #pannello .specie { opacity: 1; }   /* 16/12/2026: era 0.6; ora in grigio ci sono le frasi delle necessità critiche */
 #pannello .barra { position: absolute; background: rgba(255, 255, 255, 0.2); border-radius: calc(1.34 * var(--u)); }
 #pannello .barra.pieno { background: var(--inchiostro); transition: width .15s linear; }

@@ -198,10 +198,11 @@
         this.livelli[n] = g;
         return g;
       };
+      // numero grande, unità e scarto dall'inizio della seduta ("+2 punti")
       const numero = (g, cls, x, y, unita) => {
         const e = testo(g, cls, x, y);
-        e.innerHTML = '<span class="n">–</span>' + (unita ? `<span class="u">&nbsp;${unita}</span>` : '');
-        return e.firstChild;
+        e.innerHTML = '<span class="n">–</span>' + (unita ? `<span class="u">&nbsp;${unita}</span>` : '') + '<span class="d"></span>';
+        return { n: e.querySelector('.n'), d: e.querySelector('.d') };
       };
 
       // 1 · TERRITORIO
@@ -209,11 +210,12 @@
       testo(g1, 't-p', 1283.4, RIGHE.etichetta, 'BOSCHI');
       testo(g1, 't-p', 1597.4, RIGHE.etichetta, 'PASCOLI');
       this.terr = {
-        boschi: numero(g1, 't-grande', 1284, RIGHE.grande, 'km²'),
-        pascoli: numero(g1, 't-grande', 1592, RIGHE.grande, 'km²')
+        boschi: numero(g1, 't-grande', 1284, RIGHE.grande, '%'),
+        pascoli: numero(g1, 't-grande', 1592, RIGHE.grande, '%')
       };
       // sotto, sulle stesse due colonne dei numeri grandi
-      [['praterie', 'PRATERIE', 1283.4, 'km²'], ['strade', 'STRADE', 1597.4, 'km']]
+      // praterie in % della tavola; strade in % delle strade aperte sul totale
+      [['praterie', 'PRATERIE', 1283.4, '%'], ['strade', 'STRADE', 1597.4, '% aperte']]
         .forEach(([id, nome, x, u]) => {
           testo(g1, 't-p', x, RIGHE.etichettaPiccola, nome);
           this.terr[id] = numero(g1, 't-medio', x, RIGHE.piccolo, u);
@@ -224,8 +226,8 @@
       testo(g2, 't-p', 1283.4, RIGHE.etichetta, 'CANIS LUPUS');
       testo(g2, 't-p', 1597.4, RIGHE.etichetta, 'HOMO SAPIENS');
       this.pres = {
-        lupo: numero(g2, 't-grande', 1284, RIGHE.grande, 'km²'),
-        umano: numero(g2, 't-grande', 1592, RIGHE.grande, 'km²')
+        lupo: numero(g2, 't-grande', 1284, RIGHE.grande, '%'),
+        umano: numero(g2, 't-grande', 1592, RIGHE.grande, '%')
       };
 
       // 3 · CONFLITTI: l'ultimo caso della seduta, come notizia
@@ -296,10 +298,11 @@
       }
     }
 
-    /* numeri di TERRITORIO e PRESENZE, dal modello del territorio */
+    /* numeri di TERRITORIO e PRESENZE, dal modello del territorio, in
+       percentuale [16/12/2026: erano km² e km]: boschi, pascoli, praterie e
+       presenze in % della tavola; strade in % delle strade aperte sul totale */
     _numeri() {
       const T = this.app.territory, K = DN.territory.K;
-      const km2 = Math.pow(T.cellaM / 1000, 2);
       let bosco = 0, pascolo = 0, prateria = 0;
       for (let i = 0; i < T.N; i++) {
         if (T.pascolo[i]) pascolo++;
@@ -314,14 +317,14 @@
           return l;
         });
       }
-      let strade = 0;
-      T.strade.forEach((s, j) => { if (s.aperta) strade += this._lungStrade[j]; });
-      const st = T.stats || {};
+      let strade = 0, stradeTot = 0;
+      T.strade.forEach((s, j) => { stradeTot += this._lungStrade[j]; if (s.aperta) strade += this._lungStrade[j]; });
+      const st = T.stats || {}, pc = 100 / T.N;
       return {
-        boschi: bosco * km2, pascoli: pascolo * km2, praterie: prateria * km2,
-        strade: strade * T.cellaM / 1000,
-        lupo: (st.presenzaLupo || 0) / 100 * T.N * km2,
-        umano: (st.presenzaUmana || 0) / 100 * T.N * km2
+        boschi: bosco * pc, pascoli: pascolo * pc, praterie: prateria * pc,
+        strade: stradeTot ? strade / stradeTot * 100 : 0,
+        lupo: st.presenzaLupo || 0,
+        umano: st.presenzaUmana || 0
       };
     }
 
@@ -505,10 +508,22 @@
       if (now - this._neT >= NE_PASSO_MS) {
         this._neT = now;
         const N = this._numeri();
-        const scrivi = (el, v) => { const t = String(Math.round(v)); if (el.textContent !== t) el.textContent = t; };
-        Object.keys(this.terr).forEach((k) => scrivi(this.terr[k], N[k]));
-        scrivi(this.pres.lupo, N.lupo);
-        scrivi(this.pres.umano, N.umano);
+        // inizio della seduta: tutti gli slider a 50 (come all'avvio e dopo il
+        // reset). Si prende una volta, quando il territorio d'avvio è fermo
+        if (!this._numInizio && this.app.territory.fermo) this._numInizio = N;
+        const B = this._numInizio;
+        // numero arrotondato; lo scarto è tra i numeri arrotondati, così torna
+        // con quello che si legge. A scarto zero non si scrive nulla
+        const scrivi = (el, k) => {
+          const v = Math.round(N[k]), t = String(v);
+          if (el.n.textContent !== t) el.n.textContent = t;
+          const d = B ? v - Math.round(B[k]) : 0;
+          const td = d ? (d > 0 ? '+' : '−') + Math.abs(d) + (Math.abs(d) === 1 ? ' punto' : ' punti') : '';
+          if (el.d.textContent !== td) el.d.textContent = td;
+        };
+        Object.keys(this.terr).forEach((k) => scrivi(this.terr[k], k));
+        scrivi(this.pres.lupo, 'lupo');
+        scrivi(this.pres.umano, 'umano');
       }
 
       // CONFLITTI: i casi si accumulano anche ai livelli 1 e 2

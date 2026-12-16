@@ -85,13 +85,13 @@
      [16/12/2026: grigi più distanti tra loro, per distinguere le coperture
      al livello 1 (le coperture non si vedono ai livelli 2 e 3). Erano:
      bosco #474747, prateria #1F1F1F, roccia #2A2A2A, abitato #5E5E5E,
-     pascolo #333333] */
+     pascolo #333333; bosco poi #666666, troppo chiaro] */
   const TERRA = {
     foglio: '#000000',
     // aree di base (dati OSM), in cache. La prateria qui è quella non pascolata.
     // L'arbusteto non si disegna (resta il fondo).
     aree: [                                  // [chiave in dati.aree, colore, opacità]
-      ['bosco', '#666666', 1],
+      ['bosco', '#5A5A5A', 1],
       ['prateria', '#181818', 1],
       ['roccia', '#262626', 1],
       ['abitato', '#8C8C8C', 1]
@@ -202,6 +202,62 @@
     return { fill, line };
   }
 
+  /* --------------------------------------------------------------------
+     Forme più morbide al livello 1 (16/12/2026): le coperture del livello 1
+     erano spigolose rispetto alle macchie dei livelli 2 e 3.
+     - poligoni OSM (bosco, prateria, roccia, abitato) e isoipse: tagli
+       d'angolo di Chaikin, una volta sola all'avvio, quanti ne dice
+       CHAIKIN_PASSI per strato. Ogni passo smussa gli angoli di un quarto
+       del lato; i lati lunghi restano dove sono. Le isoipse aperte tengono
+       i due estremi (arrivano al bordo della tavola).
+     - pascoli (per celle): il campo 0/1 delle celle passa per una media
+       [1 2 1] prima del contorno, così la scalinata delle celle diventa una
+       curva. Il contorno resta sul bordo delle celle sui lati dritti; una
+       cella isolata non sparisce (resta almeno ISOLATA del suo valore),
+       diventa un tondo più piccolo.
+     -------------------------------------------------------------------- */
+  const CHAIKIN_PASSI = { bosco: 3, prateria: 3, roccia: 2, abitato: 2, arbusteto: 2, isoipse: 3 };
+  const ISOLATA = 0.6;
+  function chaikin(r, passi) {
+    let p = r;
+    for (let k = 0; k < passi; k++) {
+      const n = p.length / 2, q = new Array(n * 4);
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n, x0 = p[2 * i], y0 = p[2 * i + 1], x1 = p[2 * j], y1 = p[2 * j + 1];
+        q[4 * i] = 0.75 * x0 + 0.25 * x1; q[4 * i + 1] = 0.75 * y0 + 0.25 * y1;
+        q[4 * i + 2] = 0.25 * x0 + 0.75 * x1; q[4 * i + 3] = 0.25 * y0 + 0.75 * y1;
+      }
+      p = q;
+    }
+    return p;
+  }
+  // linea aperta: come chaikin, ma il primo e l'ultimo punto restano fermi
+  function chaikinAperta(r, passi) {
+    let p = r;
+    for (let k = 0; k < passi; k++) {
+      const n = p.length / 2, q = [p[0], p[1]];
+      for (let i = 0; i < n - 1; i++) {
+        const x0 = p[2 * i], y0 = p[2 * i + 1], x1 = p[2 * i + 2], y1 = p[2 * i + 3];
+        q.push(0.75 * x0 + 0.25 * x1, 0.75 * y0 + 0.25 * y1, 0.25 * x0 + 0.75 * x1, 0.25 * y0 + 0.75 * y1);
+      }
+      q.push(p[2 * n - 2], p[2 * n - 1]);
+      p = q;
+    }
+    return p;
+  }
+  function morbido(F, W, H) {
+    const tmp = new Float32Array(F.length), out = new Float32Array(F.length);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      tmp[i] = (F[x > 0 ? i - 1 : i] + 2 * F[i] + F[x < W - 1 ? i + 1 : i]) / 4;
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      out[i] = Math.max(ISOLATA * F[i], (tmp[y > 0 ? i - W : i] + 2 * tmp[i] + tmp[y < H - 1 ? i + W : i]) / 4);
+    }
+    return out;
+  }
+
   function boxBlur(src, W, H, r) {
     const out = new Float32Array(src.length), tmp = new Float32Array(src.length);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -260,9 +316,12 @@
       // isoipse in coordinate di mappa (fisse)
       this.isoipse = new Path2D();
       this.D.isoipse.forEach((l) => {
-        const p = l.p;
+        const n = l.p.length;
+        const chiusa = n >= 6 && l.p[0] === l.p[n - 2] && l.p[1] === l.p[n - 1];
+        const p = chiusa ? chaikin(l.p.slice(0, n - 2), CHAIKIN_PASSI.isoipse) : n >= 6 ? chaikinAperta(l.p, CHAIKIN_PASSI.isoipse) : l.p;
         this.isoipse.moveTo(p[0], p[1]);
         for (let i = 2; i < p.length; i += 2) this.isoipse.lineTo(p[i], p[i + 1]);
+        if (chiusa) this.isoipse.closePath();
       });
       // aree di copertura: un Path2D per poligono (riempito evenodd, così i buchi
       // restano buchi e poligoni sovrapposti dello stesso strato non si annullano)
@@ -271,7 +330,7 @@
       TERRA.aree.forEach(([key]) => {
         this.areeVet[key] = (this.D.aree[key] || []).map((poly) => {
           const p = new Path2D();
-          poly.forEach((r) => { this._linea(r, p); p.closePath(); });
+          poly.forEach((r) => { this._linea(r.length >= 6 ? chaikin(r, CHAIKIN_PASSI[key] || 2) : r, p); p.closePath(); });
           return p;
         });
       });
@@ -565,8 +624,8 @@
         else if (T.pascolo[i]) { pasNuovo[i] = 1; n[1]++; }
         else if (c === K.ABITATO && b !== K.ABITATO) { case_.rect(i % W, (i / W) | 0, 1, 1); n[2]++; }
       }
-      if (n[0]) this._posa(g, this.areeVet.prateria, this.pieno.pascolo, 1, aree(pasPrat, W, H, 0.5).fill);
-      if (n[1]) this._posa(g, [aree(pasNuovo, W, H, 0.5).fill], this.pieno.pascolo, 1);
+      if (n[0]) this._posa(g, this.areeVet.prateria, this.pieno.pascolo, 1, aree(morbido(pasPrat, W, H), W, H, 0.5).fill);
+      if (n[1]) this._posa(g, [aree(morbido(pasNuovo, W, H), W, H, 0.5).fill], this.pieno.pascolo, 1);
       // la cella di abitato da sola sparirebbe sul pascolo: un filo del grigio delle strade
       if (n[2]) {
         this._mappa(g); g.fillStyle = this.pieno.abitato; g.fill(case_);
