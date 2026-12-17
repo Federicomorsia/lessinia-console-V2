@@ -159,7 +159,10 @@
       //   AVVIA    "debug": dall'attesa avvia l'onboarding; durante l'onboarding lo salta
       //   CONCLUDI chiude la negoziazione: avviso "in stampa", poi attesa
       //   RESET    riporta gli slider a 50, come Reset sulla console (spia sempre spenta)
-      TASTI: { CANALE: 1, RESET: 90, AVVIA: 91, CONCLUDI: 92 },
+      //   STAFF    "Gruppo 4 · staff only": salta l'onboarding e apre subito la
+      //            negoziazione, con l'avviso "modalità di lavoro per staff"
+      //            (SEDUTA.STAFF_AVVISO_MS; spia accesa finché la seduta non si chiude)
+      TASTI: { CANALE: 1, RESET: 90, AVVIA: 91, CONCLUDI: 92, STAFF: 89 },
       // Encoder 1: livello della tavola (1 territorio, 2 presenze, 3 conflitti),
       // come la manopola della console. Sulla BCF2000 l'anello dell'encoder va
       // impostato in modo "barra": i tre livelli accendono 5, 10, 15 LED.
@@ -188,7 +191,8 @@
       ONDA_PERIODO_MS: 600,
       ONDA_CICLI: 2,
       ONDA_SFALSAMENTO_MS: 70,
-      RITORNO_MS: 4000
+      RITORNO_MS: 4000,
+      STAFF_AVVISO_MS: 5000         // tasto staff: quanto resta a video l'avviso "modalità di lavoro"
     },
 
     /* ---------------------------------------------------------------
@@ -210,6 +214,7 @@
       ATTESA_GESTO_MS: 8000,        // attesa del gesto su ALLEVARE, dalla fine di "Spostare ALLEVARE." (passo 2) [17/12/2026: era 5000]
       GESTO_MIN: 15,                // spostamento minimo che vale come gesto, in punti (passo 2)
       ALLEVARE_DEMO: 75,            // posizione di ALLEVARE se lo muove il motore (passo 2)
+      DEMO_MS: 900,                 // durata della corsa del motore verso ALLEVARE_DEMO (passo 2)
       RITORNO_ALLEVARE_MS: 2000,    // ritardo prima del ritorno di ALLEVARE a 50 (passo 3)
       ATTESA_FOGLIO_MS: 3500,       // attesa per ogni scatto della manopola, dalla fine del testo del foglio (passo 4)
       SPIA_STAMPA_MS: 2000,         // accensione della spia del tasto STAMPA, MIDI.TASTI.CONCLUDI (passo 5)

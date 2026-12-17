@@ -70,6 +70,8 @@
       this.midi = m.midi || '';
       this.seduta = m.seduta || '';
       this.forzati = m.forzati || null;     // fader comandati dalla seduta (onboarding: onda, appello)
+      this.chiusi = new Set(m.chiusi || []);    // onboarding: fader di Homo sapiens che non entrano nel sistema
+      this.evidenza = new Set(m.evidenza || []); // onboarding: fader evidenziati
       // il livello cambiato altrove (tasti sulla tavola, seriale): la manopola si gira da sola
       if (m.livello && !this.trascinaLivello && performance.now() - this.livelloGesto > ECO_LIVELLO_MS) this._mostraLivello(m.livello);
     }
@@ -144,7 +146,7 @@
     /* ---------------- gesti verso la tavola ------------------------------ */
     _set(id, v) {
       v = U.clamp(v, 0, 100);
-      if (this.bloccati.has(id)) { this.finto[id] = v; delete this.ritorno[id]; return; }
+      if (this.bloccati.has(id) || (this.chiusi && this.chiusi.has(id) && !(id in this.mano))) { this.finto[id] = v; delete this.ritorno[id]; return; }
       this.mano[id] = v;
       this.values[id] = v;
       this.canale.send({ t: 'set', id, v });
@@ -360,6 +362,7 @@
           v = f.vis;
         }
         f.root.classList.toggle('preso', id in this.finto);
+        f.root.classList.toggle('evidenza', !!this.evidenza && this.evidenza.has(id));
         if (Math.abs(v - f.last) > 0.01) {
           f.cap.style.bottom = `calc(${v}% - ${v * CAP_H / 100}px)`;
           f.value.textContent = Math.round(v);

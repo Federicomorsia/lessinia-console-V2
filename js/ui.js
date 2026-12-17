@@ -140,9 +140,9 @@
           const nome = testo(P, 't-verbo', x, y, titolo1(sl.nome));
           nome.title = `${titolo1(sl.nome)} (${NOME_SPECIE[chi]}): 0 = ${sl.sx}, 100 = ${sl.dx}`;
           const val = testo(P, 't-p', x + VAL_DX, y + VAL_DY, '50', true);
-          blocco(P, 'barra', x, y + BARRA.dy, BARRA.w, 2);
+          const barra = blocco(P, 'barra', x, y + BARRA.dy, BARRA.w, 2);
           const pieno = blocco(P, 'barra pieno', x, y + BARRA.dy, BARRA.w, 2);
-          col[chi] = { id: C[chi], val, pieno, v: -1 };
+          col[chi] = { id: C[chi], nome, val, barra, pieno, v: -1 };   // nome e barra: evidenza dell'onboarding
         });
         return col;
       });
@@ -407,6 +407,7 @@
         else if (k === 'r') this.app.reset();
         else if (k === 'a') this.app.seduta.avvia();       // come il tasto DEBUG della console
         else if (k === 'x') this.app.seduta.concludi();    // come il tasto di chiusura
+        else if (k === 's') this.app.seduta.staff();       // come il tasto staff (Gruppo 4 · staff only)
         else if (k === 'c') this.apriConsole();
         else if (k === 't') window.open('trattato.html', 'dn-trattato', 'popup,width=1500,height=1000');
         else if (k === '1' || k === '2' || k === '3') this.app.setLivello(+k);

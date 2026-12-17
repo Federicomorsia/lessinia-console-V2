@@ -228,6 +228,9 @@ h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacin
 /* il nome della categoria sta sugli archi; compare nel modulo solo sui telefoni, dove gli archi non ci sono */
 .fader-coppia { display: none; font-size: 10.5px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--su-modulo); }
 /* il LED si accende quando lo slider si muove da solo; nero se è tenuto in mano */
+/* onboarding (seduta.js): il fader da muovere evidenziato, gli altri attenuati */
+.console-halves:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
+.fader.evidenza { outline: 2px solid var(--rosso); outline-offset: -2px; }
 .fader-led { position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: #B4B4B4; }
 .fader.auto .fader-led { background: var(--rosso); box-shadow: 0 0 calc(var(--moto) * 8px) var(--rosso); }
 .fader.held .fader-led { background: var(--inchiostro); box-shadow: none; }
