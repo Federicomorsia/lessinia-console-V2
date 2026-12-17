@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suono · Diplomazia Interspecie</title>
+<meta name="description" content="La colonna sonora ambient dell'esperienza, in Strudel: segue gli slider della tavola (index.html).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/suono.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>SUONO</h1>
+      <p class="sub">Colonna sonora ambient · partitura <code id="partitura"></code></p>
+      <p id="collegamento" class="collegamento assente">in attesa della tavola</p>
+    </header>
+
+    <div class="bottoni">
+      <button id="avvia" type="button">Avvia il suono</button>
+      <button id="ferma" type="button" disabled>Ferma</button>
+    </div>
+    <p id="errore" class="errore" role="alert"></p>
+
+    <section>
+      <h2>Macro</h2>
+      <p class="nota">Numeri tra 0 e 1 calcolati dallo stato della tavola. La partitura li legge con <code>macro('nome')</code>. Il calcolo è provvisorio.</p>
+      <div id="macro"></div>
+      <label class="interruttore"><input type="checkbox" id="a-mano"> a mano: muovi le macro senza la tavola, per comporre</label>
+    </section>
+
+    <section>
+      <div class="titolo-strati">
+        <h2>Strati e parametri</h2>
+        <button id="copia" type="button" class="piccolo">Copia i valori</button>
+        <button id="reimposta" type="button" class="piccolo vuoto">Reimposta</button>
+        <span id="copiato" class="nota"></span>
+      </div>
+      <p class="nota">Tutto quello che suona, strato per strato. I cursori agiscono subito (quelli con ↻ dopo «Ricarica partitura»); doppio clic su un parametro lo riporta al predefinito; i valori mossi sono segnati e restano nel browser. M muto, S solo; la spia lampeggia quando lo strato suona. «Copia i valori» copia tutto come testo da incollare nella chat.</p>
+      <p id="vuoto" class="nota">Avvia il suono per vedere gli strati.</p>
+      <textarea id="testo-valori" hidden readonly rows="8"></textarea>
+      <div id="strati"></div>
+    </section>
+
+    <p class="tasti">Spazio avvia o ricarica la partitura · Esc ferma · M a mano · <code>?partitura=nome</code> carica <code>suono/nome.strudel.js</code></p>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/link.js"></script>
+  <script type="module" src="js/suono.js"></script>
+</body>
+</html>
