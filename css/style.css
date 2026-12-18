@@ -60,7 +60,28 @@ body {
 
 /* ---------- legenda e radar (SVG, coordinate del Figma) ---------- */
 #carta text { font-family: var(--silvana); font-weight: 300; fill: var(--inchiostro); }
-#carta .voce { font-size: 16px; dominant-baseline: central; }
+#carta .voce { font-size: 18px; dominant-baseline: central; }   /* Figma "Testo base Interfaccia": 18, Light */
+
+/* ---------- colonna sinistra: livello attivo e legenda (Figma DUE INTERFACCE, 18/12/2026) ---------- */
+#carta .liv-titolo, #carta .leg-titolo { font-size: 30px; dominant-baseline: central; }   /* "Sottotitolo interfaccia" */
+#carta .liv-descr { font-size: 15px; dominant-baseline: central; }
+/* del nome del livello si vede solo quello attivo (main.js scrive body[data-livello]) */
+#carta .liv-nome { display: none; }
+body[data-livello="1"] #carta .liv-nome.l1,
+body[data-livello="2"] #carta .liv-nome.l2,
+body[data-livello="3"] #carta .liv-nome.l3 { display: inline; }
+/* voci dei conflitti: accese al livello 3, spente ai livelli 1 e 2 (Figma: #212121 e #383838, opacità 0,7) */
+#carta .leg-conflitti .segno-pieno { fill: var(--rosso); }
+#carta .leg-conflitti .segni { stroke: var(--rosso); }
+#carta .leg-conflitti > * { transition: opacity .5s, fill .5s, stroke .5s; }
+body:not([data-livello="3"]) #carta .leg-conflitti > * { opacity: 0.7; }
+body:not([data-livello="3"]) #carta .leg-conflitti .segno-pieno { fill: #212121; }
+body:not([data-livello="3"]) #carta .leg-conflitti .segni { stroke: #212121; }
+body:not([data-livello="3"]) #carta .leg-conflitti text { fill: #383838; }
+
+/* radar e pannello passano alla dashboard (console.html): nella tavola restano
+   nascosti finché js/ui.js li costruisce e ne calcola i numeri (ramo Doppia-interfaccia) */
+#carta #radar, #pannello { display: none; }
 #carta .asse { fill: rgba(255, 255, 255, 0.3); }
 /* radar: contorno nel colore della specie, riempimento a tratteggio come le
    aree delle presenze sulla mappa e in legenda (motivi #tr-lupo e #tr-umano
@@ -105,11 +126,12 @@ body {
 @keyframes notizia-entra { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- tavola ---------- */
-/* Figma: 30, 33 → 1230 × 868 */
+/* Figma DUE INTERFACCE "Interfaccia - Mappa …": 350, 44 → 1530 × 996 (× 1,3417)
+   [18/12/2026: era 30, 33 → 1230 × 868, con pannello e radar a destra] */
 #map-wrap {
   position: absolute;
-  left: calc(40 * var(--u)); top: calc(44 * var(--u));
-  width: calc(1650 * var(--u)); height: calc(1165 * var(--u));
+  left: calc(469.6 * var(--u)); top: calc(59 * var(--u));
+  width: calc(2052.7 * var(--u)); height: calc(1336.3 * var(--u));
   overflow: hidden;
   background: var(--carta-mappa);
 }

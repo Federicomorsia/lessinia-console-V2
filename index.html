@@ -16,13 +16,13 @@
        1 unità = var(--u), che scala tutto per riempire lo schermo.
        Le misure del Figma (1920 × 1080) si riportano qui × 1,3417. -->
 		<div id="stage">
-			<!-- Legenda e radar: coordinate del Figma (1920 × 1080) dentro un gruppo
-			     scalato × 2576/1920. Testi e numeri del pannello: #pannello (js/ui.js). -->
+			<!-- Livello attivo e legenda: coordinate del Figma (1920 × 1080) dentro un
+			     gruppo scalato × 2576/1920. Radar e pannello passano a console.html. -->
 			<svg
 				id="carta"
 				viewBox="0 0 2576 1449"
 				role="img"
-				aria-label="Legenda della tavola e radar delle necessità"
+				aria-label="Livello attivo e legenda della tavola"
 			>
 				<defs>
 					<!-- tratteggi delle presenze, come sulla mappa (js/render.js, SPECIE):
@@ -35,58 +35,82 @@
 					</pattern>
 				</defs>
 				<g transform="scale(1.3416667)">
-					<!-- ===================== LEGENDA (Figma: 30, 921 → 1233 × 129) ===================== -->
+					<!-- ===================== COLONNA SINISTRA (Figma "Interfaccia - Mappa …",
+					     sezione DUE INTERFACCE, 18/12/2026): livello attivo e legenda in verticale.
+					     y dei testi = centro della riga (dominant-baseline: central). -->
+
+					<!-- livello attivo: si vede solo il nome del livello corrente (body[data-livello], main.js) -->
+					<text class="liv-titolo" x="41" y="57.5">LIVELLO ATTIVO:</text>
+					<text class="liv-titolo liv-nome l1" x="41" y="92.5">TERRITORIO</text>
+					<text class="liv-titolo liv-nome l2" x="41" y="92.5">PRESENZE</text>
+					<text class="liv-titolo liv-nome l3" x="41" y="92.5">CONFLITTI</text>
+					<!-- NOTA COPY: testo segnaposto del Figma, uguale per i tre livelli.
+					     Il copy non è ancora deciso (18/12/2026): sostituire quando c'è. -->
+					<text class="liv-descr" x="40" y="125">Breve descrizione per ricordare all’utente</text>
+					<text class="liv-descr" x="40" y="143">cosa si vede in questo livello corrente.</text>
+					<path d="M40 253.37H297" stroke="#979494" stroke-width="0.745" />
+
+					<!-- ===================== LEGENDA ===================== -->
 					<g id="legenda" class="leg">
-						<!-- presenze -->
-						<rect x="30.5" y="946" width="39" height="14" fill="url(#tr-lupo)" stroke="#FFFFFF" stroke-width="1" />
-						<text class="voce" x="91" y="953">Canis lupus</text>
-						<rect x="30.5" y="973" width="39" height="14" fill="url(#tr-umano)" stroke="#9A9A9A" stroke-width="0.82" />
-						<text class="voce" x="91" y="980">Homo sapiens</text>
-						<rect x="30" y="999.5" width="40" height="15" fill="#FF3F3F" />
-						<text class="voce" x="91" y="1007">Area di conflitto</text>
+						<text class="leg-titolo" x="40" y="284.5">LEGENDA</text>
+
+						<!-- presenze: tratteggi come sulla mappa (nel Figma sono campioni pieni) -->
+						<rect x="41" y="342" width="54" height="19" fill="url(#tr-lupo)" stroke="#FFFFFF" stroke-width="1" />
+						<text class="voce" x="124" y="351.5">Canis lupus</text>
+						<rect x="41" y="375" width="54" height="19" fill="url(#tr-umano)" stroke="#9A9A9A" stroke-width="0.82" />
+						<text class="voce" x="124" y="385">Homo sapiens</text>
 
 						<!-- collegamenti e strutture -->
-						<path d="M344 953H384" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
-						<text class="voce" x="408" y="953">Strada principale</text>
-						<path d="M344 980H384" stroke="#868686" stroke-width="2" stroke-linecap="round" />
-						<text class="voce" x="408" y="980">Strada locale</text>
-						<rect x="358" y="1001" width="12" height="12" fill="#FFFFFF" />
-						<text class="voce" x="408" y="1007">Malga attiva</text>
+						<path d="M41 464H97" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+						<text class="voce" x="124" y="464">Strada principale</text>
+						<path d="M41 501H97" stroke="#868686" stroke-width="2" stroke-linecap="round" />
+						<text class="voce" x="124" y="501">Strada locale</text>
+						<rect x="60" y="529" width="16" height="16" fill="#FFFFFF" />
+						<text class="voce" x="124" y="539">Malga attiva</text>
 						<path
-							d="M344 1034H345.5M386 1034H384.5M348.5 1034H351.5M354.5 1034H357.5M360.5 1034H363.5M366.5 1034H369.5M372.5 1034H375.5M378.5 1034H381.5"
+							transform="translate(39 575)"
+							d="M1 1H2.425M58 1H56.575M5.275 1H8.125M10.975 1H13.825M16.675 1H19.525M22.375 1H25.225M28.075 1H30.925M33.775 1H36.625M39.475 1H42.325M45.175 1H48.025M50.875 1H53.725"
 							stroke="#868686" stroke-width="2" stroke-linecap="round"
 						/>
-						<text class="voce" x="408" y="1034">Corridoio</text>
+						<text class="voce" x="124" y="576">Corridoio</text>
 
-						<!-- criticità e conflitti -->
-						<g fill="none" stroke="#FF3F3F" stroke-width="2">
-							<path transform="translate(656.18 943.36)" d="M8.6638 13.5757L17.8176 0.575733M0.817638 13.5757L9.97149 0.575733" />
-							<path transform="translate(657 976)" d="M8.50118 9.65823L2.00117 1H15.0012L8.50118 9.65823Z" />
-							<path transform="translate(660.26 1000.33)" d="M10.7399 11.6727L0.73994 0.672673M0.73994 11.6727L10.7399 0.672673" />
-							<rect x="661" y="1029" width="10" height="10" />
+						<!-- elementi del territorio: stesse tinte della mappa (js/render.js, TERRA),
+						     non quelle del Figma (#9c9c9c, #6c6c6c, #3a3a3a) -->
+						<path d="M40.5 644H96.5" stroke="#868686" stroke-opacity="0.34" stroke-linecap="round" />
+						<text class="voce" x="124" y="644">Isoipse</text>
+						<rect x="43" y="670" width="52" height="20" fill="#5A5A5A" />
+						<text class="voce" x="124" y="681">Bosco</text>
+						<rect x="43" y="706" width="52" height="21" fill="#3E3E3E" />
+						<text class="voce" x="124" y="717">Pascolo</text>
+						<rect x="43.5" y="743.5" width="51" height="19" fill="#181818" stroke="#3E3E3E" stroke-width="1" />
+						<text class="voce" x="124" y="754">Prateria</text>
+
+						<!-- conflitti: accesi solo al livello 3; ai livelli 1 e 2 spenti (css/style.css, .leg-conflitti) -->
+						<g class="leg-conflitti">
+							<rect class="segno-pieno" x="43" y="842.28" width="52" height="19.14" />
+							<text class="voce" x="124" y="851.85">Area di conflitto</text>
+							<g class="segni" fill="none" stroke-width="2">
+								<path transform="translate(59.12 883.9)" d="M8.72168 17.0703L17.8755 0.483173M0.875525 17.0703L10.0294 0.483173" />
+								<path transform="translate(60.25 920.6)" d="M8.24864 12.0473L1.74864 1H14.7486L8.24864 12.0473Z" />
+								<path transform="translate(62.69 953.98)" d="M10.8144 14.6155L5.81442 7.59788M5.81442 7.59788L0.814423 0.580271M5.81442 7.59788L0.814423 14.6155M5.81442 7.59788L10.8144 0.580271" />
+								<path transform="translate(62.5 988.65)" d="M1 1H11V13.7593H1V1Z" />
+							</g>
+							<text class="voce" x="124" y="893">Corridoio conteso</text>
+							<text class="voce" x="124" y="927.4">Trappola</text>
+							<text class="voce" x="124" y="961.9">Canis lupus ucciso</text>
+							<text class="voce" x="124" y="996.3">Specie allevata mangiata</text>
 						</g>
-						<text class="voce" x="698" y="953">Corridoi ostacolati e recinti</text>
-						<text class="voce" x="698" y="980">Trappola</text>
-						<text class="voce" x="698" y="1007">Canis lupus ucciso</text>
-						<text class="voce" x="698" y="1034">Specie allevata mangiata</text>
-
-						<!-- elementi del territorio: stesse tinte della mappa (js/render.js, TERRA) -->
-						<path d="M972.5 953H1014.5" stroke="#868686" stroke-opacity="0.34" stroke-linecap="round" />
-						<text class="voce" x="1037" y="953">Isoipse</text>
-						<rect x="975" y="972.5" width="39" height="15" fill="#5A5A5A" />
-						<text class="voce" x="1037" y="980">Bosco</text>
-						<rect x="975" y="999.5" width="39" height="15" fill="#3E3E3E" />
-						<text class="voce" x="1037" y="1007">Pascolo</text>
-						<rect x="975" y="1026.5" width="39" height="15" fill="#181818" stroke="#3E3E3E" stroke-width="1" />
-						<text class="voce" x="1037" y="1034">Prateria</text>
 					</g>
 
-					<!-- ===================== RADAR delle necessità (costruito da js/ui.js) ===================== -->
+					<!-- RADAR: passa alla dashboard (console.html). Qui resta nascosto finché
+					     js/ui.js lo costruisce ancora (ramo Doppia-interfaccia, step 1) -->
 					<g id="radar"></g>
 				</g>
 			</svg>
 
-			<!-- NECESSITÀ, sezione del livello (TERRITORIO / PRESENZE / CONFLITTI): js/ui.js -->
+			<!-- NECESSITÀ, sezione del livello (TERRITORIO / PRESENZE / CONFLITTI): js/ui.js.
+			     Passa alla dashboard (console.html): qui resta nascosto finché ui.js lo
+			     costruisce e ne calcola i numeri (ramo Doppia-interfaccia, step 1) -->
 			<div id="pannello" aria-live="off"></div>
 
 			<main id="map-wrap">

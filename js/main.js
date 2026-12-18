@@ -47,7 +47,9 @@
     app.setLivello = (n) => {
       n = Math.round(+n);
       if (n >= 1 && n <= 3) app.renderer.livello = n;
+      document.body.dataset.livello = app.renderer.livello || 3;   // colonna sinistra: nome del livello, legenda dei conflitti (css/style.css)
     };
+    app.setLivello(app.renderer.livello || 3);
     app.ui = new DN.ui.UI(app);
     // tempi di calcolo e disegno (ms, media mobile e massimo recente): pannello debug
     app.tempi = {};
