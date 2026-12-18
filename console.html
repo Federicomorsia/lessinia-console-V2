@@ -3,33 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Console della seduta</title>
-<meta name="description" content="Gli otto slider del dispositivo di negoziazione: quattro azioni di Homo sapiens, quattro comportamenti di Canis lupus. Si usa insieme alla tavola (index.html).">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/console.css">
+<title>Dashboard della seduta</title>
+<meta name="description" content="Dashboard del dispositivo di negoziazione: livello attivo, necessità delle due specie, gli otto slider e l'azione in corso. Si usa insieme alla tavola (index.html), che calcola tutto e mostra la mappa.">
+<link rel="preload" href="fonts/SilvanaText.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="css/console.css">
 </head>
 <body>
-  <div id="app" class="app-console">
-    <header id="top">
-      <div class="title">
-        <h1>Console della seduta</h1>
-        <span class="sub">Gli slider muovono la tavola aperta in <b>index.html</b></span>
-        <span id="collegamento" class="collegamento assente">in attesa della tavola</span>
-      </div>
-      <div class="buttons">
-        <button id="btn-avvia" class="btn-seduta" type="button" title="come il tasto DEBUG della console fisica (tasto A)">debug</button>
-        <button id="btn-concludi" class="btn-seduta" type="button" title="come il tasto di chiusura della console fisica: stampa (tasto X)">stampa</button>
-        <button id="btn-reset" type="button" title="tasto R">reset</button>
-      </div>
-    </header>
+  <!-- Palco di 1512 × 982 unità: il frame "Interfaccia - Dashboard …" del Figma
+       (sezione DUE INTERFACCE, MacBook 14"). 1 unità = var(--u). Lo costruisce js/console.js. -->
+  <div id="palco" data-livello="3"></div>
 
-    <section id="console" aria-label="Console degli slider"></section>
-
-    <!-- STEP 2 (provvisorio, ramo Doppia-interfaccia): i dati della dashboard
-         che arrivano dalla tavola, in chiaro. Sparisce allo step 3. -->
-    <pre id="dati-pannello" style="font-size:11px;line-height:1.3;white-space:pre-wrap;margin:16px;opacity:.8">in attesa dei dati dalla tavola…</pre>
+  <!-- servizio: stato del collegamento e tasti della seduta, come sulla console fisica -->
+  <div id="servizio">
+    <span id="collegamento" class="collegamento assente">in attesa della tavola</span>
+    <button id="btn-avvia" class="btn-seduta" type="button" title="come il tasto DEBUG della console fisica (tasto A)">debug</button>
+    <button id="btn-concludi" class="btn-seduta" type="button" title="come il tasto di chiusura della console fisica: stampa (tasto X)">stampa</button>
+    <button id="btn-reset" type="button" title="tasto R">reset</button>
   </div>
 
   <script src="js/config.js"></script>
