@@ -65,6 +65,7 @@
   // mappa. I casi in attesa restano tutti in coda, in ordine [16/12/2026: erano
   // 3500 ms e una coda di al massimo 3 casi, i più recenti; poi 7000 ms]
   const CF_PAUSA_MS = 5000;
+  const NUCLEO_MIN_KM2 = 1;   // nuclei di Canis lupus (provvisorio): area di presenza minima per contare
   const NE_PASSO_MS = 400;    // ogni quanto si ricalcolano i numeri di territorio e presenze
   const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
   const VUOTO = {
@@ -301,18 +302,21 @@
       }
     }
 
-    /* numeri di TERRITORIO e PRESENZE, dal modello del territorio, in
-       percentuale [16/12/2026: erano km² e km]: boschi, pascoli, praterie e
-       presenze in % della tavola; strade in % delle strade aperte sul totale */
+    /* numeri di TERRITORIO e PRESENZE, dal modello del territorio.
+       [18/12/2026, Figma DUE INTERFACCE: di nuovo km² e km; dal 16/12 erano %]
+       - TERRITORIO: boschi, pascoli, praterie in km²; strade aperte in km
+       - PRESENZE: nuclei sociali per specie (contatore PROVVISORIO, vedi
+         _nuclei) e spazio della tavola occupato, in % */
     _numeri() {
       const T = this.app.territory, K = DN.territory.K;
+      const cellaKm = DN.datiLessinia.meta.cella_m / 1000, km2 = cellaKm * cellaKm;
       let bosco = 0, pascolo = 0, prateria = 0;
       for (let i = 0; i < T.N; i++) {
         if (T.pascolo[i]) pascolo++;
         else if (T.cls[i] === K.PRATERIA) prateria++;
         if (T.cls[i] === K.BOSCO) bosco++;
       }
-      // strade aperte: lunghezza dei tratti
+      // strade aperte: lunghezza dei tratti (in celle, poi in km)
       if (!this._lungStrade) {
         this._lungStrade = T.strade.map((s) => {
           let l = 0;
@@ -320,14 +324,85 @@
           return l;
         });
       }
-      let strade = 0, stradeTot = 0;
-      T.strade.forEach((s, j) => { stradeTot += this._lungStrade[j]; if (s.aperta) strade += this._lungStrade[j]; });
-      const st = T.stats || {}, pc = 100 / T.N;
+      let strade = 0;
+      T.strade.forEach((s, j) => { if (s.aperta) strade += this._lungStrade[j]; });
+      const st = T.stats || {}, nuc = this._nuclei();
       return {
-        boschi: bosco * pc, pascoli: pascolo * pc, praterie: prateria * pc,
-        strade: stradeTot ? strade / stradeTot * 100 : 0,
-        lupo: st.presenzaLupo || 0,
-        umano: st.presenzaUmana || 0
+        boschi: bosco * km2, pascoli: pascolo * km2, praterie: prateria * km2,
+        strade: strade * cellaKm,
+        nucleiLupo: nuc.lupo, nucleiUmano: nuc.umano,
+        spazioLupo: st.presenzaLupo || 0, spazioUmano: st.presenzaUmana || 0
+      };
+    }
+
+    /* NUCLEI SOCIALI sul territorio — contatore PROVVISORIO [18/12/2026]:
+       il modello non ha ancora un dato dei nuclei, va creato più avanti.
+       - Canis lupus: aree distinte di presenza sulla tavola (maskLupo,
+         celle contigue) di almeno NUCLEO_MIN_KM2; un'area è letta come un branco
+       - Homo sapiens: malghe attive (le stesse disegnate sulla mappa, render.js) */
+    _nuclei() {
+      const T = this.app.territory, W = T.W, H = T.H, N = T.N, M = T.maskLupo;
+      const cella = DN.datiLessinia.meta.cella_m;
+      const min = Math.round(NUCLEO_MIN_KM2 * 1e6 / (cella * cella));
+      if (!this._visto || this._visto.length !== N) { this._visto = new Uint8Array(N); this._pila = new Int32Array(N); }
+      const visto = this._visto, pila = this._pila;
+      visto.fill(0);
+      let lupo = 0;
+      for (let i0 = 0; i0 < N; i0++) {
+        if (!M[i0] || visto[i0]) continue;
+        let n = 0, top = 0;
+        pila[top++] = i0; visto[i0] = 1;
+        while (top) {
+          const i = pila[--top]; n++;
+          const x = i % W, y = (i / W) | 0;
+          if (x > 0 && M[i - 1] && !visto[i - 1]) { visto[i - 1] = 1; pila[top++] = i - 1; }
+          if (x < W - 1 && M[i + 1] && !visto[i + 1]) { visto[i + 1] = 1; pila[top++] = i + 1; }
+          if (y > 0 && M[i - W] && !visto[i - W]) { visto[i - W] = 1; pila[top++] = i - W; }
+          if (y < H - 1 && M[i + W] && !visto[i + W]) { visto[i + W] = 1; pila[top++] = i + W; }
+        }
+        if (n >= min) lupo++;
+      }
+      let umano = 0;
+      (T.malghe || []).forEach((m) => { if (T.dPascolo && T.dPascolo[m.idx] <= 1.5) umano++; });
+      return { lupo, umano };
+    }
+
+    /* ---------------------------------------------------------------
+       PACCHETTO per la dashboard (console.html), ramo Doppia-interfaccia.
+       I calcoli restano qui: la dashboard riceve valori già pronti dentro il
+       messaggio 'stato' (main.js) e li disegna soltanto.
+       --------------------------------------------------------------- */
+    pacchetto(now) {
+      const res = this.app.sim.result, sim = this.app.sim, bus = this.bus;
+      const r1 = (x) => Math.round(x * 10) / 10;
+      // necessità soddisfatte (0–100), traccia del passaggio precedente, necessità critiche
+      const nec = {}, critiche = {};
+      ['umano', 'lupo'].forEach((chi) => {
+        nec[chi] = {}; critiche[chi] = [];
+        this.cfg.NECESSITA.forEach(({ id }) => {
+          nec[chi][id] = r1(res[chi][id]);
+          if (Math.round(res[chi][id]) < CRITICA) critiche[chi].push(id);
+        });
+      });
+      // azione in corso: gli slider mossi nel gesto e il verso rispetto alla partenza
+      let azione = null;
+      if (sim.gesto) {
+        azione = [...sim.gesto.mossi].map((id) => {
+          const d = bus.values[id] - (sim.gesto.partenza[id] !== undefined ? sim.gesto.partenza[id] : bus.values[id]);
+          return { id, verso: d > 0.5 ? 1 : d < -0.5 ? -1 : 0 };
+        });
+      }
+      const c = this.cfMostrato;
+      return {
+        nec, critiche, rifNec: this._rifNec || null,
+        numeri: this._pack || null,      // valori arrotondati e scarti (frame, ogni NE_PASSO_MS)
+        conflitto: c
+          ? { id: c.e.id, icona: c.e.icona, titolo: c.e.titolo,
+              meta: `${c.e.luogo || 'Lessinia'}, ${dataBreve(c.data)} / Momento ${c.e.momento}`, testo: c.e.testo }
+          : { id: 0, icona: null, titolo: VUOTO.titolo, meta: 'Lessinia, ' + dataBreve(new Date()), testo: VUOTO.testo },
+        azione,
+        // onda dell'allineamento (seduta.js): ms all'inizio e alla fine, da adesso
+        onda: this._allinea ? { inizio: Math.round(this._allinea.t0 - now), fine: Math.round(this._allinea.fine - now) } : null
       };
     }
 
@@ -550,8 +625,16 @@
           if (el.d.textContent !== td) el.d.textContent = td;
         };
         Object.keys(this.terr).forEach((k) => scrivi(this.terr[k], k));
-        scrivi(this.pres.lupo, 'lupo');
-        scrivi(this.pres.umano, 'umano');
+        scrivi(this.pres.lupo, 'spazioLupo');
+        scrivi(this.pres.umano, 'spazioUmano');
+        // per la dashboard: numeri arrotondati e scarto dal passaggio precedente
+        // (stessa regola di scrivi: lo scarto è tra numeri arrotondati)
+        const pk = {};
+        Object.keys(N).forEach((k) => {
+          const v = Math.round(N[k]);
+          pk[k] = { v, d: B && B[k] !== undefined ? v - Math.round(B[k]) : 0 };
+        });
+        this._pack = pk;
       }
 
       // CONFLITTI: i casi si accumulano anche ai livelli 1 e 2

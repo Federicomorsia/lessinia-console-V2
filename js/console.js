@@ -69,6 +69,13 @@
       this.contributi = m.contributi || [];
       this.midi = m.midi || '';
       this.seduta = m.seduta || '';
+      // dati della dashboard calcolati dalla tavola (ui.js, pacchetto)
+      if (m.pannello) {
+        this.pannello = m.pannello;
+        // STEP 2 (provvisorio): dati grezzi in console.html per verificarli; la dashboard li disegnerà allo step 3
+        const pre = document.getElementById('dati-pannello'), now = performance.now();
+        if (pre && now - (this._preT || 0) > 250) { this._preT = now; pre.textContent = JSON.stringify(m.pannello, null, 1); }
+      }
       // il livello cambiato altrove (tasti sulla tavola, seriale): la manopola si gira da sola
       if (m.livello && !this.trascinaLivello && performance.now() - this.livelloGesto > ECO_LIVELLO_MS) this._mostraLivello(m.livello);
     }
