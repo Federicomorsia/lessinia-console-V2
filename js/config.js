@@ -234,7 +234,7 @@
       TESTO_MIN_MS: 2500,
       TESTO_BASE_MS: 1000,
       TESTO_MS_CARATTERE: 55,
-      ONDA_CICLI: 1,                // onda dell'appello (passo 1)
+      ONDA_CICLI: 1,                // onda dell'appello del vecchio onboarding (passo 1), non più usata: l'onda all'avvio usa SEDUTA.ONDA_CICLI
       APPELLO_PICCO: 75,            // appello per file, dopo l'onda: 50 → 75 → 50, prima Homo sapiens poi Canis lupus (passo 1) [17/12/2026: era 55, fila 900, pausa 150]
       APPELLO_FILA_MS: 2000,        // quanto una fila resta su, salita e discesa comprese (passo 1)
       APPELLO_SCATTO_MS: 400,       // durata della salita e della discesa (passo 1) [17/12/2026: era 120, troppo a scatto]

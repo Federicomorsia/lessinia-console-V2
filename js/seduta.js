@@ -14,7 +14,7 @@
                    dashboard, forzati()): restano a 50 e si muovono solo
                    quando la scena lo dice (SCENE[].fader); se una mano li
                    sposta, i motori li riportano dove li vuole la seduta.
-                     1 benvenuto · 2–3 compaiono i binari, poi le cappe di
+                     1 benvenuto e onda dei fader · 2–3 compaiono i binari, poi le cappe di
                      Homo sapiens e di Canis lupus · 4–5 Homo sapiens: nomi,
                      poi i suoi fader salgono · 6–7 Canis lupus, idem ·
                      8 Lessinia: la tavola si accende (solo base e legenda)
@@ -44,7 +44,7 @@
      scena [19/12/2026: prima saliva a 100 e tornava alla scena dopo, troppo
      netto e troppo lungo] */
   const SCENE = {
-    o1: { fader: { umano: 50, lupo: 50 } },   // da qui i fader li tiene la seduta
+    o1: { onda: true, fader: { umano: 50, lupo: 50 } },   // onda dei fader (come all'avvio della prima versione), poi da qui i fader li tiene la seduta
     o2v: {},              // [19/12/2026] prima della scena 2: solo i binari, vuoti (ONBOARDING.BINARI_VUOTI_MS)
     o2: {},
     o3: {},
@@ -193,7 +193,8 @@
       if (S.azzera) { this._ferma(); this.app.reset(); }
       if (S.chiudi) { this.aperti = null; this.evidenza = []; }
       if (S.apri) { const bus = this.app.bus; this.aperti = new Set(bus.ids.filter((id) => bus.manovrabile(id))); this.evidenza = []; }
-      if (S.fader) this._fila(S.fader);
+      if (S.onda) this._onda(() => { if (this.scenaId === id) this._fila(S.fader); });
+      else if (S.fader) this._fila(S.fader);
       if (S.impulso) this._impulso(S.impulso);
       this._tavola(i >= SEQUENZA.indexOf('o8'));
       document.body.dataset.scena = this.scena || '';
@@ -238,6 +239,26 @@
         const e = Math.min(1, (performance.now() - F.t0) / O.FADER_CORSA_MS);
         return F.da[k] + (F.a[k] - F.da[k]) * e * e * (3 - 2 * e);
       }, 0, (k) => F.a[k]);   // ai motori solo l'arrivo
+    }
+
+    /* [19/12/2026] onda all'avvio della seduta, identica a quella della prima
+       versione (commit 380a494, Console MIDI: nuovo avvio negoziazione): ogni
+       fader oscilla attorno a 50 come una sinusoide (SEDUTA.ONDA_AMPIEZZA,
+       ONDA_PERIODO_MS, ONDA_CICLI cicli interi: parte e finisce a 50) e parte
+       ONDA_SFALSAMENTO_MS dopo quello alla sua sinistra. Ai motori va la
+       posizione a ogni passo, come allora; la dashboard la riceve da forzati() */
+    _onda(fatto) {
+      const C = this.C, t0 = performance.now(), n = this._ordine().length;
+      const corsa = C.ONDA_CICLI * C.ONDA_PERIODO_MS;
+      const durata = (n - 1) * C.ONDA_SFALSAMENTO_MS + corsa;
+      this.fila = null;
+      this._comanda((k) => {
+        const tau = performance.now() - t0 - k * C.ONDA_SFALSAMENTO_MS;
+        if (tau <= 0 || tau >= corsa) return 50;
+        return 50 + C.ONDA_AMPIEZZA * Math.sin(2 * Math.PI * tau / C.ONDA_PERIODO_MS);
+      }, 0);
+      clearTimeout(this.timerOnda);
+      this.timerOnda = setTimeout(fatto, durata);
     }
 
     /* impulso di una fila (umano o lupo): sale a IMPULSO_PICCO, resta, torna
@@ -309,7 +330,7 @@
         this.aperti = new Set();          // da qui lo slider resta dov'è: risponde il sistema
         this.evidenza = [];               // sulla dashboard si accendono gli slider che rispondono
         this._ascolta = null;
-        clearInterval(this.timerPasso); this.timerPasso = null;
+        clearInterval(this.timerPasso); this.timerPasso = null; clearTimeout(this.timerOnda);
         this.gestoFatto = { id, v: bus.values[id] };
         fatto();
       };
@@ -337,7 +358,7 @@
       this.timerPasso = setInterval(() => {
         const fermo = !this.timerDemo && !sim._inCorso && !bus.ids.some((j) => bus.isHeld(j));
         if (fermo && performance.now() - t0 >= minMs) {
-          clearInterval(this.timerPasso); this.timerPasso = null;
+          clearInterval(this.timerPasso); this.timerPasso = null; clearTimeout(this.timerOnda);
           fatto();
         }
       }, 100);
@@ -377,7 +398,7 @@
           if (performance.now() - t0 >= this.O.ATTESA_LIVELLO_MS) this._cambiaLivello(da % 3 + 1);
           return;
         }
-        clearInterval(this.timerPasso); this.timerPasso = null;
+        clearInterval(this.timerPasso); this.timerPasso = null; clearTimeout(this.timerOnda);
         fatto();
       }, 100);
     }
@@ -398,7 +419,7 @@
           if (this.esplorati.length >= 3) fine = ora;
         }
         if (fine !== null && ora - fine >= O.LIVELLI_FINE_MS) {
-          clearInterval(this.timerPasso); this.timerPasso = null;
+          clearInterval(this.timerPasso); this.timerPasso = null; clearTimeout(this.timerOnda);
           fatto();
         }
       }, 100);
@@ -438,7 +459,7 @@
 
     /* passo 2 interrotto (DEBUG, fine): niente più ascolto né motore */
     _ferma() {
-      clearInterval(this.timerPasso); this.timerPasso = null;
+      clearInterval(this.timerPasso); this.timerPasso = null; clearTimeout(this.timerOnda);
       if (this.timerDemo) { clearInterval(this.timerDemo); this.timerDemo = null; (this.demoIds || []).forEach((id) => this.app.bus.release(id, 'seduta')); this.demoIds = []; }
       this._ascolta = null; this.aperti = null; this.evidenza = []; this.esplorati = [];
     }

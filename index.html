@@ -27,11 +27,11 @@
 				<defs>
 					<!-- tratteggi delle presenze, come sulla mappa (js/render.js, SPECIE):
 					     passo 7 u e spessore 1,1 u, qui in px Figma (÷ 1,3417) -->
-					<pattern id="tr-lupo" patternUnits="userSpaceOnUse" width="5.2" height="5.2" patternTransform="rotate(45)">
-						<line x1="0" y1="0" x2="0" y2="5.2" stroke="#FFFFFF" stroke-width="0.82" />
+					<pattern id="tr-lupo" patternUnits="userSpaceOnUse" width="3.73" height="3.73" patternTransform="rotate(45)">
+						<line x1="0" y1="0" x2="0" y2="3.73" stroke="#FFFFFF" stroke-width="0.82" />
 					</pattern>
-					<pattern id="tr-umano" patternUnits="userSpaceOnUse" width="5.2" height="5.2" patternTransform="rotate(-45)">
-						<line x1="0" y1="0" x2="0" y2="5.2" stroke="#9A9A9A" stroke-width="0.82" />
+					<pattern id="tr-umano" patternUnits="userSpaceOnUse" width="3.73" height="3.73" patternTransform="rotate(-45)">
+						<line x1="0" y1="0" x2="0" y2="3.73" stroke="#9A9A9A" stroke-width="0.82" />
 					</pattern>
 				</defs>
 				<g transform="scale(1.3416667)">
@@ -77,15 +77,15 @@
 						/>
 						<text class="voce" x="124" y="576">Corridoio</text>
 
-						<!-- elementi del territorio: stesse tinte della mappa (js/render.js, TERRA),
+						<!-- elementi del territorio: stesse tinte della mappa (js/render.js, COPERTURE: i fill qui sotto li riscrive render.js),
 						     non quelle del Figma (#9c9c9c, #6c6c6c, #3a3a3a) -->
 						<path d="M40.5 644H96.5" stroke="#868686" stroke-opacity="0.34" stroke-linecap="round" />
 						<text class="voce" x="124" y="644">Isoipse</text>
-						<rect x="43" y="670" width="52" height="20" fill="#5A5A5A" />
+						<rect data-terra="bosco" x="43" y="670" width="52" height="20" fill="#5A5A5A" />
 						<text class="voce" x="124" y="681">Bosco</text>
-						<rect x="43" y="706" width="52" height="21" fill="#3E3E3E" />
+						<rect data-terra="pascolo" x="43" y="706" width="52" height="21" fill="#3E3E3E" />
 						<text class="voce" x="124" y="717">Pascolo</text>
-						<rect x="43.5" y="743.5" width="51" height="19" fill="#181818" stroke="#3E3E3E" stroke-width="1" />
+						<rect data-terra="prateria" data-bordo="pascolo" x="43.5" y="743.5" width="51" height="19" fill="#181818" stroke="#3E3E3E" stroke-width="1" />
 						<text class="voce" x="124" y="754">Prateria</text>
 
 						<!-- conflitti: accesi solo al livello 3; ai livelli 1 e 2 spenti (css/style.css, .leg-conflitti) -->

@@ -70,10 +70,11 @@
      di Canis lupus), poi un secondo grigio dove si abita (paesi, case,
      strade, malghe): sommati danno circa il 50%. */
   /* foglio 2 (redesign): tratteggi. passo = distanza tra le linee, spessore
-     e bordo in u; verso +1 = "/", −1 = "\". Colori come in legenda. */
+     e bordo in u; verso +1 = "/", −1 = "\". Colori come in legenda.
+     [19/12/2026] passo 7 → 5, righe più fitte (legenda: index.html, #tr-lupo e #tr-umano) */
   const SPECIE = {
-    lupo:  { colore: '#FFFFFF', verso: +1, passo: 7, spessore: 1.1, bordo: 1.3 },
-    umano: { colore: '#9A9A9A', verso: -1, passo: 7, spessore: 1.1, bordo: 1.1 }
+    lupo:  { colore: '#FFFFFF', verso: +1, passo: 5, spessore: 1.1, bordo: 1.3 },
+    umano: { colore: '#9A9A9A', verso: -1, passo: 5, spessore: 1.1, bordo: 1.1 }
   };
   /* foglio 1: colori, opacità e spessori del compositore dell'atlante
      (Atlante-Lessinia/src/compositore.js), nell'ordine di disegno */
@@ -86,23 +87,53 @@
      al livello 1 (le coperture non si vedono ai livelli 2 e 3). Erano:
      bosco #474747, prateria #1F1F1F, roccia #2A2A2A, abitato #5E5E5E,
      pascolo #333333; bosco poi #666666, troppo chiaro] */
+  /* [19/12/2026, prova] coperture del livello 1 in due tavolozze: 'grigi'
+     (quella di prima) e 'verdi', tinte appena spostate verso il verde, molto
+     smorzate, con la stessa scala di chiari e scuri dei grigi (bosco il più
+     chiaro, poi pascolo, poi prateria), così strade e malghe bianche restano
+     staccate. Per tornare ai grigi: COPERTURA = 'grigi'. La legenda
+     (index.html, data-terra) prende i colori da qui.
+     [19/12/2026, prova 2] 'pastello': tinte chiare verso il verde. Su fondi
+     così chiari strade principali e malghe bianche sparirebbero: hanno un
+     contorno nero (bordo, in u per lato), che sul nero dei livelli 2 e 3 non
+     si vede */
+  const COPERTURA = 'spento';
+  const COPERTURE = {
+    grigi: { bosco: '#5A5A5A', prateria: '#181818', roccia: '#262626', abitato: '#8C8C8C', pascolo: '#3E3E3E' },
+    verdi: { bosco: '#5C6B58', prateria: '#1A1F18', roccia: '#282B28', abitato: '#94958A', pascolo: '#4C5541' },
+    pastello: { bosco: '#A3BB9C', prateria: '#C8D2C2', roccia: '#BEC1BA', abitato: '#E9E3D7', pascolo: '#D6DBB0', bordo: 1.6 },
+    // [19/12/2026, prova 3] pastello meno saturo, coperture più distanti in chiaro/scuro:
+    // bosco il più scuro, poi roccia, prateria, pascolo, abitato il più chiaro
+    smorzato: { bosco: '#8C978A', prateria: '#B3B9B0', roccia: '#A3A5A1', abitato: '#E3E1DC', pascolo: '#CDCFC0', bordo: 1.6 },
+    // [19/12/2026, prova 4] come 'smorzato' ma scuro, verso il grigio/nero; stesso
+    // ordine. Strade e malghe bianche si staccano da sole: niente contorno
+    spento: { bosco: '#3E463C', prateria: '#565C54', roccia: '#4A4C48', abitato: '#8C8B85', pascolo: '#77775F' }   // pascolo: era #6C6E62, poi un po' più chiaro e giallo
+  };
+  const COP = COPERTURE[COPERTURA];
   const TERRA = {
     foglio: '#000000',
     // aree di base (dati OSM), in cache. La prateria qui è quella non pascolata.
     // L'arbusteto non si disegna (resta il fondo).
     aree: [                                  // [chiave in dati.aree, colore, opacità]
-      ['bosco', '#5A5A5A', 1],
-      ['prateria', '#181818', 1],
-      ['roccia', '#262626', 1],
-      ['abitato', '#8C8C8C', 1]
+      ['bosco', COP.bosco, 1],
+      ['prateria', COP.prateria, 1],
+      ['roccia', COP.roccia, 1],
+      ['abitato', COP.abitato, 1]
     ],
     // pascolo: la prateria usata attorno alle malghe (cambia con ALLEVARE, si ridisegna sopra)
-    pascolo: ['#3E3E3E', 1],
+    pascolo: [COP.pascolo, 1],
     isoipse: ['#868686', 0.12, 0.34],        // colore, mm, opacità (legenda: Isoipse)
     locali: ['#868686', 1.3],                // colore, spessore in u (legenda: Strada locale)
     principali: ['#FFFFFF', 2.4],            // colore, spessore in u (legenda: Strada principale)
     malga: ['#FFFFFF', 11]                   // colore, lato del quadrato in u (legenda: Malga attiva)
   };
+  // legenda della tavola: i campioni delle coperture con gli stessi colori della mappa
+  const legendaTerra = () => document.querySelectorAll('#legenda [data-terra]').forEach((e) => {
+    e.setAttribute('fill', COP[e.dataset.terra]);
+    if (e.dataset.bordo) e.setAttribute('stroke', COP[e.dataset.bordo]);
+  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', legendaTerra);
+  else legendaTerra();
   const FONT = '"Silvana Text", Georgia, serif';
   const NOMI = { corpo: 21.5, alone: 'rgba(0,0,0,0.75)' };   // nomi dei paesi: Silvana Light, in u
   const SOGLIA_UMANO = 0.3;
@@ -734,6 +765,7 @@
       });
       const [cl, wl] = TERRA.locali, [cp, wp] = TERRA.principali;
       g.strokeStyle = cl; g.lineWidth = wl * q; g.stroke(locali);
+      if (COP.bordo) { g.strokeStyle = PAL.carta; g.lineWidth = (wp + 2 * COP.bordo) * q; g.stroke(principali); }   // contorno sulle coperture chiare
       g.strokeStyle = cp; g.lineWidth = wp * q; g.stroke(principali);
     }
 
@@ -825,6 +857,7 @@
         if (T.dPascolo && T.dPascolo[m.idx] <= 1.5) attive.rect(m.x - r, m.y - r, 2 * r, 2 * r);
       });
       this._mappa(g);
+      if (COP.bordo) { g.strokeStyle = PAL.carta; g.lineWidth = 2 * COP.bordo * q; g.lineJoin = 'miter'; g.stroke(attive); }   // contorno sulle coperture chiare
       g.fillStyle = TERRA.malga[0]; g.fill(attive);
     }
 
