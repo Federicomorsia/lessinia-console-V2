@@ -71,8 +71,10 @@
     o17: { azzera: true },           // gli slider tornano a 50 di scatto (reset): la mappa si esplora da lì
     o18: {},
     o19: {},
-    o20: { ruota: true },
-    o21: { esplora: true }
+    // 20–21: gli slider di Homo sapiens sono aperti, la mappa risponde mentre
+    // si esplorano i livelli; all'apertura della negoziazione tutto torna a 50 (_apri)
+    o20: { ruota: true, apri: true },
+    o21: { esplora: true, apri: true }
   };
   const SEQUENZA = Object.keys(SCENE);
   const CRITICA = 30;   // necessità critica sotto questo valore (come ui.js, CRITICA)
@@ -183,6 +185,7 @@
       const S = SCENE[id];
       if (S.libera) this._rilascia();
       if (S.azzera) { this._ferma(); this.app.reset(); }
+      if (S.apri) { const bus = this.app.bus; this.aperti = new Set(bus.ids.filter((id) => bus.manovrabile(id))); this.evidenza = []; }
       if (S.fader) this._fila(S.fader);
       if (S.impulso) this._impulso(S.impulso);
       this._tavola(i >= SEQUENZA.indexOf('o8'));

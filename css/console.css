@@ -208,12 +208,12 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 /* scene 17–21 [19/12/2026]: i tre livelli della mappa
      o17–19 come prima; il pannello NECESSITÀ resta, attenuato
      o19    i nomi dei tre livelli (js/console.js, RACCONTO.o19)
-     o20–21 la fascia degli slider e la manopola tornano come in negoziazione;
-            la manopola si usa (anche sullo schermo)
+     o20–21 la fascia degli slider e la manopola tornano come in negoziazione
+            e si usano (anche sullo schermo); i fader di Canis lupus restano bloccati
      o21    a sinistra la sezione del livello visualizzato; i nomi e le linee
             delle necessità di nuovo in --spento */
 #palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) .p-nec { opacity: .25 !important; }
-#palco:is([data-scena="o20"], [data-scena="o21"]) .p-manopola { pointer-events: auto; }
+#palco:is([data-scena="o20"], [data-scena="o21"]) :is(.p-manopola, .fader) { pointer-events: auto; }   /* slider aperti (seduta.js, apri) */
 #palco[data-scena="o21"] .p-alto { opacity: 1 !important; }
 #palco[data-scena="o21"] .t-dida.p-coppie { color: var(--spento); }
 #palco[data-scena="o21"] .linee-coppie path { stroke: var(--spento); }
