@@ -146,7 +146,7 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
      o2–o3  cappe di Homo sapiens, poi anche di Canis lupus
      o4–o5  binari corti (come in negoziazione), nomi di Homo sapiens
      o6–o7  nomi di Canis lupus
-     o8     fascia bassa: linea, nomi, manopola (nessun livello acceso), linee delle coppie
+     o8     fascia bassa: nomi, manopola (nessun livello acceso), linee delle coppie; niente linea di separazione
      o8–16  la fascia degli slider resta, in --spento [19/12/2026]
      o12–13 ALLEVARE aperto e in bianco (seduta.js, evidenza), poi in
             bianco gli slider che rispondono
@@ -176,7 +176,6 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 /* nomi: Homo sapiens (4–5), Canis lupus (6–7), tutti (8) */
 #palco:is([data-scena="o4"], [data-scena="o5"]) .p-nome.umano,
 #palco:is([data-scena="o6"], [data-scena="o7"]) .p-nome.lupo,
-#palco[data-scena="o8"] .p-filo { opacity: 1; }
 
 /* scene 8–16 [19/12/2026]: la fascia degli slider (binari, cappe, tacche,
    nomi, linee e nomi delle necessità, manopola) c'è sempre, in --spento.
@@ -212,8 +211,44 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
             e si usano (anche sullo schermo); i fader di Canis lupus restano bloccati
      o21    a sinistra la sezione del livello visualizzato; i nomi e le linee
             delle necessità di nuovo in --spento */
-#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) .p-nec { opacity: .25 !important; }
+#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) .p-nec { opacity: 1 !important; }
+/* attenuato = tutto in --spento (testi, assi, poligoni, tratteggi), niente opacità */
+#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) :is(.p-nec, .p-nec *) { color: var(--spento); }
+#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) .p-nec .asse { stroke: var(--spento); }
+#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) .p-nec .specie-radar { --c: var(--spento); }
+#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) :is(#tr-lupo, #tr-umano) line { stroke: var(--spento); }
 #palco:is([data-scena="o20"], [data-scena="o21"]) :is(.p-manopola, .fader) { pointer-events: auto; }   /* slider aperti (seduta.js, apri) */
 #palco[data-scena="o21"] .p-alto { opacity: 1 !important; }
 #palco[data-scena="o21"] .t-dida.p-coppie { color: var(--spento); }
 #palco[data-scena="o21"] .linee-coppie path { stroke: var(--spento); }
+
+/* =====================================================================
+   Onboarding: solo due colori [19/12/2026]. Un elemento visibile è
+   #FFFFFF, uno attenuato #3A3A3A (--spento): nessuna opacità parziale e
+   nessun altro grigio (le dissolvenze 0 → 1 restano). In negoziazione
+   valgono i colori della dashboard (Figma Doppia-interfaccia)
+   ===================================================================== */
+/* bianchi di base: :where() li tiene sotto le regole delle scene che spengono */
+:where(#palco[data-scena]) .fader .cappa,
+:where(#palco[data-scena]) .fader.preso .cappa { background: var(--inchiostro); }
+:where(#palco[data-scena]) .manopola .pomello { fill: var(--inchiostro); }
+:where(#palco[data-scena]) .linee-coppie path { stroke: var(--inchiostro); }
+:where(#palco[data-scena]) :is(.grigio, .traccia) { opacity: 1; }
+:where(#palco[data-scena]) .specie-radar.umano { --c: var(--inchiostro); }
+:where(#palco[data-scena]) #tr-umano line { stroke: var(--inchiostro); }
+/* scena 2: con le sole cappe di Homo sapiens, i binari e le tacche di Canis lupus in --spento; dalla 3 bianchi */
+#palco[data-scena="o2"] .fader.lupo .binario { background: var(--spento); }
+#palco[data-scena="o2"] .tacche path.lupo { stroke: var(--spento); }
+#palco[data-scena] .tacche path { transition: stroke .5s ease; }
+
+/* scene 22–23 [19/12/2026]: la dashboard intera, tutta in --spento; in
+   bianco solo il racconto (avviso d'inizio e tasto STAMPA) */
+#palco:is([data-scena="o22"], [data-scena="o23"]) :is(.p-filo, .p-livtesti, .p-manopola, .p-azione, .p-tacche, .p-nome, .p-coppie, .fader) { opacity: 1; }
+#palco:is([data-scena="o22"], [data-scena="o23"]) :is(.p-alto, .p-nec, .p-nec.p-nec-testo) { opacity: 1 !important; }
+#palco:is([data-scena="o22"], [data-scena="o23"]) .t:not(.r-riga) { color: var(--spento); }
+#palco:is([data-scena="o22"], [data-scena="o23"]) :is(.asse, .p-filo, .traccia, .icona-caso, .linee-coppie path, .tacche path, .manopola .giro, .manopola .tacca),
+#palco:is([data-scena="o22"], [data-scena="o23"]) :is(#tr-lupo, #tr-umano) line { stroke: var(--spento); }
+#palco:is([data-scena="o22"], [data-scena="o23"]) .manopola .pomello { fill: var(--spento); stroke: var(--spento); }
+#palco:is([data-scena="o22"], [data-scena="o23"]) .specie-radar { --c: var(--spento); }
+#palco:is([data-scena="o22"], [data-scena="o23"]) :is(.vertice, .vertice.critico) { fill: var(--spento); }
+#palco:is([data-scena="o22"], [data-scena="o23"]) .fader :is(.binario, .cappa) { background: var(--spento); }

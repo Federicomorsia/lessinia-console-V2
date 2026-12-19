@@ -95,6 +95,14 @@
       sotto: [346, 'Anche la mappa cambia con le interazioni dell’utente.'],
       piede: [398, 'Per rappresentare al meglio il territorio e i suoi cambiamenti,<br>la mappa è esplorabile su tre gradi di approfondimento.']
     },
+    // [19/12/2026] 22–23: prima della negoziazione, sulla dashboard intera
+    // attenuata (dal passo 5 del vecchio onboarding, "Chiusura del protocollo")
+    o22: {
+      titolo: [360, 'LA NEGOZIAZIONE STA PER INIZIARE'],
+      sotto: [420, 'Gli slider tornano a 50: la seduta parte da una situazione di stallo.'],
+      piede: [500, 'Per concludere la seduta, premere STAMPA sulla console.<br>Le scelte della seduta sono consegnate in un verbale stampato.']
+    },
+    o23: { titolo: [398, 'LA SEDUTA È APERTA'] },
     o20: { titolo: [259, 'TRE LIVELLI DI LETTURA'], sotto: [346, 'Sulla console, ruotare la manopola per iniziare<br>a esplorare i tre livelli della mappa.'] },
     conclusa: {
       titolo: [398, 'IN STAMPA'],
@@ -383,7 +391,7 @@
         const chi = s.manovrabile === false ? 'lupo' : 'umano';
         const nome = testo(P, 't-base cx p-nome ' + chi, x, FADER.nomeY, s.nome.charAt(0) + s.nome.slice(1).toLowerCase());
         const ym = (FADER.alto + FADER.basso) / 2 + 0.7;
-        mk('path', { d: `M${x - 24} ${ym}H${x - 16}M${x + 16} ${ym}H${x + 24}` }, tacche);
+        mk('path', { d: `M${x - 24} ${ym}H${x - 16}M${x + 16} ${ym}H${x + 24}`, class: chi }, tacche);   // classe: onboarding, scena 2
         this._fader(P, s, x);
         this.faders[s.id].nome = nome;   // onboarding: il nome si accende col suo fader
       });
