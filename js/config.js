@@ -216,6 +216,7 @@
       SCENE_MS: [0, 2600, 1100, 1900, 1500, 2400, 1500, 2400, 4500, 2200, 2600, 3800, 0, 2800, 2800, 1500, 4500, 3000, 4500, 4500, 0, 0],
       LIVELLO_SOSTA_MS: 2500,       // scena 21: quanto restare su un livello perché conti come esplorato
       LIVELLI_FINE_MS: 2500,        // scena 21: dopo il terzo livello esplorato, prima di andare avanti
+      ATTESA_LIVELLO_MS: 10000,     // scene 20–21: senza cambi di livello per questo tempo il livello lo cambia il sistema (20: il successivo; 21: il primo non esplorato)
       BINARI_VUOTI_MS: 700,         // prima della scena 2: titolo e binari vuoti, poi le cappe (4 + 4)
       // scene 5 e 7: la fila della specie convocata sale, resta e torna a 50.
       // I motori ricevono solo la meta e ci arrivano con la loro corsa; la

@@ -108,12 +108,12 @@
   /* scena 21 (Figma ONBOARDING 21, modello): scheda del livello visualizzato,
      a destra sopra il radar (centro 1082); a sinistra compare la sua sezione
      della dashboard. Sotto, quanti livelli sono esplorati (seduta.js, esplorati).
-     I testi sono segnaposto del Figma, da scrivere */
+     [19/12/2026] testi dalle indicazioni dell'autrice, accorciati */
   const LIVELLI_X = 1082;
   const LIVELLI = {
-    1: { titolo: 'LIVELLO 1: TERRITORIO', testo: 'Il primo livello' },
-    2: { titolo: 'LIVELLO 2: PRESENZE', testo: 'Il secondo livello' },
-    3: { titolo: 'LIVELLO 3: CONFLITTI', testo: 'Il terzo livello' }
+    1: { titolo: 'LIVELLO 1: TERRITORIO', testo: 'Il territorio e ciò che lo compone: l’estensione<br>dei pascoli usati da Homo sapiens, i boschi,<br>le infrastrutture diffuse nel paesaggio.' },
+    2: { titolo: 'LIVELLO 2: PRESENZE', testo: 'Quanta area occupano le due specie, secondo<br>territorio, spostamenti e riproduzione. Le presenze<br>possono essere più o meno diffuse e frammentate.' },
+    3: { titolo: 'LIVELLO 3: CONFLITTI', testo: 'I conflitti tra le due specie: aree di sovrapposizione<br>e di attrito, e singoli eventi di crisi<br>divisi in quattro categorie.' }
   };
   RACCONTO.o2v = RACCONTO.o3 = RACCONTO.o2; RACCONTO.o5 = RACCONTO.o4; RACCONTO.o7 = RACCONTO.o6;   // stesso testo, si muovono i fader
   const DISSOLVENZA_MS = 500;
@@ -430,7 +430,7 @@
       const testi = scena === 'o21' ? {
         titolo: [259, L.titolo, LIVELLI_X],
         sotto: [346, L.testo, LIVELLI_X],
-        piede: [430, n + '/3 livelli esplorati', LIVELLI_X]
+        piede: [470, n + '/3 livelli esplorati', LIVELLI_X]   // sotto le tre righe del testo
       } : RACCONTO[scena] || {};
       for (const nome in this.righeRacconto) {
         const r = this.righeRacconto[nome], t = testi[nome], chiave = t ? t.join('|') : '';

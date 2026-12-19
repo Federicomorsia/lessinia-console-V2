@@ -85,7 +85,7 @@
         ONDA_CICLI: 1, APPELLO_PICCO: 75, APPELLO_FILA_MS: 2000, APPELLO_PAUSA_MS: 500, APPELLO_SCATTO_MS: 400,
         GESTO_MIN: 15, DEMO_VALORE: 75, DEMO_MS: 900,
         SCENE_MS: [0, 3500, 1500, 2500, 2000, 2700, 2000, 2700, 6000, 3000, 3500, 5000, 0, 4000, 4000, 2500, 6000], FADER_SU: 100, FADER_CORSA_MS: 900,
-        IMPULSO_PICCO: 100, IMPULSO_SCATTO_MS: 700, IMPULSO_MS: 2200, BINARI_VUOTI_MS: 900, LIVELLO_SOSTA_MS: 2500, LIVELLI_FINE_MS: 2500 }, cfg.ONBOARDING || {});
+        IMPULSO_PICCO: 100, IMPULSO_SCATTO_MS: 700, IMPULSO_MS: 2200, BINARI_VUOTI_MS: 900, LIVELLO_SOSTA_MS: 2500, LIVELLI_FINE_MS: 2500, ATTESA_LIVELLO_MS: 10000 }, cfg.ONBOARDING || {});
       this.el = document.getElementById('seduta');
       this.titolo = this.el.querySelector('.seduta-t');
       this.righe = this.el.querySelectorAll('.seduta-r');
@@ -355,12 +355,17 @@
        LIVELLO_SOSTA_MS (la manopola è morbida: passarci sopra non conta).
        esplorati va alla dashboard (main.js), che scrive "n/3 livelli esplorati" */
     _livelloOra() { return (this.app.renderer && this.app.renderer.livello) || 3; }
+    // [19/12/2026] attesa massima ATTESA_LIVELLO_MS: senza la mano, il livello lo cambia il sistema
+    _cambiaLivello(n) { if (this.app.setLivello) this.app.setLivello(n); }
     _ruota(fatto) {
-      const da = this._livelloOra();
+      const da = this._livelloOra(), t0 = performance.now();
       this.esplorati = [];
       clearInterval(this.timerPasso);
       this.timerPasso = setInterval(() => {
-        if (this._livelloOra() === da) return;
+        if (this._livelloOra() === da) {
+          if (performance.now() - t0 >= this.O.ATTESA_LIVELLO_MS) this._cambiaLivello(da % 3 + 1);
+          return;
+        }
         clearInterval(this.timerPasso); this.timerPasso = null;
         fatto();
       }, 100);
@@ -372,6 +377,11 @@
       this.timerPasso = setInterval(() => {
         const ora = performance.now(), liv = this._livelloOra();
         if (liv !== n) { n = liv; t0 = ora; return; }
+        // fermi su un livello già esplorato da ATTESA_LIVELLO_MS: il sistema va al primo che manca
+        if (fine === null && this.esplorati.includes(n) && ora - t0 >= O.ATTESA_LIVELLO_MS) {
+          const manca = [1, 2, 3].find((k) => !this.esplorati.includes(k));
+          if (manca) { this._cambiaLivello(manca); return; }
+        }
         if (!this.esplorati.includes(n) && ora - t0 >= O.LIVELLO_SOSTA_MS) {
           this.esplorati = this.esplorati.concat(n).sort();
           if (this.esplorati.length >= 3) fine = ora;
