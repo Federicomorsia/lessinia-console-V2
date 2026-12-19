@@ -201,6 +201,23 @@
        partenza, da regolare provando con la console. Tempi in ms.
        --------------------------------------------------------------- */
     ONBOARDING: {
+      // [19/12/2026, onboarding-narrato] scene 1–8 (Figma ONBOARDING 1–8,
+      // racconto sulla dashboard): durata di ogni scena, in ms. L'indice è il
+      // numero della scena (0 = attesa, non a tempo). Per rallentare il
+      // racconto basta allungare questi valori
+      // [19/12/2026] accorciate: 2 → 3 (le due file di cappe) e 4–7 (le due specie)
+      SCENE_MS: [0, 3500, 1500, 2500, 2000, 2700, 2000, 2700, 6000],
+      BINARI_VUOTI_MS: 900,         // prima della scena 2: titolo e binari vuoti, poi le cappe (4 + 4)
+      // scene 5 e 7: la fila della specie convocata sale, resta e torna a 50.
+      // I motori ricevono solo la meta e ci arrivano con la loro corsa; la
+      // dashboard anima salita e discesa (seduta.js, _impulso)
+      IMPULSO_PICCO: 100,           // dove sale (Figma: in cima) [19/12/2026: provato 75, movimento quasi invisibile]
+      IMPULSO_SCATTO_MS: 700,       // salita e discesa sulla dashboard; la discesa dei motori parte a IMPULSO_MS − questo
+      IMPULSO_MS: 2200,             // durata totale, salita e discesa comprese (sta dentro la scena)
+      FADER_SU: 100,                // fader comandati con 'SU' (SCENE[].fader), oggi non usato
+      FADER_CORSA_MS: 900,          // durata della corsa dei fader comandati con SCENE[].fader
+      // valori dell'onboarding di prima (passi 2–5): restano per i passi dopo la
+      // scena 8, da ricollegare quando arrivano i frame
       // durata di ogni riga di testo (tutti i passi):
       // max(TESTO_MIN_MS, TESTO_BASE_MS + TESTO_MS_CARATTERE × caratteri)
       TESTO_MIN_MS: 2500,

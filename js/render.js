@@ -308,6 +308,7 @@
       this.u = 1;                   // px per unità del riferimento (vedi main)
       this.livello = 3;             // fogli visibili: 1 territorio, 2 + presenze, 3 + conflitti
       this._livelloMostrato = 0;
+      this.base = false;            // onboarding (seduta.js, scena 8): solo isoipse, strade e nomi, nessun livello
       // tre fogli di cache (territorio, presenze, conflitti)
       this.fogli = [0, 1, 2].map(() => document.createElement('canvas'));
       this.chiavi = ['', '', ''];
@@ -511,14 +512,21 @@
         mis('foglio 2', () => this._disegnaPresenze()); this.chiavi[1] = chiavi[1]; cambiato = true;
       }
       else if (liv >= 3 && chiavi[2] !== this.chiavi[2]) { mis('foglio 3', () => this._disegnaConflitti()); this.chiavi[2] = chiavi[2]; cambiato = true; }
+      if (this.base !== this._baseMostrata) cambiato = true;
       if (!cambiato) return;
       this._livelloMostrato = liv;
+      this._baseMostrata = this.base;
 
       // composizione del livello attivo, nell'ordine (vedi in testa)
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = TERRA.foglio;
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
       const posa = (c, a) => { ctx.globalAlpha = a === undefined ? 1 : a; ctx.drawImage(c, 0, 0); };
+      if (this.base) {   // onboarding: la tavola prima dei livelli
+        posa(this.strIsoipse); posa(this.fogli[0]); posa(this.strNomi);
+        ctx.globalAlpha = 1;
+        return;
+      }
       if (liv === 1) posa(this.coperture);
       posa(this.strIsoipse, liv === 1 ? 1 : ALFA_ISOIPSE_LIVELLI_2_3);
       posa(this.fogli[0]);

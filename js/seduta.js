@@ -1,43 +1,30 @@
 /* =====================================================================
    SEDUTA — il percorso del visitatore davanti alla console fisica.
-     attesa        passo 0 dell'onboarding, schermata di standby. Il tasto
-                   DEBUG (MIDI.TASTI.AVVIA) avvia l'onboarding. I fader di
-                   Homo sapiens non entrano nel sistema: al rilascio i
-                   motori li riportano indietro.
-     onboarding    apertura della seduta, passi 1–5 (documento "Onboarding:
-                   apertura della seduta"; parametri in config.ONBOARDING).
-                   I testi compaiono nel riquadro #seduta, una riga alla
-                   volta; ogni riga resta max(TESTO_MIN_MS, TESTO_BASE_MS +
-                   TESTO_MS_CARATTERE × caratteri). DEBUG premuto
-                   durante l'onboarding lo salta. Alla fine tutto torna a 50,
-                   la seduta si azzera e si apre la negoziazione.
-                   Durante l'onboarding la tavola e il pannello sono
-                   attenuati (CSS, body[data-seduta="onboarding"]); ciò che
-                   il passo mostra prende la classe onb-luce.
-                   Passo 1, appello: onda dei fader (ONBOARDING.ONDA_CICLI),
-                   poi una fila alla volta scatta a APPELLO_PICCO, resta e
-                   torna a 50: prima Homo sapiens, poi Canis lupus, ognuna
-                   col suo riquadro e i suoi nomi accesi nel pannello. Le
-                   posizioni vanno ai motori (midi.onda) e alla console a
-                   schermo (main.js, "forzati"). "Presenti alla seduta"
-                   compare a fader fermi, in un terzo riquadro.
-                   Passo 2, chi muove: ALLEVARE è l'unico fader di Homo
-                   sapiens che entra nel sistema (entra(id); gli altri, se
-                   mossi, tornano indietro), evidenziato su pannello e console.
-                   Gesto valido: almeno GESTO_MIN punti, poi rilascio. Senza
-                   gesto valido entro ATTESA_GESTO_MS dalla fine del testo il
-                   motore porta ALLEVARE a ALLEVARE_DEMO. Poi la cascata
-                   normale di Canis lupus; il passo finisce quando è arrivata.
-                   I fader restano dove sono.
-                   Passo 3, le necessità: pannello NECESSITÀ e radar accesi.
-                   Dopo RITORNO_ALLEVARE_MS il motore riporta ALLEVARE a 50;
-                   barre e radar lo seguono, Canis lupus risponde con la
-                   cascata normale. Il passo finisce quando è arrivata.
-                   [Passi 4–5 ancora segnaposto: solo testi e tempi.]
+   [19/12/2026, ramo onboarding-narrato] Il racconto passa dalla tavola
+   (index.html) alla dashboard (console.html): qui si decide la scena e
+   si comandano i motori; la dashboard (js/console.js, _racconto) scrive
+   i testi e compone la dashboard pezzo per pezzo, la tavola resta nera
+   fino alla scena 8. Figma "Lab Sintesi - Design Interfaccia", section
+   ONBOARDING, frame ONBOARDING 0–8 (1512 × 982).
+     attesa        scena 0, standby. Il tasto DEBUG (MIDI.TASTI.AVVIA)
+                   avvia l'onboarding. I fader di Homo sapiens non entrano
+                   nel sistema: al rilascio i motori li riportano indietro.
+     onboarding    scene 1–8, a tempo (ONBOARDING.SCENE_MS). Per tutta la
+                   durata i fader li comanda la seduta (midi.onda e, per la
+                   dashboard, forzati()): restano a 50 e si muovono solo
+                   quando la scena lo dice (SCENE[].fader); se una mano li
+                   sposta, i motori li riportano dove li vuole la seduta.
+                     1 benvenuto · 2–3 compaiono i binari, poi le cappe di
+                     Homo sapiens e di Canis lupus · 4–5 Homo sapiens: nomi,
+                     poi i suoi fader salgono · 6–7 Canis lupus, idem ·
+                     8 Lessinia: la tavola si accende (solo base e legenda)
+                   DEBUG durante l'onboarding lo salta. Finita la scena 8,
+                   per ora si apre la negoziazione (i passi successivi del
+                   Figma non ci sono ancora).
      negoziazione  i fader muovono il sistema. Il tasto di chiusura
                    (MIDI.TASTI.CONCLUDI) chiude la seduta.
-     conclusa      avviso "in stampa"; dopo SEDUTA.RITORNO_MS si azzera
-                   la seduta e si torna in attesa.
+     conclusa      avviso "in stampa" sulla dashboard; dopo SEDUTA.RITORNO_MS
+                   si azzera la seduta e si torna in attesa.
    I tasti della BCF2000 sono on/off: ogni messaggio vale come una
    pressione, e la spia la decide la tavola (accesa = tasto da premere).
    Modalità di lavoro per staff (tasto MIDI.TASTI.STAFF, "Gruppo 4 · staff
@@ -50,44 +37,24 @@
 (function (DN) {
   'use strict';
 
-  const TESTI = {
-    // passo 0 dell'onboarding
-    attesa: {
-      titolo: 'IN ATTESA',
-      righe: ['Seduta non aperta.', 'Le parti non sono state convocate.'],
-      pallino: true
-    },
-    conclusa: {
-      titolo: 'IN STAMPA',
-      righe: ['La negoziazione è chiusa ed è in stato di stampa.', 'Grazie per aver partecipato alla seduta.'],
-      pallino: true
-    }
+  /* scene dell'onboarding (i testi stanno nella dashboard, console.js).
+     fader: dove vanno i fader all'inizio della scena, per fila (umano =
+     Homo sapiens, lupo = Canis lupus); senza, restano dove sono.
+     impulso: la fila sale a IMPULSO_PICCO, resta e torna a 50 dentro la
+     scena [19/12/2026: prima saliva a 100 e tornava alla scena dopo, troppo
+     netto e troppo lungo] */
+  const SCENE = {
+    o1: { fader: { umano: 50, lupo: 50 } },   // da qui i fader li tiene la seduta
+    o2v: {},              // [19/12/2026] prima della scena 2: solo i binari, vuoti (ONBOARDING.BINARI_VUOTI_MS)
+    o2: {},
+    o3: {},
+    o4: {},
+    o5: { impulso: 'umano' },
+    o6: {},
+    o7: { impulso: 'lupo' },
+    o8: { tavola: true }   // la tavola si accende: base e legenda
   };
-
-  /* onboarding, passi 1–5: titolo e righe, una alla volta. Ogni passo dura
-     almeno ONBOARDING.PASSI_MS[k] (l'ultima riga resta fino ad allora).
-     attesa: { indice della riga: parametro di ONBOARDING }. Finito il testo
-     di quella riga si aspetta ancora quel tempo: passo 2 il gesto su
-     ALLEVARE (ATTESA_GESTO_MS), passo 4 la manopola (ATTESA_FOGLIO_MS).
-     Per ora né il fader né la manopola si ascoltano: l'attesa scade sempre */
-  const PASSI = [
-    { titolo: 'APPELLO DELLE PARTI', appello: true,
-      // un riquadro per riga; luce: i nomi accesi nel pannello
-      righe: ['Convocata la parte: Homo sapiens.', 'Convocata la parte: Canis lupus.', 'Presenti alla seduta: due specie.'],
-      luce: ['Homo sapiens', 'Canis lupus', null] },
-    { titolo: 'CHI MUOVE', gesto: 'allevare',
-      righe: ['Spostare ALLEVARE.', 'Canis lupus risponde. Ogni risposta è registrata.'],
-      attesa: { 0: 'ATTESA_GESTO_MS' } },   // tempi massimi: il passo va avanti col gesto
-    { titolo: 'LE NECESSITÀ', ritorno: 'allevare',
-      righe: ['Ogni gesto sposta le necessità delle due specie.'] },
-    { titolo: 'I TRE FOGLI DELLA TAVOLA',
-      righe: ['Ruotare la manopola.', 'Il territorio, come lo lasciano le azioni.', 'Dove passano le due specie.', 'Dove le presenze si toccano.'],
-      attesa: { 0: 'ATTESA_FOGLIO_MS', 1: 'ATTESA_FOGLIO_MS', 2: 'ATTESA_FOGLIO_MS' } },
-    { titolo: 'CHIUSURA DEL PROTOCOLLO',
-      righe: ['La seduta si conclude con il tasto STAMPA: le scelte della seduta sono consegnate in un verbale stampato.', 'La seduta è aperta.'] }
-  ];
-
-  const RIQUADRO_MS = 250;   // appello: un riquadro sparisce e compare il successivo
+  const SEQUENZA = Object.keys(SCENE);
 
   class Seduta {
     constructor(app, cfg) {
@@ -96,7 +63,8 @@
       this.O = Object.assign({ TESTO_MIN_MS: 2500, TESTO_BASE_MS: 1000, TESTO_MS_CARATTERE: 55, ATTESA_GESTO_MS: 8000, ATTESA_FOGLIO_MS: 3500,
         ONDA_CICLI: 1, APPELLO_PICCO: 75, APPELLO_FILA_MS: 2000, APPELLO_PAUSA_MS: 500, APPELLO_SCATTO_MS: 400,
         GESTO_MIN: 15, ALLEVARE_DEMO: 75, DEMO_MS: 900, RITORNO_ALLEVARE_MS: 2000,
-        PASSI_MS: [4000, 3000, 5000, 6000, 3000] }, cfg.ONBOARDING || {});
+        SCENE_MS: [0, 3500, 1500, 2500, 2000, 2700, 2000, 2700, 6000], FADER_SU: 100, FADER_CORSA_MS: 900,
+        IMPULSO_PICCO: 100, IMPULSO_SCATTO_MS: 700, IMPULSO_MS: 2200, BINARI_VUOTI_MS: 900 }, cfg.ONBOARDING || {});
       this.el = document.getElementById('seduta');
       this.titolo = this.el.querySelector('.seduta-t');
       this.righe = this.el.querySelectorAll('.seduta-r');
@@ -113,7 +81,9 @@
       bus.on('hold', (id) => { if (this._ascolta) this._ascolta.hold(id); });
       bus.on('release', (id) => { if (this._ascolta) this._ascolta.release(id); });
       this.stato = null;
-      this.passo = 0;           // passo dell'onboarding (1–5), 0 fuori dall'onboarding
+      this.passo = 0;           // passi dopo la scena 8 (da ricollegare), 0 fuori
+      this.scenaId = null;      // scena dell'onboarding ('o1'…'o8', SCENE), null fuori dall'onboarding
+      this.fila = null;         // fader comandati: { da: [], a: [], t0 } per posizione sulla console
       this.lavoro = false;      // modalità di lavoro per staff (seduta aperta senza onboarding)
       this.avviso = document.getElementById('staff');
       this.timerAvviso = null;
@@ -140,7 +110,7 @@
       if (this.stato === 'attesa') {
         this.app.reset();
         this._vai('onboarding');
-        this._passo(1);
+        this._scena(0);
       } else if (this.stato === 'onboarding') {
         this._apri();
       } else this._luci();
@@ -175,72 +145,88 @@
       return Math.max(O.TESTO_MIN_MS, O.TESTO_BASE_MS + O.TESTO_MS_CARATTERE * t.length);
     }
 
-    /* tempo di ogni riga di un passo (testo più eventuale attesa). Appello:
-       ogni riquadro dura almeno quanto il movimento della sua fila */
-    _tempi(P) {
-      const t = P.righe.map((r, i) => this.durataRiga(r) + (P.attesa && P.attesa[i] ? this.O[P.attesa[i]] || 0 : 0));
-      if (P.appello) {
-        const O = this.O, F = O.APPELLO_FILA_MS, p = O.APPELLO_PAUSA_MS;
-        t[0] = Math.max(t[0], this._ondaMS() + p + F + p);   // onda, poi Homo sapiens
-        t[1] = Math.max(t[1], RIQUADRO_MS + F + p);           // Canis lupus
-      }
-      return t;
+    /* scena attuale per la dashboard e la tavola: 'attesa', 'o1'…'o8',
+       'conclusa', null in negoziazione */
+    get scena() {
+      if (this.stato === 'onboarding') return this.scenaId;
+      return this.stato === 'attesa' || this.stato === 'conclusa' ? this.stato : null;
     }
 
-    /* durata dei passi 1–5, in ms */
-    durate() {
-      return PASSI.map((P, k) => Math.max(this._tempi(P).reduce((a, b) => a + b, 0), this.O.PASSI_MS[k] || 0));
+    /* una scena (i = posizione in SEQUENZA): fader, tavola, poi la scena dopo
+       a tempo. Durate: SCENE_MS[numero della scena]; o2v: BINARI_VUOTI_MS */
+    _scena(i) {
+      const id = SEQUENZA[i];
+      this.scenaId = id;
+      const S = SCENE[id];
+      if (S.fader) this._fila(S.fader);
+      if (S.impulso) this._impulso(S.impulso);
+      this._tavola(!!S.tavola);
+      document.body.dataset.scena = this.scena || '';
+      const ms = id === 'o2v' ? this.O.BINARI_VUOTI_MS : this.O.SCENE_MS[+id.slice(1)] || 3000;
+      this._dopo(ms, () => (i + 1 < SEQUENZA.length ? this._scena(i + 1) : this._apri()));
     }
 
-    /* ---- passo 1, appello: tempi e posizioni dei fader ---------------------
-       ordine dei fader come sulla BCF2000 (midi.ordine); fila 0 = Homo
-       sapiens, 1 = Canis lupus */
+    /* la tavola durante l'onboarding: spenta, poi (scena 8) solo base e legenda */
+    _tavola(accesa) {
+      const R = this.app.renderer;
+      if (R && R.base !== (this.stato === 'onboarding')) { R.base = this.stato === 'onboarding'; R._livelloMostrato = 0; }
+      document.body.classList.toggle('tavola-accesa', accesa);
+    }
+
+    /* ---- fader comandati dalla seduta --------------------------------------
+       ordine dei fader come sulla BCF2000 (midi.ordine). meta: { umano, lupo }
+       con 'SU' (FADER_SU) o un valore; gli altri restano dove sono. La corsa
+       dura FADER_CORSA_MS, parte e arriva piano */
     _ordine() { return this.app.midi ? this.app.midi.ordine : this.app.bus.ids; }
-    _ondaMS() { return (this._ordine().length - 1) * this.C.ONDA_SFALSAMENTO_MS + this.O.ONDA_CICLI * this.C.ONDA_PERIODO_MS; }
-    /* partenza delle due file: Homo sapiens dopo l'onda, Canis lupus quando
-       compare il suo riquadro */
-    _fileDa(P) {
-      const tempi = this._tempi(P);
-      return [this._ondaMS() + this.O.APPELLO_PAUSA_MS, tempi[0] + RIQUADRO_MS];
-    }
-
-    _appello(P) {
-      const C = this.C, O = this.O, ordine = this._ordine(), bus = this.app.bus;
-      const corsa = O.ONDA_CICLI * C.ONDA_PERIODO_MS, t0 = performance.now();
-      const da = this._fileDa(P), S = O.APPELLO_SCATTO_MS, F = O.APPELLO_FILA_MS;
-      // posizione del fader k all'istante: onda (sinusoide attorno a 50, cicli
-      // interi: parte e finisce a 50), poi lo scatto della sua fila: sale in
-      // S ms, resta in alto, torna in S ms (APPELLO_SCATTO_MS)
+    _fila(meta) {
+      const O = this.O, bus = this.app.bus, ordine = this._ordine(), now = performance.now();
+      const ora = ordine.map((id, k) => (this.posizione ? this.posizione(k) : 50));
+      const a = ordine.map((id, k) => {
+        const v = meta[bus.manovrabile(id) ? 'umano' : 'lupo'];
+        return v === undefined ? ora[k] : v === 'SU' ? O.FADER_SU : v;
+      });
+      this.fila = { da: ora, a, t0: now };
+      const F = this.fila;
       this._comanda((k) => {
-        const t = performance.now() - t0, tau = t - k * C.ONDA_SFALSAMENTO_MS;
-        if (tau > 0 && tau < corsa) return 50 + C.ONDA_AMPIEZZA * Math.sin(2 * Math.PI * tau / C.ONDA_PERIODO_MS);
-        const u = t - da[bus.manovrabile(ordine[k]) ? 0 : 1];
-        if (u <= 0 || u >= F) return 50;
-        const e = Math.min(1, u / S, (F - u) / S);
-        return 50 + (O.APPELLO_PICCO - 50) * e * e * (3 - 2 * e);   // parte e arriva piano
-      }, da[1] + F);
+        const e = Math.min(1, (performance.now() - F.t0) / O.FADER_CORSA_MS);
+        return F.da[k] + (F.a[k] - F.da[k]) * e * e * (3 - 2 * e);
+      }, 0, (k) => F.a[k]);   // ai motori solo l'arrivo
     }
 
-    /* cambio di riquadro: quello vecchio sparisce, compare il nuovo */
-    _riquadro(fn) {
-      const box = this.el.querySelector('.seduta-box');
-      box.classList.add('cambio');
-      clearTimeout(this.timerRiquadro);
-      this.timerRiquadro = setTimeout(() => { fn(); box.classList.remove('cambio'); }, RIQUADRO_MS);
+    /* impulso di una fila (umano o lupo): sale a IMPULSO_PICCO, resta, torna
+       a 50; tutto in IMPULSO_MS. Le altre file restano a 50.
+       [19/12/2026] Ai motori va solo la meta (PICCO, poi 50 quando inizia la
+       discesa): il motore ci arriva con la sua corsa, continua. Mandargli la
+       corsa animata, 60 posizioni al secondo, lo faceva avanzare a scatti
+       minimi (vedi anche input.js, send). La dashboard invece riceve la corsa
+       animata (salita e discesa in IMPULSO_SCATTO_MS, partono e arrivano piano) */
+    _impulso(fila) {
+      const O = this.O, bus = this.app.bus, ordine = this._ordine(), t0 = performance.now();
+      const S = O.IMPULSO_SCATTO_MS, F = O.IMPULSO_MS;
+      const sua = (k) => (bus.manovrabile(ordine[k]) ? 'umano' : 'lupo') === fila;
+      this.fila = null;
+      this._comanda((k) => {
+        if (!sua(k)) return 50;
+        const u = performance.now() - t0;
+        const e = Math.max(0, Math.min(1, u / S, (F - u) / S));
+        return 50 + (O.IMPULSO_PICCO - 50) * e * e * (3 - 2 * e);
+      }, 0, (k) => (sua(k) && performance.now() - t0 < F - S ? O.IMPULSO_PICCO : 50));
     }
 
-    /* fader comandati dalla seduta per ms: posizione(k) va ai motori
-       (midi.onda) e, attraverso main.js, alla console a schermo */
-    _comanda(posizione, ms) {
+    /* fader comandati dalla seduta: posizione(k) va alla dashboard (main.js,
+       forzati), meta(k) ai motori (midi.onda; senza, anche ai motori la
+       posizione). Con ms se ne rilasciano dopo ms */
+    _comanda(posizione, ms, meta) {
       this.posizione = posizione;
-      if (this.app.midi) this.app.midi.onda = posizione;
+      this.meta = meta || posizione;
+      if (this.app.midi) this.app.midi.onda = this.meta;
       clearTimeout(this.timerFader);
-      this.timerFader = setTimeout(() => this._rilascia(), ms);
+      if (ms) this.timerFader = setTimeout(() => this._rilascia(), ms);
     }
     _rilascia() {
       clearTimeout(this.timerFader);
-      if (this.posizione && this.app.midi && this.app.midi.onda === this.posizione) this.app.midi.fineOnda();
-      this.posizione = null;
+      if (this.posizione && this.app.midi && this.app.midi.onda === this.meta) this.app.midi.fineOnda();
+      this.posizione = null; this.meta = null; this.fila = null;
     }
     /* posizioni comandate in questo momento, per la console a schermo (null se nessuna) */
     forzati() {
@@ -259,30 +245,9 @@
       });
     }
 
-    /* un passo dell'onboarding: le righe una alla volta, poi il passo dopo */
-    _passo(k) {
-      this.passo = k;
-      const P = PASSI[k - 1], tempi = this._tempi(P);
-      this.titolo.textContent = P.titolo;
-      this._luce(null);
-      const scrivi = (i) => {
-        this.righe[0].textContent = P.righe[i];
-        this.righe.forEach((r, j) => { if (j > 0) r.textContent = ''; });
-        if (P.luce) this._luce('#pannello .specie', P.luce[i]);   // nomi delle specie accesi
-      };
-      const dopo = () => (k < PASSI.length ? this._passo(k + 1) : this._apri());
-      if (P.gesto) { this._chiMuove(P, scrivi, dopo); return; }
-      if (P.ritorno) { this._necessita(P, scrivi, dopo); return; }
-      if (P.appello) this._appello(P);
-      const resto = this.durate()[k - 1] - tempi.reduce((a, b) => a + b, 0);   // fino alla durata minima del passo
-      const riga = (i) => {
-        if (P.appello && i > 0) this._riquadro(() => scrivi(i)); else scrivi(i);
-        if (i + 1 < P.righe.length) this._dopo(tempi[i], () => riga(i + 1));
-        else this._dopo(tempi[i] + resto, dopo);
-      };
-      riga(0);
-    }
-
+    /* [19/12/2026] I due passi qui sotto (gesto su ALLEVARE, necessità) vengono
+       dall'onboarding di prima e scrivevano nel riquadro della tavola: non sono
+       nella sequenza. Restano da ricollegare alle scene dopo la 8 */
     /* ---- passo 2, chi muove ------------------------------------------------
        attesa del gesto su ALLEVARE, oppure il motore lo sposta; poi la
        cascata normale dei fader di Canis lupus (simulation.js) */
@@ -382,9 +347,7 @@
        negoziazione aperta */
     _apri() {
       clearTimeout(this.timer);
-      clearTimeout(this.timerRiquadro);
       this._ferma();
-      this.el.querySelector('.seduta-box').classList.remove('cambio');
       this._rilascia();
       if (this.app.midi && this.app.midi.onda) this.app.midi.fineOnda();
       this.app.reset();
@@ -402,20 +365,18 @@
 
     _vai(stato) {
       this.stato = stato;
-      if (stato !== 'onboarding') { this.passo = 0; this._luce(null); this._ferma(); }
+      if (stato !== 'onboarding') { this.passo = 0; this.scenaId = null; this._luce(null); this._ferma(); this._tavola(false); }
       if (stato !== 'negoziazione' && this.lavoro) {      // la modalità di lavoro finisce con la seduta
         this.lavoro = false;
         clearTimeout(this.timerAvviso);
         if (this.avviso) this.avviso.classList.remove('visibile');
       }
-      const t = TESTI[stato];
-      this.el.classList.toggle('visibile', !!t || stato === 'onboarding');
+      // i testi della seduta sono sulla dashboard (console.js): il riquadro
+      // della tavola (#seduta) resta spento
+      this.el.classList.remove('visibile');
       this.el.dataset.stato = stato;
       document.body.dataset.seduta = stato;
-      if (t) {
-        this.titolo.textContent = t.titolo;
-        this.righe.forEach((r, i) => { r.textContent = t.righe[i] || ''; });
-      }
+      document.body.dataset.scena = this.scena || '';
       this._luci();
     }
 

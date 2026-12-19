@@ -132,3 +132,44 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 #servizio button:hover { color: var(--inchiostro); border-color: var(--inchiostro); }
 #servizio button.acceso { color: var(--inchiostro); border-color: var(--inchiostro); }
 .collegamento.attivo { color: #9A9A9A; }
+
+/* =====================================================================
+   Racconto della seduta [19/12/2026, onboarding-narrato]
+   Figma "Lab Sintesi - Design Interfaccia", section ONBOARDING, frame
+   ONBOARDING 0–8. #palco[data-scena] (js/console.js, _racconto): attesa,
+   o1–o8, conclusa; senza data-scena (negoziazione) tutto acceso.
+   Con una scena le parti della dashboard sono spente e si accendono
+   quelle della scena; testi e grafiche cambiano in dissolvenza.
+     o2v    titolo e binari lunghi vuoti, per un momento
+     o2–o3  cappe di Homo sapiens, poi anche di Canis lupus
+     o4–o5  binari corti (come in negoziazione), nomi di Homo sapiens
+     o6–o7  nomi di Canis lupus
+     o8     fascia bassa: linea, nomi, manopola (nessun livello acceso), linee delle coppie
+   ===================================================================== */
+.r-riga { transition: opacity .5s ease; }   /* DISSOLVENZA_MS in js/console.js */
+.r-riga.via { opacity: 0; }
+.r-titolo { line-height: 1.4; }
+
+#palco :is(.p-alto, .p-filo, .p-livtesti, .p-manopola, .p-azione, .p-tacche, .p-nome, .p-coppie, .fader),
+#palco .fader .cappa { transition: opacity .8s ease; }
+#palco .fader .binario { transition: transform .9s ease; }
+
+#palco[data-scena] :is(.p-filo, .p-livtesti, .p-manopola, .p-azione, .p-tacche, .p-nome, .p-coppie, .fader) { opacity: 0; pointer-events: none; }
+/* le sezioni dei livelli hanno già la loro regola di opacità (più forte) */
+#palco[data-scena] .p-alto { opacity: 0 !important; pointer-events: none; }
+
+/* binari e tacche dalla scena 2 */
+#palco:is([data-scena="o2v"], [data-scena="o2"], [data-scena="o3"], [data-scena="o4"], [data-scena="o5"], [data-scena="o6"], [data-scena="o7"], [data-scena="o8"]) :is(.fader, .p-tacche) { opacity: 1; }
+#palco:is([data-scena="o2v"], [data-scena="o2"], [data-scena="o3"], [data-scena="o4"], [data-scena="o5"], [data-scena="o6"], [data-scena="o7"], [data-scena="o8"]) .fader { pointer-events: auto; }
+/* scene 2–3: binari lunghi (Figma Frame 114: 658–851 invece di 696–815), centrati sulla tacca */
+#palco:is([data-scena="o2v"], [data-scena="o2"], [data-scena="o3"]) .fader .binario { transform: scaleY(1.627); }
+/* prima della scena 2 (o2v) binari vuoti; scena 2: le cappe di Canis lupus non ci sono ancora */
+#palco[data-scena="o2v"] .fader .cappa,
+#palco[data-scena="o2"] .fader.lupo .cappa { opacity: 0; }
+/* nomi: Homo sapiens (4–5), Canis lupus (6–7), tutti (8) */
+#palco:is([data-scena="o4"], [data-scena="o5"]) .p-nome.umano,
+#palco:is([data-scena="o6"], [data-scena="o7"]) .p-nome.lupo,
+#palco[data-scena="o8"] :is(.p-nome, .p-filo, .p-manopola, .p-coppie) { opacity: 1; }
+/* scena 8: la manopola c'è ma nessun livello è acceso */
+#palco[data-scena="o8"] .etichetta-livello.attiva { color: var(--spento); }
+#palco[data-scena="o8"] .manopola .tacca.attiva { stroke: var(--spento); }

@@ -212,17 +212,14 @@ button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px
   font-family: var(--silvana); font-size: calc(18 * var(--u)); line-height: 1.45; color: var(--inchiostro); margin: 0;
 }
 
-/* onboarding: il riquadro non scurisce lo schermo; tavola, legenda, radar e
-   pannello si attenuano, e ciò che il passo mostra (.onb-luce) resta acceso.
-   filter e non opacity: le sezioni del pannello usano già l'opacità */
-.seduta[data-stato="onboarding"] { background: transparent; }
-/* appello: un riquadro per specie, il vecchio sparisce prima del nuovo */
-.seduta-box { transition: opacity .25s; }
-.seduta-box.cambio { opacity: 0; }
-#map-wrap, #carta, #pannello > * { transition: filter .6s; }
-body[data-seduta="onboarding"] #map-wrap,
-body[data-seduta="onboarding"] #carta:not(.onb-luce),
-body[data-seduta="onboarding"] #pannello > *:not(.onb-luce) { filter: brightness(0.3); }
+/* attesa e onboarding [19/12/2026, onboarding-narrato]: il racconto è sulla
+   dashboard (console.html). La tavola resta nera finché la seduta non la
+   accende (scena 8: body.tavola-accesa, seduta.js); allora compaiono la
+   mappa di base (render.js, base) e la legenda, senza il livello attivo */
+#stage { transition: opacity 1.6s ease; }
+body[data-seduta="attesa"] #stage,
+body[data-seduta="onboarding"]:not(.tavola-accesa) #stage { opacity: 0; }
+body[data-seduta="onboarding"] #carta :is(.liv-titolo, .liv-descr, .liv-nome) { visibility: hidden; }
 /* modalità di lavoro per staff (js/seduta.js): avviso in alto a sinistra,
    compare e dopo SEDUTA.STAFF_AVVISO_MS si dissolve */
 .staff {

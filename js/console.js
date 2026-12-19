@@ -15,6 +15,14 @@
      delle coppie e AZIONE IN CORSO.
    NOTA COPY: i testi "Lorem ipsum" del Figma restano segnaposto finché il
    copy non è deciso (TESTI, più sotto).
+   [19/12/2026, onboarding-narrato] Racconto della seduta: attesa,
+   onboarding (scene o1–o8) e "in stampa" si raccontano qui, non più sulla
+   tavola. La scena arriva dalla tavola (messaggio 'stato', scena;
+   seduta.js); i testi sono in RACCONTO (Figma, section ONBOARDING, frame
+   ONBOARDING 0–8) e compaiono e spariscono in dissolvenza. Le parti della
+   dashboard (classi p-…, fader .umano / .lupo) si accendono scena per
+   scena: css/console.css, "racconto della seduta". In negoziazione la
+   scena è vuota e la dashboard è tutta accesa.
    ===================================================================== */
 (function (DN) {
   'use strict';
@@ -36,6 +44,38 @@
     azione: {}
   };
   const NOMI_LIVELLO = { 1: 'Territorio', 2: 'Presenze', 3: 'Conflitti' };
+
+  /* racconto della seduta: per scena, [y, testo] di ogni riga (Figma, frame
+     ONBOARDING 0–8: y è il bordo alto del testo; tutto centrato a x 756).
+     sopra e sotto 18, titolo 30 maiuscolo, piede 18 più in basso */
+  const RACCONTO_X = 756;
+  const RACCONTO = {
+    attesa: {
+      titolo: [398, '“CONSOLE D.N.I. 2000” IN ATTESA'],
+      // [19/12/2026] nel Figma "Le parti sono state convocate": corretto con l'autrice
+      sotto: [446, 'Seduta non aperta.<br>Le parti non sono state convocate.'],
+      piede: [606, 'Premere DEBUG sulla console per iniziare.']
+    },
+    o1: {
+      titolo: [398, 'BENVENUTI ALLA SEDUTA'],
+      sotto: [446, 'Le parti sono state convocate.'],
+      piede: [579, 'Avvio introduzione al dispositivo.']
+    },
+    o2: { titolo: [259, 'DUE SPECIE PRESENTI ALLA SEDUTA'] },
+    o4: { sopra: [229, 'Convocata la parte'], titolo: [281, 'HOMO SAPIENS'] },
+    o6: { sopra: [229, 'Convocata la parte'], titolo: [281, 'CANIS LUPUS'] },
+    o8: { sopra: [358, 'Territorio simulato per la negoziazione'], titolo: [396, 'ALTOPIANO DELLA LESSINIA,<br>VENETO (ITALIA)'] },
+    conclusa: {
+      titolo: [398, 'IN STAMPA'],
+      sotto: [446, 'La negoziazione è chiusa ed è in stato di stampa.<br>Grazie per aver partecipato alla seduta.']
+    }
+  };
+  RACCONTO.o2v = RACCONTO.o3 = RACCONTO.o2; RACCONTO.o5 = RACCONTO.o4; RACCONTO.o7 = RACCONTO.o6;   // stesso testo, si muovono i fader
+  const DISSOLVENZA_MS = 500;
+  const FORZATI_MS = 70;
+  // scene in cui una fila sale e torna (seduta.js, _impulso): la dashboard la anima
+  // da sé, con i tempi di config.ONBOARDING, dal momento in cui arriva la scena
+  const IMPULSI = { o5: 'umano', o7: 'lupo' };        // fader comandati dalla seduta: costante della curva che insegue le posizioni   // come .r-riga in css/console.css
 
   /* ---------------- misure del Figma ------------------------------------ */
   // slider: binari verticali, uno ogni 108,576 (Frame 114 a 279, 629)
@@ -79,6 +119,12 @@
     if (parent) parent.appendChild(e);
     return e;
   };
+  // classe cls a tutto ciò che fn aggiunge al palco (parti accese scena per scena)
+  function segna(P, cls, fn) {
+    const n0 = P.children.length;
+    fn();
+    [...P.children].slice(n0).forEach((e) => e.classList.add(cls));
+  }
   const strato = (parent, cls) => mk('svg', { class: 'strato ' + (cls || ''), viewBox: '0 0 1512 982' }, parent);
   // scarto dal passaggio precedente: '+37 km²', '−1'; a scarto zero niente
   const scarto = (d, unita) => (d ? (d > 0 ? '+' : '−') + Math.abs(d) + (unita ? ' ' + unita : '') : '');
@@ -133,6 +179,7 @@
       this.held = m.held || {};
       this.midi = m.midi || '';
       this.seduta = m.seduta || '';
+      this._racconto(m.scena || null);   // attesa, o1–o8, conclusa; null in negoziazione
       this.forzati = m.forzati || null;     // fader comandati dalla seduta (onboarding: onda, appello)
       this.chiusi = new Set(m.chiusi || []);    // onboarding: fader di Homo sapiens che non entrano nel sistema
       this.evidenza = new Set(m.evidenza || []); // onboarding: fader evidenziati
@@ -152,11 +199,11 @@
       defs.innerHTML = '<defs>' +
         '<pattern id="tr-lupo" patternUnits="userSpaceOnUse" width="5.2" height="5.2" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5.2" stroke="#FFFFFF" stroke-width="0.82"/></pattern>' +
         '<pattern id="tr-umano" patternUnits="userSpaceOnUse" width="5.2" height="5.2" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="5.2" stroke="#9A9A9A" stroke-width="0.82"/></pattern>' +
-        '</defs><path d="M-32 629.37H1544" stroke="#979494" stroke-width="0.745"/>';   // linea tra le due metà
+        '</defs><path class="p-filo" d="M-32 629.37H1544" stroke="#979494" stroke-width="0.745"/>';   // linea tra le due metà
 
-      this._buildLivelli(P);
-      this._buildNecessita(P);
+      segna(P, 'p-alto', () => { this._buildLivelli(P); this._buildNecessita(P); });
       this._buildBasso(P);
+      this._buildRacconto(P);
 
       document.getElementById('btn-reset').addEventListener('click', () => this.canale.send({ t: 'reset' }));
       // tasti della seduta, come quelli della console fisica (seduta.js)
@@ -265,20 +312,25 @@
     /* ---------------- metà in basso -------------------------------------- */
     _buildBasso(P) {
       // LIVELLO ATTIVATO e manopola
-      testo(P, 't-sotto', 32, 658, 'LIVELLO ATTIVATO');
-      testo(P, 't-dida', 32, 705, 'Ruota il fader per modificare la visualizzazione delle dashboard', 263);
-      this._manopola(P);
+      segna(P, 'p-livtesti', () => {
+        testo(P, 't-sotto', 32, 658, 'LIVELLO ATTIVATO');
+        testo(P, 't-dida', 32, 705, 'Ruota il fader per modificare la visualizzazione delle dashboard', 263);
+      });
+      segna(P, 'p-manopola', () => this._manopola(P));
 
       // AZIONE IN CORSO
-      testo(P, 't-azione', 1251.78, 659, 'AZIONE IN CORSO');
-      this.azioneEl = testo(P, 't-15', 1251.78, 705, TESTI.azioneVuota, 208.42);
+      segna(P, 'p-azione', () => {
+        testo(P, 't-azione', 1251.78, 659, 'AZIONE IN CORSO');
+        this.azioneEl = testo(P, 't-15', 1251.78, 705, TESTI.azioneVuota, 208.42);
+      });
       this.azioneChiave = '';
 
       // slider: nomi, binari, tacche a metà corsa, cursori
-      const tacche = strato(P, 'tacche');
+      const tacche = strato(P, 'tacche p-tacche');
       this.ordine.forEach((id, k) => {
         const s = this.slider[id], x = FADER.x0 + k * FADER.passo;
-        testo(P, 't-base cx', x, FADER.nomeY, s.nome.charAt(0) + s.nome.slice(1).toLowerCase());
+        const chi = s.manovrabile === false ? 'lupo' : 'umano';
+        testo(P, 't-base cx p-nome ' + chi, x, FADER.nomeY, s.nome.charAt(0) + s.nome.slice(1).toLowerCase());
         const ym = (FADER.alto + FADER.basso) / 2 + 0.7;
         mk('path', { d: `M${x - 24} ${ym}H${x - 16}M${x + 16} ${ym}H${x + 24}` }, tacche);
         this._fader(P, s, x);
@@ -287,7 +339,7 @@
       // linee fisse delle coppie verso Risorse, Spazi, Limiti, Continuità
       // (Figma, Group 455 e Vector 518: stesso ordine dei livelli, così le
       // maschere nere interrompono le linee dove passano sotto un'altra coppia)
-      const L = strato(P, 'linee-coppie');
+      const L = strato(P, 'linee-coppie p-coppie');
       L.innerHTML =
         '<path transform="translate(718 839)" d="M0.375 0V15H108.375M108.375 15V0M108.375 15H522.875"/>' +
         '<rect x="928" y="843" width="14" height="26"/>' +
@@ -296,11 +348,44 @@
         '<path transform="translate(502 839)" d="M0.375 0V61H541.875M541.875 61V0M541.875 61H739.375"/>' +
         '<rect x="1142" y="843" width="20" height="63"/>' +
         '<path transform="translate(392 843)" d="M0.375 0V76H760.375M760.375 76V0M760.375 76H849.375"/>';
-      [['risorse', 846], ['spazi', 866], ['limiti', 890], ['continuita', 911]].forEach(([id, y]) => testo(P, 't-dida', 1252, y, this.nomiNec[id]));
+      [['risorse', 846], ['spazi', 866], ['limiti', 890], ['continuita', 911]].forEach(([id, y]) => testo(P, 't-dida p-coppie', 1252, y, this.nomiNec[id]));
+    }
+
+    /* ---------------- racconto della seduta -------------------------------
+       quattro righe centrate (sopra, titolo, sotto, piede): ognuna cambia in
+       dissolvenza, e solo se cambia il suo testo o la sua altezza */
+    _buildRacconto(P) {
+      const R = box(P, 'racconto');
+      this.righeRacconto = {};
+      [['sopra', 't-base'], ['titolo', 't-sotto'], ['sotto', 't-base'], ['piede', 't-base']].forEach(([nome, cls]) => {
+        const e = testo(R, cls + ' cx r-riga via r-' + nome, RACCONTO_X, 0, '');
+        this.righeRacconto[nome] = { el: e, chiave: '', timer: null };
+      });
+    }
+    _racconto(scena) {
+      if (scena === this.scenaMostrata) return;
+      this.scenaMostrata = scena;
+      this.impulso = IMPULSI[scena] ? { fila: IMPULSI[scena], t0: performance.now() } : null;
+      if (scena) this.palco.dataset.scena = scena; else delete this.palco.dataset.scena;
+      const testi = RACCONTO[scena] || {};
+      for (const nome in this.righeRacconto) {
+        const r = this.righeRacconto[nome], t = testi[nome], chiave = t ? t[0] + '|' + t[1] : '';
+        if (chiave === r.chiave) continue;
+        r.chiave = chiave;
+        const e = r.el, piena = e.innerHTML !== '' && !e.classList.contains('via');
+        e.classList.add('via');
+        clearTimeout(r.timer);
+        r.timer = setTimeout(() => {
+          e.innerHTML = t ? t[1] : '';
+          if (!t) return;
+          e.style.top = UN(t[0]);
+          requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove('via')));
+        }, piena ? DISSOLVENZA_MS : 0);
+      }
     }
 
     _fader(P, s, x) {
-      const f = box(P, 'fader', x - FADER.presa / 2, FADER.alto, FADER.presa, FADER.basso - FADER.alto);
+      const f = box(P, 'fader ' + (s.manovrabile === false ? 'lupo' : 'umano'), x - FADER.presa / 2, FADER.alto, FADER.presa, FADER.basso - FADER.alto);
       f.tabIndex = 0;
       f.setAttribute('role', 'slider');
       f.setAttribute('aria-label', s.nome.charAt(0) + s.nome.slice(1).toLowerCase() + ': 0 = ' + s.sx + ', 100 = ' + s.dx);
@@ -530,6 +615,18 @@
     }
     _tenuto(id) { return id in this.mano || !!this.held[id]; }
 
+    /* onboarding, scene 5 e 7: posizione del fader id nell'impulso della sua
+       fila (stessa curva di seduta.js, _impulso), null se non c'è impulso */
+    _impulso(id, now) {
+      const I = this.impulso;
+      if (!I || (this.slider[id].manovrabile === false ? 'lupo' : 'umano') !== I.fila) return null;
+      const O = this.cfg.ONBOARDING || {}, S = O.IMPULSO_SCATTO_MS || 700, F = O.IMPULSO_MS || 2200, P = O.IMPULSO_PICCO || 100;
+      const u = now - I.t0;
+      if (u >= F) return null;
+      const e = Math.max(0, Math.min(1, u / S, (F - u) / S));
+      return 50 + (P - 50) * e * e * (3 - 2 * e);
+    }
+
     /* posizione da disegnare: la mano, il dito su uno slider bloccato,
        il ritorno in corso, altrimenti il valore del sistema */
     _mostrato(id, now) {
@@ -583,13 +680,25 @@
       }
       // gli slider spinti: la dashboard anima da sé verso la posizione d'arrivo
       // (mete) con la stessa curva della tavola, senza aspettare i valori a scatti
-      const passo = 1 - Math.exp(-Math.min(100, now - (this._tPrec || now)) / this.cfg.TEMPO.CORSA_MS);
+      const dtF = Math.min(100, now - (this._tPrec || now));
+      const passo = 1 - Math.exp(-dtF / this.cfg.TEMPO.CORSA_MS);
+      const passoForz = 1 - Math.exp(-dtF / FORZATI_MS);   // fader comandati dalla seduta
       this._tPrec = now;
       for (const id in this.faders) {
         const f = this.faders[id];
         let v = this._mostrato(id, now);
+        if (this.forzati && id in this.forzati && id in this.finto) v = this.forzati[id];   // la mano sullo schermo non conta
+        const imp = this._impulso(id, now);
+        if (imp !== null) v = imp;
         const meta = this.mete && this.mete[id] !== undefined ? this.mete[id] : v;
-        if (this._tenuto(id) || id in this.finto || this.ritorno[id] || (this.forzati && id in this.forzati) || f.vis === undefined) f.vis = v;
+        if (imp !== null) f.vis = v;
+        else if (this.forzati && id in this.forzati && f.vis !== undefined && !(id in this.mano)) {
+          // fader comandati dalla seduta (onboarding): le posizioni arrivano 25 volte
+          // al secondo; qui si inseguono con una curva morbida, così il cursore scorre
+          f.vis += (v - f.vis) * passoForz;
+          v = f.vis;
+        }
+        else if (this._tenuto(id) || id in this.finto || this.ritorno[id] || f.vis === undefined) f.vis = v;
         else {
           f.vis += (meta - f.vis) * passo;
           if (Math.abs(meta - f.vis) < 0.05) f.vis = meta;
