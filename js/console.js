@@ -127,6 +127,7 @@
   const DISSOLVENZA_MS = 500;
   const FORZATI_MS = 70;
   const RISPONDE_MS = 1200;   // onboarding: quanto resta acceso un fader dopo essersi fermato
+  const AZZERA_MS = 550;      // ritorno a 50 dopo un reset: corsa rapida del cursore, non uno scatto
   // scene in cui una fila sale e torna (seduta.js, _impulso): la dashboard la anima
   // da sé, con i tempi di config.ONBOARDING, dal momento in cui arriva la scena
   const IMPULSI = { o5: 'umano', o7: 'lupo' };        // fader comandati dalla seduta: costante della curva che insegue le posizioni   // come .r-riga in css/console.css
@@ -781,7 +782,16 @@
         f.root.classList.toggle('evidenza', !!this.evidenza && this.evidenza.has(id));
         // onboarding (scene 12–16): il fader che si sta muovendo si accende e
         // resta acceso RISPONDE_MS dopo essersi fermato (css/console.css)
-        if (this._scatta && !(id in this.mano)) { v = f.vis = meta; f.mosso = -1e9; delete this.ritorno[id]; }
+        // reset (tutti a 50): il cursore corre rapido verso la meta con una curva
+        // che rallenta in arrivo, come il motore; durante la corsa non si accende
+        if (this._scatta && !(id in this.mano) && f.last >= 0) { f.azz = { da: f.last, t0: now }; delete this.ritorno[id]; }
+        if (f.azz && id in this.mano) delete f.azz;
+        if (f.azz) {
+          const k = Math.min(1, (now - f.azz.t0) / AZZERA_MS);
+          v = f.vis = f.azz.da + (meta - f.azz.da) * (1 - Math.pow(1 - k, 3));
+          f.mosso = -1e9;
+          if (k >= 1) delete f.azz;
+        }
         else if (f.last >= 0 && (Math.abs(v - f.last) > 0.05 || Math.abs(meta - v) > 0.3)) f.mosso = now;   // f.last −1: primo disegno
         const acceso = !!this.scenaMostrata && now - (f.mosso || -1e9) < RISPONDE_MS;
         f.root.classList.toggle('risponde', acceso);

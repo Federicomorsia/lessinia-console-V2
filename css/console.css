@@ -146,8 +146,8 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
      o2–o3  cappe di Homo sapiens, poi anche di Canis lupus
      o4–o5  binari corti (come in negoziazione), nomi di Homo sapiens
      o6–o7  nomi di Canis lupus
-     o8     fascia bassa: nomi, manopola (nessun livello acceso), linee delle coppie; niente linea di separazione
-     o8–16  la fascia degli slider resta, in --spento [19/12/2026]
+     o8     solo il testo su fondo nero: la fascia degli slider sparisce [19/12/2026]
+     o9–16  la fascia degli slider resta, in --spento [19/12/2026]
      o12–13 ALLEVARE aperto e in bianco (seduta.js, evidenza), poi in
             bianco gli slider che rispondono
      o14–16 in più il pannello NECESSITÀ con il radar (senza il testo di
@@ -166,8 +166,8 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 #palco[data-scena] :is(.p-alto, .p-nec) { opacity: 0 !important; pointer-events: none; }
 
 /* binari e tacche dalla scena 2 */
-#palco:is([data-scena="o2v"], [data-scena="o2"], [data-scena="o3"], [data-scena="o4"], [data-scena="o5"], [data-scena="o6"], [data-scena="o7"], [data-scena="o8"]) :is(.fader, .p-tacche) { opacity: 1; }
-#palco:is([data-scena="o2v"], [data-scena="o2"], [data-scena="o3"], [data-scena="o4"], [data-scena="o5"], [data-scena="o6"], [data-scena="o7"], [data-scena="o8"]) .fader { pointer-events: auto; }
+#palco:is([data-scena="o2v"], [data-scena="o2"], [data-scena="o3"], [data-scena="o4"], [data-scena="o5"], [data-scena="o6"], [data-scena="o7"]) :is(.fader, .p-tacche) { opacity: 1; }
+#palco:is([data-scena="o2v"], [data-scena="o2"], [data-scena="o3"], [data-scena="o4"], [data-scena="o5"], [data-scena="o6"], [data-scena="o7"]) .fader { pointer-events: auto; }
 /* scene 2–3: binari lunghi (Figma Frame 114: 658–851 invece di 696–815), centrati sulla tacca */
 #palco:is([data-scena="o2v"], [data-scena="o2"], [data-scena="o3"]) .fader .binario { transform: scaleY(1.627); }
 /* prima della scena 2 (o2v) binari vuoti; scena 2: le cappe di Canis lupus non ci sono ancora */
@@ -182,7 +182,7 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
    Si accendono in bianco solo: il fader aperto e quelli che rispondono
    (12–16, js/console.js: evidenza, risponde, nome .acceso); i nomi delle
    necessità quando c'è il pannello NECESSITÀ (14–16) */
-#palco:is([data-scena="o8"], [data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"], [data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) :is(.fader, .p-tacche, .p-nome, .p-manopola, .p-coppie) { opacity: 1; }
+#palco:is([data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"], [data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) :is(.fader, .p-tacche, .p-nome, .p-manopola, .p-coppie) { opacity: 1; }
 #palco:is([data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) .fader { pointer-events: auto; }
 #palco[data-scena] .fader .binario, #palco[data-scena] .fader .cappa { transition: opacity .8s ease, background-color .5s ease, transform .9s ease; }
 #palco[data-scena] :is(.p-nome, .t-dida.p-coppie) { transition: opacity .8s ease, color .5s ease; }

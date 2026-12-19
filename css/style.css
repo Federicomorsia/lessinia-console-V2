@@ -78,6 +78,12 @@ body:not([data-livello="3"]) #carta .leg-conflitti > * { opacity: 0.7; }
 body:not([data-livello="3"]) #carta .leg-conflitti .segno-pieno { fill: #212121; }
 body:not([data-livello="3"]) #carta .leg-conflitti .segni { stroke: #212121; }
 body:not([data-livello="3"]) #carta .leg-conflitti text { fill: #383838; }
+/* presenze (Canis lupus, Homo sapiens): al livello 1 (territorio) spente
+   come le voci dei conflitti fuori dal livello 3 */
+#carta .leg-presenze > * { transition: opacity .5s, fill .5s, stroke .5s; }
+body[data-livello="1"] #carta .leg-presenze > * { opacity: 0.7; }
+body[data-livello="1"] #carta .leg-presenze rect { fill: #212121; stroke: #212121; }
+body[data-livello="1"] #carta .leg-presenze text { fill: #383838; }
 
 /* radar e pannello passano alla dashboard (console.html): nella tavola restano
    nascosti finché js/ui.js li costruisce e ne calcola i numeri (ramo Doppia-interfaccia) */

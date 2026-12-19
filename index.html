@@ -54,11 +54,14 @@
 					<g id="legenda" class="leg">
 						<text class="leg-titolo" x="40" y="284.5">LEGENDA</text>
 
-						<!-- presenze: tratteggi come sulla mappa (nel Figma sono campioni pieni) -->
-						<rect x="41" y="342" width="54" height="19" fill="url(#tr-lupo)" stroke="#FFFFFF" stroke-width="1" />
-						<text class="voce" x="124" y="351.5">Canis lupus</text>
-						<rect x="41" y="375" width="54" height="19" fill="url(#tr-umano)" stroke="#9A9A9A" stroke-width="0.82" />
-						<text class="voce" x="124" y="385">Homo sapiens</text>
+						<!-- presenze: tratteggi come sulla mappa (nel Figma sono campioni pieni);
+						     spente al livello 1, come i conflitti ai livelli 1 e 2 (css/style.css, .leg-presenze) -->
+						<g class="leg-presenze">
+							<rect x="41" y="342" width="54" height="19" fill="url(#tr-lupo)" stroke="#FFFFFF" stroke-width="1" />
+							<text class="voce" x="124" y="351.5">Canis lupus</text>
+							<rect x="41" y="375" width="54" height="19" fill="url(#tr-umano)" stroke="#9A9A9A" stroke-width="0.82" />
+							<text class="voce" x="124" y="385">Homo sapiens</text>
+						</g>
 
 						<!-- collegamenti e strutture -->
 						<path d="M41 464H97" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />

@@ -43,13 +43,13 @@
     app.renderer.u = unita();
     app.renderer.eventi = app.eventi;
     app.reset = () => app.bus.reset();
-    app.azzerati = 0;   // reset contati: la dashboard porta gli slider a 50 di scatto (console.js)
+    app.azzerati = 0;   // reset contati: la dashboard porta gli slider a 50 con una corsa rapida (console.js)
     app.bus.on('reset', () => { app.azzerati++; });
     // livello della tavola (1 territorio, 2 presenze, 3 conflitti): console, tasti 1/2/3, seriale
     app.setLivello = (n) => {
       n = Math.round(+n);
       if (n >= 1 && n <= 3) app.renderer.livello = n;
-      document.body.dataset.livello = app.renderer.livello || 3;   // colonna sinistra: nome del livello, legenda dei conflitti (css/style.css)
+      document.body.dataset.livello = app.renderer.livello || 3;   // colonna sinistra: nome del livello, legenda delle presenze e dei conflitti (css/style.css)
     };
     app.setLivello(app.renderer.livello || 3);
     app.ui = new DN.ui.UI(app);
