@@ -46,8 +46,9 @@
   const NOMI_LIVELLO = { 1: 'Territorio', 2: 'Presenze', 3: 'Conflitti' };
 
   /* racconto della seduta: per scena, [y, testo] di ogni riga (Figma, frame
-     ONBOARDING 0–8: y è il bordo alto del testo; tutto centrato a x 756).
-     sopra e sotto 18, titolo 30 maiuscolo, piede 18 più in basso */
+     ONBOARDING 0–16: y è il bordo alto del testo; centrato a x 756, o a x se
+     c'è il terzo valore). sopra e sotto 18, titolo 30 maiuscolo, piede 18 più
+     in basso */
   const RACCONTO_X = 756;
   const RACCONTO = {
     attesa: {
@@ -65,6 +66,27 @@
     o4: { sopra: [229, 'Convocata la parte'], titolo: [281, 'HOMO SAPIENS'] },
     o6: { sopra: [229, 'Convocata la parte'], titolo: [281, 'CANIS LUPUS'] },
     o8: { sopra: [358, 'Territorio simulato per la negoziazione'], titolo: [396, 'ALTOPIANO DELLA LESSINIA,<br>VENETO (ITALIA)'] },
+    // [19/12/2026] frame 9–16. Refusi del Figma corretti con l'autrice
+    // ("Impostre", "un'effetto", "NECESSITA'", "Homo Sapiens / Canis Lupus").
+    // 9–11: "fanno delle scelte" diventa "agiscono", per non attribuire ai
+    // lupi una scelta deliberata (CLAUDE.md §0.3); deciso con l'autrice
+    o9: { titolo: [259, 'LE DUE SPECIE AGISCONO'] },
+    o10: { titolo: [259, 'LE DUE SPECIE AGISCONO'], sotto: [346, 'E ogni azione ha delle conseguenze sul territorio e sulle altre specie che lo abitano.'] },
+    o11: {
+      titolo: [259, 'LE DUE SPECIE AGISCONO'],
+      sotto: [346, 'E ogni azione ha delle conseguenze sul territorio e sulle altre specie che lo abitano.'],
+      piede: [437, 'Ma Homo sapiens non può intervenire sulle azioni<br>dell’altra specie seduta al tavolo, Canis lupus.']
+    },
+    o12: { titolo: [259, 'INTERAZIONE CON IL DISPOSITIVO'], sotto: [346, 'Imposta quanto Homo sapiens va ad ALLEVARE sul territorio.'] },
+    o13: { titolo: [259, 'DOPO L’AZIONE DELL’UTENTE'], sotto: [346, 'Il dispositivo elabora la risposta dell’altra specie e, dove necessario, della propria.'] },
+    // 14–16: a sinistra, il pannello NECESSITÀ occupa la metà destra (centro 432)
+    o14: { titolo: [259, 'LE NECESSITÀ DELLE SPECIE', 432], sotto: [346, 'A ogni azione corrisponde un effetto sulla soddisfazione di entrambe le specie.', 432] },
+    o15: {
+      titolo: [259, 'LE NECESSITÀ DELLE SPECIE', 432],
+      sotto: [346, 'A ogni azione corrisponde un effetto sulla soddisfazione di entrambe le specie.', 432],
+      piede: [439, 'Compiere una scelta per ABITARE e osservare il radar.', 432]
+    },
+    o16: { titolo: [259, 'LE NECESSITÀ DELLE SPECIE', 432], sotto: [346, 'Se un valore raggiunge una quota critica, il sistema la segnala.', 432] },
     conclusa: {
       titolo: [398, 'IN STAMPA'],
       sotto: [446, 'La negoziazione è chiusa ed è in stato di stampa.<br>Grazie per aver partecipato alla seduta.']
@@ -73,6 +95,7 @@
   RACCONTO.o2v = RACCONTO.o3 = RACCONTO.o2; RACCONTO.o5 = RACCONTO.o4; RACCONTO.o7 = RACCONTO.o6;   // stesso testo, si muovono i fader
   const DISSOLVENZA_MS = 500;
   const FORZATI_MS = 70;
+  const RISPONDE_MS = 1200;   // onboarding: quanto resta acceso un fader dopo essersi fermato
   // scene in cui una fila sale e torna (seduta.js, _impulso): la dashboard la anima
   // da sé, con i tempi di config.ONBOARDING, dal momento in cui arriva la scena
   const IMPULSI = { o5: 'umano', o7: 'lupo' };        // fader comandati dalla seduta: costante della curva che insegue le posizioni   // come .r-riga in css/console.css
@@ -183,6 +206,9 @@
       this.forzati = m.forzati || null;     // fader comandati dalla seduta (onboarding: onda, appello)
       this.chiusi = new Set(m.chiusi || []);    // onboarding: fader di Homo sapiens che non entrano nel sistema
       this.evidenza = new Set(m.evidenza || []); // onboarding: fader evidenziati
+      // [19/12/2026] reset della tavola (bus.reset, contato in main.js): gli
+      // slider della dashboard vanno a 50 di scatto, senza corsa
+      if (m.azzerati !== undefined && m.azzerati !== this.azzerati) { if (this.azzerati !== undefined) this._scatta = true; this.azzerati = m.azzerati; }
       // il livello cambiato altrove (encoder, tasti sulla tavola, seriale): la manopola si gira da sola
       if (m.livello && !this.trascinaLivello && performance.now() - this.livelloGesto > ECO_LIVELLO_MS) this._mostraLivello(m.livello);
       if (m.pannello) this._pannello(m.pannello);
@@ -201,7 +227,8 @@
         '<pattern id="tr-umano" patternUnits="userSpaceOnUse" width="5.2" height="5.2" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="5.2" stroke="#9A9A9A" stroke-width="0.82"/></pattern>' +
         '</defs><path class="p-filo" d="M-32 629.37H1544" stroke="#979494" stroke-width="0.745"/>';   // linea tra le due metà
 
-      segna(P, 'p-alto', () => { this._buildLivelli(P); this._buildNecessita(P); });
+      segna(P, 'p-alto', () => this._buildLivelli(P));
+      segna(P, 'p-nec', () => this._buildNecessita(P));   // onboarding: si accende da sola (scene 14–16)
       this._buildBasso(P);
       this._buildRacconto(P);
 
@@ -269,7 +296,7 @@
     /* ---------------- NECESSITÀ e radar (in alto a destra) --------------- */
     _buildNecessita(P) {
       testo(P, 't-titolo', 883.87, 22.65, 'Necessità');
-      testo(P, 't-base', 886, 112, TESTI.necessita, 422);
+      testo(P, 't-base p-nec-testo', 886, 112, TESTI.necessita, 422);
 
       const R = strato(P);
       mk('path', { class: 'asse', d: 'M933 391H1425' }, R);
@@ -330,10 +357,11 @@
       this.ordine.forEach((id, k) => {
         const s = this.slider[id], x = FADER.x0 + k * FADER.passo;
         const chi = s.manovrabile === false ? 'lupo' : 'umano';
-        testo(P, 't-base cx p-nome ' + chi, x, FADER.nomeY, s.nome.charAt(0) + s.nome.slice(1).toLowerCase());
+        const nome = testo(P, 't-base cx p-nome ' + chi, x, FADER.nomeY, s.nome.charAt(0) + s.nome.slice(1).toLowerCase());
         const ym = (FADER.alto + FADER.basso) / 2 + 0.7;
         mk('path', { d: `M${x - 24} ${ym}H${x - 16}M${x + 16} ${ym}H${x + 24}` }, tacche);
         this._fader(P, s, x);
+        this.faders[s.id].nome = nome;   // onboarding: il nome si accende col suo fader
       });
 
       // linee fisse delle coppie verso Risorse, Spazi, Limiti, Continuità
@@ -369,7 +397,7 @@
       if (scena) this.palco.dataset.scena = scena; else delete this.palco.dataset.scena;
       const testi = RACCONTO[scena] || {};
       for (const nome in this.righeRacconto) {
-        const r = this.righeRacconto[nome], t = testi[nome], chiave = t ? t[0] + '|' + t[1] : '';
+        const r = this.righeRacconto[nome], t = testi[nome], chiave = t ? t.join('|') : '';
         if (chiave === r.chiave) continue;
         r.chiave = chiave;
         const e = r.el, piena = e.innerHTML !== '' && !e.classList.contains('via');
@@ -379,6 +407,7 @@
           e.innerHTML = t ? t[1] : '';
           if (!t) return;
           e.style.top = UN(t[0]);
+          e.style.left = UN(t[2] || RACCONTO_X);
           requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove('via')));
         }, piena ? DISSOLVENZA_MS : 0);
       }
@@ -453,8 +482,8 @@
       m.setAttribute('aria-valuemin', '1'); m.setAttribute('aria-valuemax', '3');
       m.innerHTML = '<svg viewBox="0 0 92.5652 92.5652" fill="none">' +
         '<path class="tacca" data-n="1" d="M9 46L25 46"/><path class="tacca" data-n="2" d="M46 9L46 25"/><path class="tacca" data-n="3" d="M83 46L67 46"/>' +
-        '<circle cx="46.2826" cy="46.2826" r="45.7826" stroke="white"/>' +
-        '<circle cx="46.2826" cy="46.2826" r="20.7826" fill="#D9D9D9" stroke="white"/></svg>';
+        '<circle class="giro" cx="46.2826" cy="46.2826" r="45.7826"/>' +
+        '<circle class="pomello" cx="46.2826" cy="46.2826" r="20.7826"/></svg>';   // colori in css/console.css
       this.livelloEl.manopola = m;
       this.livelloEl.tacche = [...m.querySelectorAll('.tacca')];
       // trascinamento: destra o su gira in avanti, uno scatto ogni PASSO_PX
@@ -706,12 +735,20 @@
         }
         f.root.classList.toggle('preso', id in this.finto);
         f.root.classList.toggle('evidenza', !!this.evidenza && this.evidenza.has(id));
+        // onboarding (scene 12–16): il fader che si sta muovendo si accende e
+        // resta acceso RISPONDE_MS dopo essersi fermato (css/console.css)
+        if (this._scatta && !(id in this.mano)) { v = f.vis = meta; f.mosso = -1e9; delete this.ritorno[id]; }
+        else if (f.last >= 0 && (Math.abs(v - f.last) > 0.05 || Math.abs(meta - v) > 0.3)) f.mosso = now;   // f.last −1: primo disegno
+        const acceso = !!this.scenaMostrata && now - (f.mosso || -1e9) < RISPONDE_MS;
+        f.root.classList.toggle('risponde', acceso);
+        if (f.nome) f.nome.classList.toggle('acceso', acceso || (!!this.evidenza && this.evidenza.has(id)));
         if (Math.abs(v - f.last) > 0.01) {
           f.cap.style.top = UN(f.corsa * (1 - v / 100));
           f.root.setAttribute('aria-valuenow', Math.round(v));
           f.last = v;
         }
       }
+      this._scatta = false;
     }
   }
 

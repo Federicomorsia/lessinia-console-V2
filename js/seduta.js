@@ -52,9 +52,21 @@
     o5: { impulso: 'umano' },
     o6: {},
     o7: { impulso: 'lupo' },
-    o8: { tavola: true }   // la tavola si accende: base e legenda
+    o8: {},               // la tavola si accende: base e legenda (resta accesa fino alla fine)
+    // [19/12/2026] frame ONBOARDING 9–16: due interazioni. Da o9 i fader non
+    // li comanda più la seduta ma il sistema, come in negoziazione; di Homo
+    // sapiens entra solo quello aperto dalla scena
+    o9: { libera: true },
+    o10: {},
+    o11: {},
+    o12: { gesto: 'allevare' },      // aspetta il gesto (o lo fa il motore), poi subito o13
+    o13: { quiete: true, torna: true },   // la risposta delle altre specie; poi tutti gli slider a 50, di scatto (reset)
+    o14: {},                         // compaiono NECESSITÀ e radar, "in stallo" a 50 (nota nel Figma)
+    o15: { gesto: 'abitare', dopoGesto: true },   // gesto su ABITARE, poi si guarda il radar [19/12/2026: era PRESIDIARE]
+    o16: { critica: true }           // una necessità critica: se non c'è, la provoca il motore
   };
   const SEQUENZA = Object.keys(SCENE);
+  const CRITICA = 30;   // necessità critica sotto questo valore (come ui.js, CRITICA)
 
   class Seduta {
     constructor(app, cfg) {
@@ -62,8 +74,8 @@
       this.C = Object.assign({ ONDA_SFALSAMENTO_MS: 70, ONDA_PERIODO_MS: 600, ONDA_CICLI: 2, ONDA_AMPIEZZA: 45, RITORNO_MS: 4000, STAFF_AVVISO_MS: 5000, ATTIVA: true }, cfg.SEDUTA || {});
       this.O = Object.assign({ TESTO_MIN_MS: 2500, TESTO_BASE_MS: 1000, TESTO_MS_CARATTERE: 55, ATTESA_GESTO_MS: 8000, ATTESA_FOGLIO_MS: 3500,
         ONDA_CICLI: 1, APPELLO_PICCO: 75, APPELLO_FILA_MS: 2000, APPELLO_PAUSA_MS: 500, APPELLO_SCATTO_MS: 400,
-        GESTO_MIN: 15, ALLEVARE_DEMO: 75, DEMO_MS: 900, RITORNO_ALLEVARE_MS: 2000,
-        SCENE_MS: [0, 3500, 1500, 2500, 2000, 2700, 2000, 2700, 6000], FADER_SU: 100, FADER_CORSA_MS: 900,
+        GESTO_MIN: 15, DEMO_VALORE: 75, DEMO_MS: 900,
+        SCENE_MS: [0, 3500, 1500, 2500, 2000, 2700, 2000, 2700, 6000, 3000, 3500, 5000, 0, 4000, 4000, 2500, 6000], FADER_SU: 100, FADER_CORSA_MS: 900,
         IMPULSO_PICCO: 100, IMPULSO_SCATTO_MS: 700, IMPULSO_MS: 2200, BINARI_VUOTI_MS: 900 }, cfg.ONBOARDING || {});
       this.el = document.getElementById('seduta');
       this.titolo = this.el.querySelector('.seduta-t');
@@ -73,7 +85,8 @@
       this.timerRiquadro = null; // cambio di riquadro (appello)
       this.timerPasso = null;   // passo 2: controllo del gesto e della cascata
       this.timerDemo = null;    // passi 2 e 3: il motore muove ALLEVARE
-      this.demoId = null;       // lo slider che il motore sta muovendo
+      this.demoIds = [];        // gli slider che il motore sta muovendo (_motori)
+      this.gestoFatto = null;   // ultimo gesto delle scene interattive: { id, v }
       this.aperti = null;       // onboarding: fader di Homo sapiens che entrano nel sistema
       this.evidenza = [];       // onboarding: fader evidenziati sulla console a schermo
       this._ascolta = null;     // passo 2: { hold(id), release(id) } dal bus
@@ -158,12 +171,19 @@
       const id = SEQUENZA[i];
       this.scenaId = id;
       const S = SCENE[id];
+      if (S.libera) this._rilascia();
       if (S.fader) this._fila(S.fader);
       if (S.impulso) this._impulso(S.impulso);
-      this._tavola(!!S.tavola);
+      this._tavola(i >= SEQUENZA.indexOf('o8'));
       document.body.dataset.scena = this.scena || '';
       const ms = id === 'o2v' ? this.O.BINARI_VUOTI_MS : this.O.SCENE_MS[+id.slice(1)] || 3000;
-      this._dopo(ms, () => (i + 1 < SEQUENZA.length ? this._scena(i + 1) : this._apri()));
+      const dopo = () => (i + 1 < SEQUENZA.length ? this._scena(i + 1) : this._apri());
+      // scene interattive: finiscono quando il gesto e la risposta sono finiti
+      if (S.gesto) this._gesto(S.gesto, () => (S.dopoGesto ? this._quiete(ms, dopo) : dopo()));
+      else if (S.quiete && S.torna) this._quiete(ms, () => { this._ferma(); this.app.reset(); this._quiete(0, dopo); });   // ritorno a 50 di scatto
+      else if (S.quiete) this._quiete(ms, dopo);
+      else if (S.critica) this._critica(ms, dopo);
+      else this._dopo(ms, dopo);
     }
 
     /* la tavola durante l'onboarding: spenta, poi (scena 8) solo base e legenda */
@@ -245,102 +265,93 @@
       });
     }
 
-    /* [19/12/2026] I due passi qui sotto (gesto su ALLEVARE, necessità) vengono
-       dall'onboarding di prima e scrivevano nel riquadro della tavola: non sono
-       nella sequenza. Restano da ricollegare alle scene dopo la 8 */
-    /* ---- passo 2, chi muove ------------------------------------------------
-       attesa del gesto su ALLEVARE, oppure il motore lo sposta; poi la
-       cascata normale dei fader di Canis lupus (simulation.js) */
-    _chiMuove(P, scrivi, dopo) {
-      const O = this.O, id = P.gesto, bus = this.app.bus, sim = this.app.sim;
+    /* ---- interazioni (scene 12–16) ------------------------------------------
+       _gesto: apre lo slider id (solo lui di Homo sapiens entra nel sistema),
+       evidenziato sulla dashboard. Gesto valido: dalla presa al rilascio si
+       sposta di almeno GESTO_MIN. Senza gesto entro ATTESA_GESTO_MS lo sposta
+       il motore a DEMO_VALORE. Poi lo slider si richiude e fatto() */
+    _gesto(id, fatto) {
+      const O = this.O, bus = this.app.bus;
       this.aperti = new Set([id]);
       this.evidenza = [id];
-      this._luceVerbo(id);
-      scrivi(0);
-      const scadenza = performance.now() + this.durataRiga(P.righe[0]) + O.ATTESA_GESTO_MS;
-      let presa = null, risposta = 0;
-      // gesto valido: dalla presa al rilascio ALLEVARE si sposta di almeno GESTO_MIN
+      const scadenza = performance.now() + O.ATTESA_GESTO_MS;
+      let presa = null, finito = false;
+      const risponde = () => {
+        if (finito) return;
+        finito = true;
+        this.aperti = new Set();          // da qui lo slider resta dov'è: risponde il sistema
+        this.evidenza = [];               // sulla dashboard si accendono gli slider che rispondono
+        this._ascolta = null;
+        clearInterval(this.timerPasso); this.timerPasso = null;
+        this.gestoFatto = { id, v: bus.values[id] };
+        fatto();
+      };
       this._ascolta = {
-        hold: (h) => { if (h === id && !risposta && this.aperti.has(id)) presa = bus.values[id]; },
+        hold: (h) => { if (h === id && !finito) presa = bus.values[id]; },
         release: (r) => {
-          if (r !== id || presa == null || risposta) return;
+          if (r !== id || presa == null || finito) return;
           const valido = Math.abs(bus.values[id] - presa) >= O.GESTO_MIN;
           presa = null;
           if (valido) risponde();
         }
       };
-      const risponde = () => {
-        risposta = performance.now();
-        this.aperti = new Set();          // da qui ALLEVARE resta fermo: risponde Canis lupus
-        this._ascolta = null;
-        scrivi(1);
-      };
       clearInterval(this.timerPasso);
       this.timerPasso = setInterval(() => {
-        const ora = performance.now();
-        if (!risposta) {
-          // tempo scaduto (e nessuna mano su ALLEVARE): lo sposta il motore
-          if (ora >= scadenza && !bus.isHeld(id) && !this.timerDemo) this._motore(id, O.ALLEVARE_DEMO, risponde);
-          return;
-        }
-        // fine: la cascata è arrivata e il testo è rimasto il tempo di leggerlo
-        const ferma = !sim._inCorso && !bus.ids.some((j) => bus.isHeld(j));
-        if (ferma && ora - risposta >= this.durataRiga(P.righe[1])) {
+        // tempo scaduto e nessuna mano sullo slider: lo sposta il motore
+        if (!finito && performance.now() >= scadenza && !bus.isHeld(id) && !this.timerDemo) this._motori({ [id]: O.DEMO_VALORE }, risponde);
+      }, 100);
+    }
+
+    /* aspetta che il sistema sia fermo (nessuna cascata, nessuna mano, nessun
+       motore della seduta) e che siano passati almeno minMs; poi fatto() */
+    _quiete(minMs, fatto) {
+      const bus = this.app.bus, sim = this.app.sim, t0 = performance.now();
+      clearInterval(this.timerPasso);
+      this.timerPasso = setInterval(() => {
+        const fermo = !this.timerDemo && !sim._inCorso && !bus.ids.some((j) => bus.isHeld(j));
+        if (fermo && performance.now() - t0 >= minMs) {
           clearInterval(this.timerPasso); this.timerPasso = null;
-          this.aperti = null; this.evidenza = [];
-          dopo();
+          fatto();
         }
       }, 100);
     }
 
-    /* ---- passo 3, le necessità ---------------------------------------------
-       pannello NECESSITÀ e radar accesi; dopo RITORNO_ALLEVARE_MS il motore
-       riporta ALLEVARE a 50 e Canis lupus risponde con la cascata normale */
-    _necessita(P, scrivi, dopo) {
-      const O = this.O, id = P.ritorno, bus = this.app.bus, sim = this.app.sim, t0 = performance.now();
-      // tutto il pannello tranne le sezioni dei livelli (TERRITORIO, PRESENZE,
-      // CONFLITTI), più il radar
-      this._luce('#pannello > :not(.livello), #carta');
-      scrivi(0);
-      let tornato = false;
-      this._dopo(O.RITORNO_ALLEVARE_MS, () => this._motore(id, 50, () => { tornato = true; }));
-      clearInterval(this.timerPasso);
-      this.timerPasso = setInterval(() => {
-        if (!tornato) return;
-        const ferma = !sim._inCorso && !bus.ids.some((j) => bus.isHeld(j));
-        if (ferma && performance.now() - t0 >= this.durataRiga(P.righe[0])) {
-          clearInterval(this.timerPasso); this.timerPasso = null;
-          dopo();
-        }
-      }, 100);
+    /* scena 16: c'è una necessità critica (sotto CRITICA, come ui.js)? Se no,
+       la provoca il motore partendo dal gesto su ABITARE (scena 15): ABITARE
+       va all'estremo nella direzione scelta [19/12/2026, prova in Node: in su
+       Spazi di Canis lupus 25 e Limiti 29, in giù Spazi di Homo sapiens 24].
+       Poi si aspetta la risposta e fatto() */
+    _critica(minMs, fatto) {
+      const r = this.app.sim.result;
+      const critica = ['umano', 'lupo'].some((chi) => Object.values(r[chi]).some((n) => Math.round(n) < CRITICA));
+      this.evidenza = [];
+      if (!critica) {
+        const g = this.gestoFatto, su = !g || g.v >= 50, estremo = su ? 100 : 0;
+        this.evidenza = ['abitare'];
+        this._motori({ abitare: estremo });
+      }
+      this._quiete(minMs, fatto);
     }
 
-    /* il motore porta lo slider id a meta in DEMO_MS, come una mano
-       (sorgente "seduta"): la simulazione risponde come a un gesto */
-    _motore(id, meta, fatto) {
-      const O = this.O, bus = this.app.bus, da = bus.values[id], t0 = performance.now();
+    /* i motori portano gli slider (mete: { id: valore }) dove indicato in
+       DEMO_MS, come una mano (sorgente "seduta"): la simulazione risponde
+       come a un gesto. Tutti insieme: un gesto solo */
+    _motori(mete, fatto) {
+      const O = this.O, bus = this.app.bus, t0 = performance.now();
+      const da = {}; for (const id in mete) da[id] = bus.values[id];
       this.aperti = new Set();            // la mano non interferisce col motore
       this._ascolta = null;
-      this.demoId = id;
+      clearInterval(this.timerDemo);
+      this.demoIds = Object.keys(mete);
       this.timerDemo = setInterval(() => {
         const e = Math.min(1, (performance.now() - t0) / O.DEMO_MS);
-        bus.set(id, da + (meta - da) * e * e * (3 - 2 * e), 'seduta');
+        for (const id in mete) bus.set(id, da[id] + (mete[id] - da[id]) * e * e * (3 - 2 * e), 'seduta');
         if (e < 1) return;
-        clearInterval(this.timerDemo); this.timerDemo = null; this.demoId = null;
-        bus.release(id, 'seduta');
-        fatto();
+        clearInterval(this.timerDemo); this.timerDemo = null;
+        this.demoIds.forEach((id) => bus.release(id, 'seduta'));
+        this.demoIds = [];
+        if (fatto) fatto();
       }, 20);
-    }
-
-    /* evidenza del verbo di uno slider nel pannello NECESSITÀ: nome, valore, barra */
-    _luceVerbo(id) {
-      this._luce(null);
-      const ui = this.app.ui;
-      if (!ui || !ui.colonne) return;
-      ui.colonne.forEach((col) => ['umano', 'lupo'].forEach((chi) => {
-        const o = col[chi];
-        if (o.id === id) [o.nome, o.val, o.barra, o.pieno].forEach((e) => e && e.classList.add('onb-luce'));
-      }));
     }
 
     /* fine dell'onboarding (o salto con DEBUG): fader a 50, seduta azzerata,
@@ -357,7 +368,7 @@
     /* passo 2 interrotto (DEBUG, fine): niente più ascolto né motore */
     _ferma() {
       clearInterval(this.timerPasso); this.timerPasso = null;
-      if (this.timerDemo) { clearInterval(this.timerDemo); this.timerDemo = null; this.app.bus.release(this.demoId, 'seduta'); this.demoId = null; }
+      if (this.timerDemo) { clearInterval(this.timerDemo); this.timerDemo = null; (this.demoIds || []).forEach((id) => this.app.bus.release(id, 'seduta')); this.demoIds = []; }
       this._ascolta = null; this.aperti = null; this.evidenza = [];
     }
 

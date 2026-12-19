@@ -206,8 +206,14 @@
       // numero della scena (0 = attesa, non a tempo). Per rallentare il
       // racconto basta allungare questi valori
       // [19/12/2026] accorciate: 2 → 3 (le due file di cappe) e 4–7 (le due specie)
-      SCENE_MS: [0, 3500, 1500, 2500, 2000, 2700, 2000, 2700, 6000],
-      BINARI_VUOTI_MS: 900,         // prima della scena 2: titolo e binari vuoti, poi le cappe (4 + 4)
+      // [19/12/2026] scene 9–16: nelle interattive il valore è un minimo, la
+      // scena aspetta anche la fine del gesto e della risposta (seduta.js):
+      // 12 attende il gesto (nessun minimo), 13 la risposta e il ritorno di
+      // ALLEVARE a 50, 15 il gesto su ABITARE e la risposta, 16 la risposta
+      // [19/12/2026] tutto un po' più rapido, circa −25% (era 3500, 1500, 2500,
+      // 2000, 2700, 2000, 2700, 6000, 3000, 3500, 5000, 0, 4000, 4000, 2500, 6000)
+      SCENE_MS: [0, 2600, 1100, 1900, 1500, 2400, 1500, 2400, 4500, 2200, 2600, 3800, 0, 2800, 2800, 1500, 4500],
+      BINARI_VUOTI_MS: 700,         // prima della scena 2: titolo e binari vuoti, poi le cappe (4 + 4)
       // scene 5 e 7: la fila della specie convocata sale, resta e torna a 50.
       // I motori ricevono solo la meta e ci arrivano con la loro corsa; la
       // dashboard anima salita e discesa (seduta.js, _impulso)
@@ -228,11 +234,11 @@
       APPELLO_FILA_MS: 2000,        // quanto una fila resta su, salita e discesa comprese (passo 1)
       APPELLO_SCATTO_MS: 400,       // durata della salita e della discesa (passo 1) [17/12/2026: era 120, troppo a scatto]
       APPELLO_PAUSA_MS: 500,        // pausa dopo l'onda e dopo ogni fila (passo 1)
-      ATTESA_GESTO_MS: 8000,        // attesa del gesto su ALLEVARE, dalla fine di "Spostare ALLEVARE." (passo 2) [17/12/2026: era 5000]
-      GESTO_MIN: 15,                // spostamento minimo che vale come gesto, in punti (passo 2)
-      ALLEVARE_DEMO: 75,            // posizione di ALLEVARE se lo muove il motore (passo 2)
-      DEMO_MS: 900,                 // durata della corsa del motore verso ALLEVARE_DEMO (passo 2)
-      RITORNO_ALLEVARE_MS: 2000,    // ritardo prima del ritorno di ALLEVARE a 50 (passo 3)
+      // scene 12 e 15: gesto su ALLEVARE, poi su ABITARE
+      ATTESA_GESTO_MS: 6000,        // attesa del gesto dall'inizio della scena; poi lo slider lo sposta il motore [19/12/2026: era 8000]
+      GESTO_MIN: 15,                // spostamento minimo che vale come gesto, in punti
+      DEMO_VALORE: 75,              // dove il motore porta lo slider se il gesto non arriva [19/12/2026: era ALLEVARE_DEMO]
+      DEMO_MS: 700,                 // durata delle corse del motore (gesto mancato, scena 16) [19/12/2026: era 900]
       ATTESA_FOGLIO_MS: 3500,       // attesa per ogni scatto della manopola, dalla fine del testo del foglio (passo 4)
       SPIA_STAMPA_MS: 2000,         // accensione della spia del tasto STAMPA, MIDI.TASTI.CONCLUDI (passo 5)
       LUPO_TENTATIVI: 3,            // tentativi sui fader di Canis lupus ...

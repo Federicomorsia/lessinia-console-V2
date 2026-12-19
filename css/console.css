@@ -117,6 +117,8 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 .manopola svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .manopola .tacca { stroke: var(--spento); }
 .manopola .tacca.attiva { stroke: var(--inchiostro); }
+.manopola .giro { stroke: var(--inchiostro); }
+.manopola .pomello { fill: #D9D9D9; stroke: var(--inchiostro); }
 .etichetta-livello { color: var(--spento); cursor: pointer; background: none; border: 0; padding: 0; font-family: inherit; font-weight: 300; }
 .etichetta-livello.attiva { color: var(--inchiostro); }
 
@@ -145,18 +147,23 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
      o4–o5  binari corti (come in negoziazione), nomi di Homo sapiens
      o6–o7  nomi di Canis lupus
      o8     fascia bassa: linea, nomi, manopola (nessun livello acceso), linee delle coppie
+     o8–16  la fascia degli slider resta, in --spento [19/12/2026]
+     o12–13 ALLEVARE aperto e in bianco (seduta.js, evidenza), poi in
+            bianco gli slider che rispondono
+     o14–16 in più il pannello NECESSITÀ con il radar (senza il testo di
+            spiegazione), i nomi delle necessità in bianco
    ===================================================================== */
 .r-riga { transition: opacity .5s ease; }   /* DISSOLVENZA_MS in js/console.js */
 .r-riga.via { opacity: 0; }
 .r-titolo { line-height: 1.4; }
 
-#palco :is(.p-alto, .p-filo, .p-livtesti, .p-manopola, .p-azione, .p-tacche, .p-nome, .p-coppie, .fader),
+#palco :is(.p-alto, .p-nec, .p-filo, .p-livtesti, .p-manopola, .p-azione, .p-tacche, .p-nome, .p-coppie, .fader),
 #palco .fader .cappa { transition: opacity .8s ease; }
 #palco .fader .binario { transition: transform .9s ease; }
 
 #palco[data-scena] :is(.p-filo, .p-livtesti, .p-manopola, .p-azione, .p-tacche, .p-nome, .p-coppie, .fader) { opacity: 0; pointer-events: none; }
 /* le sezioni dei livelli hanno già la loro regola di opacità (più forte) */
-#palco[data-scena] .p-alto { opacity: 0 !important; pointer-events: none; }
+#palco[data-scena] :is(.p-alto, .p-nec) { opacity: 0 !important; pointer-events: none; }
 
 /* binari e tacche dalla scena 2 */
 #palco:is([data-scena="o2v"], [data-scena="o2"], [data-scena="o3"], [data-scena="o4"], [data-scena="o5"], [data-scena="o6"], [data-scena="o7"], [data-scena="o8"]) :is(.fader, .p-tacche) { opacity: 1; }
@@ -169,7 +176,31 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 /* nomi: Homo sapiens (4–5), Canis lupus (6–7), tutti (8) */
 #palco:is([data-scena="o4"], [data-scena="o5"]) .p-nome.umano,
 #palco:is([data-scena="o6"], [data-scena="o7"]) .p-nome.lupo,
-#palco[data-scena="o8"] :is(.p-nome, .p-filo, .p-manopola, .p-coppie) { opacity: 1; }
-/* scena 8: la manopola c'è ma nessun livello è acceso */
-#palco[data-scena="o8"] .etichetta-livello.attiva { color: var(--spento); }
-#palco[data-scena="o8"] .manopola .tacca.attiva { stroke: var(--spento); }
+#palco[data-scena="o8"] .p-filo { opacity: 1; }
+
+/* scene 8–16 [19/12/2026]: la fascia degli slider (binari, cappe, tacche,
+   nomi, linee e nomi delle necessità, manopola) c'è sempre, in --spento.
+   Si accendono in bianco solo: il fader aperto e quelli che rispondono
+   (12–16, js/console.js: evidenza, risponde, nome .acceso); i nomi delle
+   necessità quando c'è il pannello NECESSITÀ (14–16) */
+#palco:is([data-scena="o8"], [data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) :is(.fader, .p-tacche, .p-nome, .p-manopola, .p-coppie) { opacity: 1; }
+#palco:is([data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) .fader { pointer-events: auto; }
+#palco[data-scena] .fader .binario, #palco[data-scena] .fader .cappa { transition: opacity .8s ease, background-color .5s ease, transform .9s ease; }
+#palco[data-scena] :is(.p-nome, .t-dida.p-coppie) { transition: opacity .8s ease, color .5s ease; }
+#palco[data-scena] :is(.tacche, .linee-coppie) path { transition: stroke .5s ease; }
+#palco:is([data-scena="o8"], [data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) :is(.fader .binario, .fader .cappa) { background: var(--spento); }
+#palco:is([data-scena="o8"], [data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) :is(.p-nome, .t-dida.p-coppie) { color: var(--spento); }
+#palco:is([data-scena="o8"], [data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) :is(.tacche, .linee-coppie) path { stroke: var(--spento); }
+/* 12–16: fader aperto e fader che rispondono, in bianco */
+#palco:is([data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) .fader:is(.evidenza, .risponde) :is(.binario, .cappa) { background: var(--inchiostro); }
+#palco:is([data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) .p-nome.acceso { color: var(--inchiostro); }
+/* 14–16: con il pannello NECESSITÀ i nomi delle necessità in bianco */
+#palco:is([data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) .t-dida.p-coppie { color: var(--inchiostro); }
+#palco:is([data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) .p-nec { opacity: 1 !important; }
+#palco[data-scena] .p-nec.p-nec-testo { opacity: 0 !important; }
+/* manopola durante l'onboarding: tutta in --spento, cerchi compresi,
+   nessun livello acceso [19/12/2026] */
+#palco[data-scena] .etichetta-livello.attiva { color: var(--spento); }
+#palco[data-scena] .manopola .tacca.attiva { stroke: var(--spento); }
+#palco[data-scena] .manopola .giro { stroke: var(--spento); }
+#palco[data-scena] .manopola .pomello { fill: var(--spento); stroke: var(--spento); }

@@ -43,6 +43,8 @@
     app.renderer.u = unita();
     app.renderer.eventi = app.eventi;
     app.reset = () => app.bus.reset();
+    app.azzerati = 0;   // reset contati: la dashboard porta gli slider a 50 di scatto (console.js)
+    app.bus.on('reset', () => { app.azzerati++; });
     // livello della tavola (1 territorio, 2 presenze, 3 conflitti): console, tasti 1/2/3, seriale
     app.setLivello = (n) => {
       n = Math.round(+n);
@@ -110,7 +112,7 @@
       const contributi = [];
       ids.forEach((j) => (app.sim.contributi[j] || []).forEach((o) => { if (Math.abs(o.c) >= 1) contributi.push([o.da, j, +o.c.toFixed(2)]); }));
       canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, mete: app.sim.mete, held, motion: app.sim.motion, gesti: eta, contributi, livello: app.renderer.livello, midi: app.midi.status, seduta: app.seduta.stato,
-        scena: app.seduta.scena, forzati: app.seduta.forzati(), chiusi: app.seduta.chiusi(), evidenza: app.seduta.evidenza,   // onboarding (seduta.js)
+        scena: app.seduta.scena, forzati: app.seduta.forzati(), chiusi: app.seduta.chiusi(), evidenza: app.seduta.evidenza, azzerati: app.azzerati,   // onboarding (seduta.js)
         pannello: app.ui.pacchetto(now) });   // dati della dashboard (ui.js, pacchetto): ramo Doppia-interfaccia
     };
 
