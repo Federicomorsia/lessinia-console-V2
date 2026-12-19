@@ -133,6 +133,9 @@
       this.held = m.held || {};
       this.midi = m.midi || '';
       this.seduta = m.seduta || '';
+      this.forzati = m.forzati || null;     // fader comandati dalla seduta (onboarding: onda, appello)
+      this.chiusi = new Set(m.chiusi || []);    // onboarding: fader di Homo sapiens che non entrano nel sistema
+      this.evidenza = new Set(m.evidenza || []); // onboarding: fader evidenziati
       // il livello cambiato altrove (encoder, tasti sulla tavola, seriale): la manopola si gira da sola
       if (m.livello && !this.trascinaLivello && performance.now() - this.livelloGesto > ECO_LIVELLO_MS) this._mostraLivello(m.livello);
       if (m.pannello) this._pannello(m.pannello);
@@ -510,7 +513,7 @@
        ================================================================= */
     _set(id, v) {
       v = U.clamp(v, 0, 100);
-      if (this.bloccati.has(id)) { this.finto[id] = v; delete this.ritorno[id]; return; }
+      if (this.bloccati.has(id) || (this.chiusi && this.chiusi.has(id) && !(id in this.mano))) { this.finto[id] = v; delete this.ritorno[id]; return; }
       this.mano[id] = v;
       this.values[id] = v;
       this.canale.send({ t: 'set', id, v });
@@ -531,6 +534,7 @@
        il ritorno in corso, altrimenti il valore del sistema */
     _mostrato(id, now) {
       if (id in this.mano) return this.mano[id];
+      if (this.forzati && id in this.forzati) return this.forzati[id];
       if (id in this.finto) return this.finto[id];
       const r = this.ritorno[id];
       if (r) {
@@ -585,13 +589,14 @@
         const f = this.faders[id];
         let v = this._mostrato(id, now);
         const meta = this.mete && this.mete[id] !== undefined ? this.mete[id] : v;
-        if (this._tenuto(id) || id in this.finto || this.ritorno[id] || f.vis === undefined) f.vis = v;
+        if (this._tenuto(id) || id in this.finto || this.ritorno[id] || (this.forzati && id in this.forzati) || f.vis === undefined) f.vis = v;
         else {
           f.vis += (meta - f.vis) * passo;
           if (Math.abs(meta - f.vis) < 0.05) f.vis = meta;
           v = f.vis;
         }
         f.root.classList.toggle('preso', id in this.finto);
+        f.root.classList.toggle('evidenza', !!this.evidenza && this.evidenza.has(id));
         if (Math.abs(v - f.last) > 0.01) {
           f.cap.style.top = UN(f.corsa * (1 - v / 100));
           f.root.setAttribute('aria-valuenow', Math.round(v));

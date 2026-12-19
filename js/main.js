@@ -76,9 +76,10 @@
       tasto: (nome) => {
         if (nome === 'RESET') { app.reset(); app.midi.luce('RESET', false); }   // come Reset sulla console; la spia resta spenta
         else if (nome === 'AVVIA') app.seduta.avvia();
+        else if (nome === 'STAFF') app.seduta.staff();   // Gruppo 4 · staff only: lavoro senza onboarding
         else app.seduta.concludi();
       },
-      aperta: () => app.seduta.aperta,
+      aperta: (id) => app.seduta.entra(id),
       leggiLivello: () => app.renderer.livello
     }));
     app.collegaMidi = async () => {
@@ -91,7 +92,8 @@
     const canale = new DN.link.Canale((m) => {
       if (!m) return;
       app.consoleVista = performance.now();
-      if (m.t === 'set' && ids.includes(m.id)) app.bus.set(m.id, +m.v, 'console');
+      const chiusi = app.seduta.chiusi();   // onboarding: fader di Homo sapiens che non entrano
+      if (m.t === 'set' && ids.includes(m.id)) { if (!chiusi || !chiusi.includes(m.id)) app.bus.set(m.id, +m.v, 'console'); }
       else if (m.t === 'release' && ids.includes(m.id)) app.bus.release(m.id, 'console');
       else if (m.t === 'reset') app.reset();
       else if (m.t === 'livello') app.setLivello(m.n);
@@ -108,6 +110,7 @@
       const contributi = [];
       ids.forEach((j) => (app.sim.contributi[j] || []).forEach((o) => { if (Math.abs(o.c) >= 1) contributi.push([o.da, j, +o.c.toFixed(2)]); }));
       canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, mete: app.sim.mete, held, motion: app.sim.motion, gesti: eta, contributi, livello: app.renderer.livello, midi: app.midi.status, seduta: app.seduta.stato,
+        forzati: app.seduta.forzati(), chiusi: app.seduta.chiusi(), evidenza: app.seduta.evidenza,   // onboarding (seduta.js)
         pannello: app.ui.pacchetto(now) });   // dati della dashboard (ui.js, pacchetto): ramo Doppia-interfaccia
     };
 

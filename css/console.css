@@ -103,6 +103,10 @@ i { font-style: oblique 12deg; }
 }
 /* Canis lupus non manovrabile: si afferra, ma il gesto non parte verso la tavola */
 .fader.preso .cappa { background: #9A9A9A; }
+/* onboarding (seduta.js): il fader da muovere evidenziato, gli altri attenuati */
+.fader { transition: opacity .3s; }
+body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
+.fader.evidenza .cappa { background: var(--rosso); }
 .linee-coppie path { fill: none; stroke: #2C2C2C; stroke-width: 0.75; }
 .linee-coppie rect { fill: var(--carta); }
 .tacche path { stroke: var(--inchiostro); stroke-width: 0.5; }

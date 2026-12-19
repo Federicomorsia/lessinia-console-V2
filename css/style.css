@@ -186,7 +186,7 @@ button {
 button:hover { background: var(--inchiostro); color: var(--carta); }
 button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px; }
 
-/* ---------- seduta: attesa, allineamento, in stampa (js/seduta.js) ---------- */
+/* ---------- seduta: attesa, onboarding, in stampa (js/seduta.js) ---------- */
 .seduta {
   position: fixed; inset: 0; z-index: 50;
   display: flex; align-items: center; justify-content: center;
@@ -212,8 +212,33 @@ button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px
   font-family: var(--silvana); font-size: calc(18 * var(--u)); line-height: 1.45; color: var(--inchiostro); margin: 0;
 }
 
-/* durante l'allineamento le barre seguono l'onda senza ritardo */
-body[data-seduta="allineamento"] #pannello .barra.pieno { transition: none; }
+/* onboarding: il riquadro non scurisce lo schermo; tavola, legenda, radar e
+   pannello si attenuano, e ciò che il passo mostra (.onb-luce) resta acceso.
+   filter e non opacity: le sezioni del pannello usano già l'opacità */
+.seduta[data-stato="onboarding"] { background: transparent; }
+/* appello: un riquadro per specie, il vecchio sparisce prima del nuovo */
+.seduta-box { transition: opacity .25s; }
+.seduta-box.cambio { opacity: 0; }
+#map-wrap, #carta, #pannello > * { transition: filter .6s; }
+body[data-seduta="onboarding"] #map-wrap,
+body[data-seduta="onboarding"] #carta:not(.onb-luce),
+body[data-seduta="onboarding"] #pannello > *:not(.onb-luce) { filter: brightness(0.3); }
+/* modalità di lavoro per staff (js/seduta.js): avviso in alto a sinistra,
+   compare e dopo SEDUTA.STAFF_AVVISO_MS si dissolve */
+.staff {
+  position: fixed; z-index: 60; top: calc(14 * var(--u)); left: calc(14 * var(--u));
+  background: var(--carta); border: 1.3px solid var(--inchiostro);
+  padding: calc(10 * var(--u)) calc(14 * var(--u)); pointer-events: none;
+}
+.staff { opacity: 0; transition: opacity .8s; }
+.staff.visibile { opacity: 1; transition-duration: .3s; }
+.staff-t { font-family: var(--silvana); font-weight: 800; font-size: calc(18 * var(--u)); color: var(--inchiostro); }
+.staff-r { font-family: var(--silvana); font-size: calc(14 * var(--u)); color: var(--inchiostro); margin-top: calc(2 * var(--u)); }
+
+/* #carta contiene legenda e radar: col radar acceso la legenda resta attenuata
+   (opacità: sul fondo nero equivale alla luminosità) */
+#legenda { transition: opacity .6s; }
+body[data-seduta="onboarding"] #carta.onb-luce #legenda { opacity: 0.3; }
 
 /* frasi delle necessità critiche (ui.js, FRASE): nel quadrante, testo grigio
    senza fondo né cornice; compaiono quando il vertice del radar è rosso */
