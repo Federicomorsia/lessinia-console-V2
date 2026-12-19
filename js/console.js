@@ -87,10 +87,33 @@
       piede: [439, 'Compiere una scelta per ABITARE e osservare il radar.', 432]
     },
     o16: { titolo: [259, 'LE NECESSITÀ DELLE SPECIE', 432], sotto: [346, 'Se un valore raggiunge una quota critica, il sistema la segnala.', 432] },
+    // [19/12/2026] frame 17–20 (refusi del Figma corretti: "cambienti",
+    // punto finale, "ruotare il fader" → la manopola). La 21 è in LIVELLI
+    o17: { titolo: [259, 'TRE LIVELLI DI LETTURA'], sotto: [346, 'Anche la mappa cambia con le interazioni dell’utente.'] },
+    o18: {
+      titolo: [259, 'TRE LIVELLI DI LETTURA'],
+      sotto: [346, 'Anche la mappa cambia con le interazioni dell’utente.'],
+      piede: [398, 'Per rappresentare al meglio il territorio e i suoi cambiamenti,<br>la mappa è esplorabile su tre gradi di approfondimento.']
+    },
+    o20: { titolo: [259, 'TRE LIVELLI DI LETTURA'], sotto: [346, 'Sulla console, ruotare la manopola per iniziare<br>a esplorare i tre livelli della mappa.'] },
     conclusa: {
       titolo: [398, 'IN STAMPA'],
       sotto: [446, 'La negoziazione è chiusa ed è in stato di stampa.<br>Grazie per aver partecipato alla seduta.']
     }
+  };
+  // scena 19: come la 18, più i nomi dei tre livelli, equidistanti attorno a 756
+  RACCONTO.o19 = Object.assign({
+    liv1: [545, 'TERRITORIO', 380], liv2: [545, 'PRESENZE', 756], liv3: [545, 'CONFLITTI', 1132]
+  }, RACCONTO.o18);
+  /* scena 21 (Figma ONBOARDING 21, modello): scheda del livello visualizzato,
+     a destra sopra il radar (centro 1082); a sinistra compare la sua sezione
+     della dashboard. Sotto, quanti livelli sono esplorati (seduta.js, esplorati).
+     I testi sono segnaposto del Figma, da scrivere */
+  const LIVELLI_X = 1082;
+  const LIVELLI = {
+    1: { titolo: 'LIVELLO 1: TERRITORIO', testo: 'Il primo livello' },
+    2: { titolo: 'LIVELLO 2: PRESENZE', testo: 'Il secondo livello' },
+    3: { titolo: 'LIVELLO 3: CONFLITTI', testo: 'Il terzo livello' }
   };
   RACCONTO.o2v = RACCONTO.o3 = RACCONTO.o2; RACCONTO.o5 = RACCONTO.o4; RACCONTO.o7 = RACCONTO.o6;   // stesso testo, si muovono i fader
   const DISSOLVENZA_MS = 500;
@@ -202,15 +225,16 @@
       this.held = m.held || {};
       this.midi = m.midi || '';
       this.seduta = m.seduta || '';
-      this._racconto(m.scena || null);   // attesa, o1–o8, conclusa; null in negoziazione
       this.forzati = m.forzati || null;     // fader comandati dalla seduta (onboarding: onda, appello)
       this.chiusi = new Set(m.chiusi || []);    // onboarding: fader di Homo sapiens che non entrano nel sistema
       this.evidenza = new Set(m.evidenza || []); // onboarding: fader evidenziati
+      this.esplorati = m.esplorati || [];        // onboarding, scena 21: livelli esplorati
       // [19/12/2026] reset della tavola (bus.reset, contato in main.js): gli
       // slider della dashboard vanno a 50 di scatto, senza corsa
       if (m.azzerati !== undefined && m.azzerati !== this.azzerati) { if (this.azzerati !== undefined) this._scatta = true; this.azzerati = m.azzerati; }
       // il livello cambiato altrove (encoder, tasti sulla tavola, seriale): la manopola si gira da sola
       if (m.livello && !this.trascinaLivello && performance.now() - this.livelloGesto > ECO_LIVELLO_MS) this._mostraLivello(m.livello);
+      this._racconto(m.scena || null);   // attesa, o1–o21, conclusa; null in negoziazione (dopo il livello: scena 21)
       if (m.pannello) this._pannello(m.pannello);
     }
 
@@ -385,17 +409,29 @@
     _buildRacconto(P) {
       const R = box(P, 'racconto');
       this.righeRacconto = {};
-      [['sopra', 't-base'], ['titolo', 't-sotto'], ['sotto', 't-base'], ['piede', 't-base']].forEach(([nome, cls]) => {
+      [['sopra', 't-base'], ['titolo', 't-sotto'], ['sotto', 't-base'], ['piede', 't-base'],
+        ['liv1', 't-sotto'], ['liv2', 't-sotto'], ['liv3', 't-sotto']].forEach(([nome, cls]) => {
         const e = testo(R, cls + ' cx r-riga via r-' + nome, RACCONTO_X, 0, '');
         this.righeRacconto[nome] = { el: e, chiave: '', timer: null };
       });
     }
     _racconto(scena) {
-      if (scena === this.scenaMostrata) return;
-      this.scenaMostrata = scena;
-      this.impulso = IMPULSI[scena] ? { fila: IMPULSI[scena], t0: performance.now() } : null;
-      if (scena) this.palco.dataset.scena = scena; else delete this.palco.dataset.scena;
-      const testi = RACCONTO[scena] || {};
+      // scena 21: i testi dipendono dal livello e dai livelli esplorati
+      const n = this.esplorati ? this.esplorati.length : 0;
+      const chiave = scena === 'o21' ? scena + '|' + this.livello + '|' + n : scena;
+      if (chiave === this.chiaveRacconto) return;
+      this.chiaveRacconto = chiave;
+      if (scena !== this.scenaMostrata) {
+        this.scenaMostrata = scena;
+        this.impulso = IMPULSI[scena] ? { fila: IMPULSI[scena], t0: performance.now() } : null;
+        if (scena) this.palco.dataset.scena = scena; else delete this.palco.dataset.scena;
+      }
+      const L = LIVELLI[this.livello] || LIVELLI[3];
+      const testi = scena === 'o21' ? {
+        titolo: [259, L.titolo, LIVELLI_X],
+        sotto: [346, L.testo, LIVELLI_X],
+        piede: [430, n + '/3 livelli esplorati', LIVELLI_X]
+      } : RACCONTO[scena] || {};
       for (const nome in this.righeRacconto) {
         const r = this.righeRacconto[nome], t = testi[nome], chiave = t ? t.join('|') : '';
         if (chiave === r.chiave) continue;

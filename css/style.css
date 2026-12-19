@@ -219,7 +219,8 @@ button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px
 #stage { transition: opacity 1.6s ease; }
 body[data-seduta="attesa"] #stage,
 body[data-seduta="onboarding"]:not(.tavola-accesa) #stage { opacity: 0; }
-body[data-seduta="onboarding"] #carta :is(.liv-titolo, .liv-descr, .liv-nome) { visibility: hidden; }
+/* [19/12/2026] da o20 (body.tavola-piena) la tavola è quella di sempre, livelli compresi */
+body[data-seduta="onboarding"]:not(.tavola-piena) #carta :is(.liv-titolo, .liv-descr, .liv-nome) { visibility: hidden; }
 /* modalità di lavoro per staff (js/seduta.js): avviso in alto a sinistra,
    compare e dopo SEDUTA.STAFF_AVVISO_MS si dissolve */
 .staff {

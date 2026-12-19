@@ -63,7 +63,16 @@
     o13: { quiete: true, torna: true },   // la risposta delle altre specie; poi tutti gli slider a 50, di scatto (reset)
     o14: {},                         // compaiono NECESSITÀ e radar, "in stallo" a 50 (nota nel Figma)
     o15: { gesto: 'abitare', dopoGesto: true },   // gesto su ABITARE, poi si guarda il radar [19/12/2026: era PRESIDIARE]
-    o16: { critica: true }           // una necessità critica: se non c'è, la provoca il motore
+    o16: { critica: true },          // una necessità critica: se non c'è, la provoca il motore
+    // [19/12/2026] frame 17–21: i tre livelli della mappa. Da o20 la tavola è
+    // tutta accesa (non più solo la base); o20 aspetta che la manopola giri,
+    // o21 è l'esplorazione: un livello conta come esplorato se ci si resta
+    // LIVELLO_SOSTA_MS; con tutti e tre, dopo LIVELLI_FINE_MS, si va avanti
+    o17: { azzera: true },           // gli slider tornano a 50 di scatto (reset): la mappa si esplora da lì
+    o18: {},
+    o19: {},
+    o20: { ruota: true },
+    o21: { esplora: true }
   };
   const SEQUENZA = Object.keys(SCENE);
   const CRITICA = 30;   // necessità critica sotto questo valore (come ui.js, CRITICA)
@@ -76,7 +85,7 @@
         ONDA_CICLI: 1, APPELLO_PICCO: 75, APPELLO_FILA_MS: 2000, APPELLO_PAUSA_MS: 500, APPELLO_SCATTO_MS: 400,
         GESTO_MIN: 15, DEMO_VALORE: 75, DEMO_MS: 900,
         SCENE_MS: [0, 3500, 1500, 2500, 2000, 2700, 2000, 2700, 6000, 3000, 3500, 5000, 0, 4000, 4000, 2500, 6000], FADER_SU: 100, FADER_CORSA_MS: 900,
-        IMPULSO_PICCO: 100, IMPULSO_SCATTO_MS: 700, IMPULSO_MS: 2200, BINARI_VUOTI_MS: 900 }, cfg.ONBOARDING || {});
+        IMPULSO_PICCO: 100, IMPULSO_SCATTO_MS: 700, IMPULSO_MS: 2200, BINARI_VUOTI_MS: 900, LIVELLO_SOSTA_MS: 2500, LIVELLI_FINE_MS: 2500 }, cfg.ONBOARDING || {});
       this.el = document.getElementById('seduta');
       this.titolo = this.el.querySelector('.seduta-t');
       this.righe = this.el.querySelectorAll('.seduta-r');
@@ -86,6 +95,7 @@
       this.timerPasso = null;   // passo 2: controllo del gesto e della cascata
       this.timerDemo = null;    // passi 2 e 3: il motore muove ALLEVARE
       this.demoIds = [];        // gli slider che il motore sta muovendo (_motori)
+      this.esplorati = [];      // scena 21: livelli della mappa esplorati (1–3)
       this.gestoFatto = null;   // ultimo gesto delle scene interattive: { id, v }
       this.aperti = null;       // onboarding: fader di Homo sapiens che entrano nel sistema
       this.evidenza = [];       // onboarding: fader evidenziati sulla console a schermo
@@ -172,6 +182,7 @@
       this.scenaId = id;
       const S = SCENE[id];
       if (S.libera) this._rilascia();
+      if (S.azzera) { this._ferma(); this.app.reset(); }
       if (S.fader) this._fila(S.fader);
       if (S.impulso) this._impulso(S.impulso);
       this._tavola(i >= SEQUENZA.indexOf('o8'));
@@ -183,14 +194,19 @@
       else if (S.quiete && S.torna) this._quiete(ms, () => { this._ferma(); this.app.reset(); this._quiete(0, dopo); });   // ritorno a 50 di scatto
       else if (S.quiete) this._quiete(ms, dopo);
       else if (S.critica) this._critica(ms, dopo);
+      else if (S.ruota) this._ruota(dopo);
+      else if (S.esplora) this._esplora(dopo);
       else this._dopo(ms, dopo);
     }
 
     /* la tavola durante l'onboarding: spenta, poi (scena 8) solo base e legenda */
     _tavola(accesa) {
       const R = this.app.renderer;
-      if (R && R.base !== (this.stato === 'onboarding')) { R.base = this.stato === 'onboarding'; R._livelloMostrato = 0; }
+      // [19/12/2026] da o20 la tavola è quella di sempre: livelli compresi
+      const piena = this.stato !== 'onboarding' || SEQUENZA.indexOf(this.scenaId) >= SEQUENZA.indexOf('o20');
+      if (R && R.base !== !piena) { R.base = !piena; R._livelloMostrato = 0; }
       document.body.classList.toggle('tavola-accesa', accesa);
+      document.body.classList.toggle('tavola-piena', this.stato === 'onboarding' && piena);
     }
 
     /* ---- fader comandati dalla seduta --------------------------------------
@@ -333,6 +349,40 @@
       this._quiete(minMs, fatto);
     }
 
+    /* ---- livelli della mappa (scene 20–21) ----------------------------------
+       _ruota: aspetta che il livello cambi (encoder, dashboard, tastiera).
+       _esplora: un livello è esplorato se resta quello visualizzato per
+       LIVELLO_SOSTA_MS (la manopola è morbida: passarci sopra non conta).
+       esplorati va alla dashboard (main.js), che scrive "n/3 livelli esplorati" */
+    _livelloOra() { return (this.app.renderer && this.app.renderer.livello) || 3; }
+    _ruota(fatto) {
+      const da = this._livelloOra();
+      this.esplorati = [];
+      clearInterval(this.timerPasso);
+      this.timerPasso = setInterval(() => {
+        if (this._livelloOra() === da) return;
+        clearInterval(this.timerPasso); this.timerPasso = null;
+        fatto();
+      }, 100);
+    }
+    _esplora(fatto) {
+      const O = this.O;
+      let n = this._livelloOra(), t0 = performance.now(), fine = null;
+      clearInterval(this.timerPasso);
+      this.timerPasso = setInterval(() => {
+        const ora = performance.now(), liv = this._livelloOra();
+        if (liv !== n) { n = liv; t0 = ora; return; }
+        if (!this.esplorati.includes(n) && ora - t0 >= O.LIVELLO_SOSTA_MS) {
+          this.esplorati = this.esplorati.concat(n).sort();
+          if (this.esplorati.length >= 3) fine = ora;
+        }
+        if (fine !== null && ora - fine >= O.LIVELLI_FINE_MS) {
+          clearInterval(this.timerPasso); this.timerPasso = null;
+          fatto();
+        }
+      }, 100);
+    }
+
     /* i motori portano gli slider (mete: { id: valore }) dove indicato in
        DEMO_MS, come una mano (sorgente "seduta"): la simulazione risponde
        come a un gesto. Tutti insieme: un gesto solo */
@@ -369,7 +419,7 @@
     _ferma() {
       clearInterval(this.timerPasso); this.timerPasso = null;
       if (this.timerDemo) { clearInterval(this.timerDemo); this.timerDemo = null; (this.demoIds || []).forEach((id) => this.app.bus.release(id, 'seduta')); this.demoIds = []; }
-      this._ascolta = null; this.aperti = null; this.evidenza = [];
+      this._ascolta = null; this.aperti = null; this.evidenza = []; this.esplorati = [];
     }
 
     _dopo(ms, fn) { clearTimeout(this.timer); this.timer = setTimeout(fn, ms); }

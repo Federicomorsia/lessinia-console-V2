@@ -212,7 +212,10 @@
       // ALLEVARE a 50, 15 il gesto su ABITARE e la risposta, 16 la risposta
       // [19/12/2026] tutto un po' più rapido, circa −25% (era 3500, 1500, 2500,
       // 2000, 2700, 2000, 2700, 6000, 3000, 3500, 5000, 0, 4000, 4000, 2500, 6000)
-      SCENE_MS: [0, 2600, 1100, 1900, 1500, 2400, 1500, 2400, 4500, 2200, 2600, 3800, 0, 2800, 2800, 1500, 4500],
+      // 17–19 a tempo; 20 aspetta che giri la manopola, 21 l'esplorazione dei livelli
+      SCENE_MS: [0, 2600, 1100, 1900, 1500, 2400, 1500, 2400, 4500, 2200, 2600, 3800, 0, 2800, 2800, 1500, 4500, 3000, 4500, 4500, 0, 0],
+      LIVELLO_SOSTA_MS: 2500,       // scena 21: quanto restare su un livello perché conti come esplorato
+      LIVELLI_FINE_MS: 2500,        // scena 21: dopo il terzo livello esplorato, prima di andare avanti
       BINARI_VUOTI_MS: 700,         // prima della scena 2: titolo e binari vuoti, poi le cappe (4 + 4)
       // scene 5 e 7: la fila della specie convocata sale, resta e torna a 50.
       // I motori ricevono solo la meta e ci arrivano con la loro corsa; la
