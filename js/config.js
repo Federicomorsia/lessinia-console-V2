@@ -41,7 +41,7 @@
     NECESSITA: [
       { id: 'risorse',    nome: 'Risorse', critica: {
         umano: 'Pochi capi in alpeggio: il pascolo non regge.',
-        lupo: 'Prede poco accessibili: i branchi faticano a nutrirsi.' } },
+        lupo: 'Prede poco accessibili: i nuclei sociali faticano a nutrirsi.' } },
       { id: 'spazi',      nome: 'Spazi', critica: {
         umano: 'Contrade e pascoli si svuotano.',
         lupo: 'Passaggi frammentati: i corridoi si interrompono.' } },
@@ -50,7 +50,7 @@
         lupo: 'Nessuna zona lontana dagli umani.' } },
       { id: 'continuita', nome: 'Continuità', critica: {
         umano: 'La presenza in quota non si rinnova.',
-        lupo: 'I branchi non si rinnovano.' } }
+        lupo: 'I nuclei sociali non si rinnovano.' } }
     ],
 
     /* ---------------------------------------------------------------
