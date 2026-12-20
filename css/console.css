@@ -204,6 +204,31 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 #palco[data-scena]:not([data-scena="o20"]):not([data-scena="o21"]) .manopola .giro { stroke: var(--spento); }
 #palco[data-scena]:not([data-scena="o20"]):not([data-scena="o21"]) .manopola .pomello { fill: var(--spento); stroke: var(--spento); }
 
+/* scene 14.1–14.4 [20/12/2026, Figma ONBOARDING 14.1]: per la dashboard sono
+   la 14 (#palco[data-scena="o14"]), in più #palco[data-nec] (js/console.js,
+   NEC_SCENA). Tutto il pannello NECESSITÀ e le linee delle coppie in --spento,
+   in bianco solo la necessità della scena: nome e valori del quadrante, i suoi
+   due vertici nel radar, la sua linea e il suo nome sotto gli slider, i nomi
+   dei due slider della coppia */
+#palco[data-nec] .t.p-nec:not(.t-titolo) { color: var(--spento); }
+#palco .t.p-nec { transition: opacity .8s ease, color .5s ease; }
+#palco[data-nec] .specie-radar { --c: var(--spento); }
+#palco[data-nec] :is(#tr-lupo, #tr-umano) line { stroke: var(--spento); }
+#palco[data-nec] .t-dida.p-coppie { color: var(--spento); }
+#palco[data-nec] .linee-coppie path { stroke: var(--spento); }
+#palco[data-nec="risorse"] .t.p-nec.q-risorse, #palco[data-nec="risorse"] .t-dida.p-coppie.c-risorse, #palco[data-nec="risorse"] .p-nome.c-risorse { color: var(--inchiostro); }
+#palco[data-nec="risorse"] .vertice.q-risorse { fill: var(--inchiostro); }
+#palco[data-nec="risorse"] .linee-coppie path.c-risorse { stroke: var(--inchiostro); }
+#palco[data-nec="spazi"] .t.p-nec.q-spazi, #palco[data-nec="spazi"] .t-dida.p-coppie.c-spazi, #palco[data-nec="spazi"] .p-nome.c-spazi { color: var(--inchiostro); }
+#palco[data-nec="spazi"] .vertice.q-spazi { fill: var(--inchiostro); }
+#palco[data-nec="spazi"] .linee-coppie path.c-spazi { stroke: var(--inchiostro); }
+#palco[data-nec="limiti"] .t.p-nec.q-limiti, #palco[data-nec="limiti"] .t-dida.p-coppie.c-limiti, #palco[data-nec="limiti"] .p-nome.c-limiti { color: var(--inchiostro); }
+#palco[data-nec="limiti"] .vertice.q-limiti { fill: var(--inchiostro); }
+#palco[data-nec="limiti"] .linee-coppie path.c-limiti { stroke: var(--inchiostro); }
+#palco[data-nec="continuita"] .t.p-nec.q-continuita, #palco[data-nec="continuita"] .t-dida.p-coppie.c-continuita, #palco[data-nec="continuita"] .p-nome.c-continuita { color: var(--inchiostro); }
+#palco[data-nec="continuita"] .vertice.q-continuita { fill: var(--inchiostro); }
+#palco[data-nec="continuita"] .linee-coppie path.c-continuita { stroke: var(--inchiostro); }
+
 /* scene 17–21 [19/12/2026]: i tre livelli della mappa
      o17–21 il pannello NECESSITÀ sparisce [20/12/2026: prima restava attenuato]
      o19    i nomi dei tre livelli (js/console.js, RACCONTO.o19)

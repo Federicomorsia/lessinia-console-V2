@@ -62,6 +62,12 @@
     o12: { gesto: 'allevare' },      // aspetta il gesto (o lo fa il motore), poi subito o13
     o13: { quiete: true, torna: true },   // la risposta delle altre specie; poi tutti gli slider a 50, di scatto (reset)
     o14: {},                         // compaiono NECESSITÀ e radar, "in stallo" a 50 (nota nel Figma)
+    // [20/12/2026] Figma ONBOARDING 14.1: una necessità alla volta, evidenziata
+    // nel radar e nel collegamento degli slider, con la sua didascalia (console.js)
+    'o14.1': { nec: 'risorse' },
+    'o14.2': { nec: 'spazi' },
+    'o14.3': { nec: 'limiti' },
+    'o14.4': { nec: 'continuita' },
     o15: { gesto: 'abitare', dopoGesto: true },   // gesto su ABITARE, poi si guarda il radar [19/12/2026: era PRESIDIARE]
     o16: { critica: true },          // una necessità critica: se non c'è, la provoca il motore
     // [19/12/2026] frame 17–21: i tre livelli della mappa. Da o20 la tavola è
@@ -95,7 +101,7 @@
         ONDA_CICLI: 1, APPELLO_PICCO: 75, APPELLO_FILA_MS: 2000, APPELLO_PAUSA_MS: 500, APPELLO_SCATTO_MS: 400,
         GESTO_MIN: 15, DEMO_VALORE: 75, DEMO_MS: 900,
         SCENE_MS: [0, 3500, 1500, 2500, 2000, 2700, 2000, 2700, 6000, 3000, 3500, 5000, 0, 4000, 4000, 2500, 6000], FADER_SU: 100, FADER_CORSA_MS: 900,
-        IMPULSO_PICCO: 100, IMPULSO_SCATTO_MS: 700, IMPULSO_MS: 2200, BINARI_VUOTI_MS: 900, LIVELLO_SOSTA_MS: 2500, LIVELLI_FINE_MS: 2500, ATTESA_LIVELLO_MS: 10000 }, cfg.ONBOARDING || {});
+        IMPULSO_PICCO: 100, IMPULSO_SCATTO_MS: 700, IMPULSO_MS: 2200, BINARI_VUOTI_MS: 900, NECESSITA_MS: 5500, LIVELLO_SOSTA_MS: 2500, LIVELLI_FINE_MS: 2500, ATTESA_LIVELLO_MS: 10000 }, cfg.ONBOARDING || {});
       this.el = document.getElementById('seduta');
       this.titolo = this.el.querySelector('.seduta-t');
       this.righe = this.el.querySelectorAll('.seduta-r');
@@ -201,7 +207,7 @@
       this._tavola(i >= SEQUENZA.indexOf('o8'));
       document.body.dataset.scena = this.scena || '';
       this._luci();   // scene 22–23: spia di STAMPA
-      let ms = id === 'o2v' ? this.O.BINARI_VUOTI_MS : this.O.SCENE_MS[+id.slice(1)] || 3000;
+      let ms = id === 'o2v' ? this.O.BINARI_VUOTI_MS : S.nec ? this.O.NECESSITA_MS : this.O.SCENE_MS[+id.slice(1)] || 3000;
       if (id === 'o23') ms = Math.max(ms, onda + 500);   // la seduta si apre a onda finita
       const dopo = () => (i + 1 < SEQUENZA.length ? this._scena(i + 1) : this._apri());
       // scene interattive: finiscono quando il gesto e la risposta sono finiti

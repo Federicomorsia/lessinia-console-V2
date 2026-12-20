@@ -86,6 +86,13 @@
     o13: { titolo: [259, 'DOPO L’AZIONE DELL’UTENTE'], sotto: [346, 'Il dispositivo elabora la risposta dell’altra specie e, dove necessario, della propria.'] },
     // 14–16: a sinistra, il pannello NECESSITÀ occupa la metà destra (centro 432)
     o14: { titolo: [259, 'LE NECESSITÀ DELLE SPECIE', 432], sotto: [346, 'A ogni azione corrisponde un effetto sulla soddisfazione di entrambe le specie.', 432] },
+    // [20/12/2026] 14.1–14.4 (Figma ONBOARDING 14.1): una necessità alla volta,
+    // evidenziata nel radar e nel collegamento degli slider (NEC_SCENA). Didascalie
+    // di Claude da rivedere con l'autrice
+    'o14.1': { titolo: [259, 'LE NECESSITÀ DELLE SPECIE', 432], sotto: [346, 'RISORSE: il nutrimento e ciò che serve materialmente<br>a ciascuna specie per vivere.', 432] },
+    'o14.2': { titolo: [259, 'LE NECESSITÀ DELLE SPECIE', 432], sotto: [346, 'SPAZI: il territorio che ciascuna specie abita<br>e attraversa, e la libertà di muoversi al suo interno.', 432] },
+    'o14.3': { titolo: [259, 'LE NECESSITÀ DELLE SPECIE', 432], sotto: [346, 'LIMITI: le distanze tra le due specie, tra custodia<br>dei capi allevati e zone lontane dalla presenza dell’altra.', 432] },
+    'o14.4': { titolo: [259, 'LE NECESSITÀ DELLE SPECIE', 432], sotto: [346, 'CONTINUITÀ: la possibilità di durare nel tempo:<br>presenza in quota e nuclei sociali che si rinnovano.', 432] },
     o15: {
       titolo: [259, 'LE NECESSITÀ DELLE SPECIE', 432],
       sotto: [346, 'A ogni azione corrisponde un effetto sulla soddisfazione di entrambe le specie.', 432],
@@ -128,6 +135,8 @@
     2: { titolo: 'LIVELLO 2: PRESENZE', testo: 'Quanta area occupano le due specie, secondo<br>territorio, spostamenti e riproduzione. Le presenze<br>possono essere più o meno diffuse e frammentate.' },
     3: { titolo: 'LIVELLO 3: CONFLITTI', testo: 'I conflitti tra le due specie: aree di sovrapposizione<br>e di attrito, e singoli eventi di crisi<br>divisi in quattro categorie.' }
   };
+  // scene 14.1–14.4: la necessità evidenziata; per la dashboard sono la scena 14
+  const NEC_SCENA = { 'o14.1': 'risorse', 'o14.2': 'spazi', 'o14.3': 'limiti', 'o14.4': 'continuita' };
   RACCONTO.o2v = RACCONTO.o3 = RACCONTO.o2; RACCONTO.o5 = RACCONTO.o4; RACCONTO.o7 = RACCONTO.o6;   // stesso testo, si muovono i fader
   const DISSOLVENZA_MS = 500;
   const FORZATI_MS = 70;
@@ -344,7 +353,7 @@
         const g = mk('g', { class: 'specie-radar ' + chi }, R);
         const traccia = mk('polygon', { class: 'traccia' }, g);   // passaggio precedente, solo contorno
         const poli = mk('polygon', { class: 'poli' }, g);
-        const vertici = QUADRANTI.map(() => mk('rect', { width: RADAR.lato, height: RADAR.lato, class: 'vertice' }, g));
+        const vertici = QUADRANTI.map((Q) => mk('rect', { width: RADAR.lato, height: RADAR.lato, class: 'vertice q-' + Q.id }, g));
         mk('title', {}, g).textContent = NOME_SPECIE[chi] + ': necessità soddisfatte (simulato)';
         this.poligoni[chi] = { poli, vertici, traccia, chiave: '', chiaveTraccia: '' };
       });
@@ -352,12 +361,12 @@
       this.quadranti = {};
       QUADRANTI.forEach((Q) => {
         const nec = this.cfg.NECESSITA.find((n) => n.id === Q.id) || {};
-        testo(P, 't-sotto' + (Q.dx ? ' dx' : ''), Q.x, Q.y, nec.nome.toUpperCase());
+        testo(P, 't-sotto q-' + Q.id + (Q.dx ? ' dx' : ''), Q.x, Q.y, nec.nome.toUpperCase());
         const q = { val: {}, frase: {} };
         const xNome = Q.nomeX !== undefined ? Q.nomeX : Q.x;
         [['umano', 0], ['lupo', 21]].forEach(([chi, dy]) => {
-          testo(P, 't-dida', xNome, Q.righe + dy, NOME_SPECIE[chi]);
-          q.val[chi] = testo(P, 't-dida dx', Q.val, Q.righe + dy, '–');
+          testo(P, 't-dida q-' + Q.id, xNome, Q.righe + dy, NOME_SPECIE[chi]);
+          q.val[chi] = testo(P, 't-dida dx q-' + Q.id, Q.val, Q.righe + dy, '–');
         });
         // didascalia: le frasi delle necessità critiche (config.NECESSITA[].critica),
         // in grigio; nei quadranti in basso crescono verso l'alto
@@ -395,7 +404,7 @@
       this.ordine.forEach((id, k) => {
         const s = this.slider[id], x = FADER.x0 + k * FADER.passo;
         const chi = s.manovrabile === false ? 'lupo' : 'umano';
-        const nome = testo(P, 't-base cx p-nome ' + chi, x, FADER.nomeY, s.nome.charAt(0) + s.nome.slice(1).toLowerCase());
+        const nome = testo(P, 't-base cx p-nome ' + chi + (s.coppia ? ' c-' + s.coppia : ''), x, FADER.nomeY, s.nome.charAt(0) + s.nome.slice(1).toLowerCase());
         const ym = (FADER.alto + FADER.basso) / 2 + 0.7;
         mk('path', { d: `M${x - 24} ${ym}H${x - 16}M${x + 16} ${ym}H${x + 24}`, class: chi }, tacche);   // classe: onboarding, scena 2
         this._fader(P, s, x);
@@ -407,14 +416,14 @@
       // maschere nere interrompono le linee dove passano sotto un'altra coppia)
       const L = strato(P, 'linee-coppie p-coppie');
       L.innerHTML =
-        '<path transform="translate(718 839)" d="M0.375 0V15H108.375M108.375 15V0M108.375 15H522.875"/>' +
+        '<path class="c-risorse" transform="translate(718 839)" d="M0.375 0V15H108.375M108.375 15V0M108.375 15H522.875"/>' +
         '<rect x="928" y="843" width="14" height="26"/>' +
-        '<path transform="translate(609 839)" d="M0.375 0V37.0568H326.375M326.375 37.0568V0M326.375 37.0568H631.875"/>' +
+        '<path class="c-spazi" transform="translate(609 839)" d="M0.375 0V37.0568H326.375M326.375 37.0568V0M326.375 37.0568H631.875"/>' +
         '<rect x="1034" y="843" width="20" height="42"/>' +
-        '<path transform="translate(502 839)" d="M0.375 0V61H541.875M541.875 61V0M541.875 61H739.375"/>' +
+        '<path class="c-limiti" transform="translate(502 839)" d="M0.375 0V61H541.875M541.875 61V0M541.875 61H739.375"/>' +
         '<rect x="1142" y="843" width="20" height="63"/>' +
-        '<path transform="translate(392 843)" d="M0.375 0V76H760.375M760.375 76V0M760.375 76H849.375"/>';
-      [['risorse', 846], ['spazi', 866], ['limiti', 890], ['continuita', 911]].forEach(([id, y]) => testo(P, 't-dida p-coppie', 1252, y, this.nomiNec[id]));
+        '<path class="c-continuita" transform="translate(392 843)" d="M0.375 0V76H760.375M760.375 76V0M760.375 76H849.375"/>';
+      [['risorse', 846], ['spazi', 866], ['limiti', 890], ['continuita', 911]].forEach(([id, y]) => testo(P, 't-dida p-coppie c-' + id, 1252, y, this.nomiNec[id]));
     }
 
     /* ---------------- racconto della seduta -------------------------------
@@ -438,7 +447,9 @@
       if (scena !== this.scenaMostrata) {
         this.scenaMostrata = scena;
         this.impulso = IMPULSI[scena] ? { fila: IMPULSI[scena], t0: performance.now() } : null;
-        if (scena) this.palco.dataset.scena = scena; else delete this.palco.dataset.scena;
+        const vista = NEC_SCENA[scena] ? 'o14' : scena;
+        if (vista) this.palco.dataset.scena = vista; else delete this.palco.dataset.scena;
+        if (NEC_SCENA[scena]) this.palco.dataset.nec = NEC_SCENA[scena]; else delete this.palco.dataset.nec;
       }
       const L = LIVELLI[this.livello] || LIVELLI[3];
       const testi = scena === 'o21' ? {
