@@ -13,8 +13,8 @@
      3 CONFLITTI), in alto a destra NECESSITÀ con il radar;
    - in basso la manopola del livello, gli 8 slider con le linee fisse
      delle coppie e AZIONE IN CORSO.
-   NOTA COPY: i testi "Lorem ipsum" del Figma restano segnaposto finché il
-   copy non è deciso (TESTI, più sotto).
+   NOTA COPY: i "Lorem ipsum" del Figma sono sostituiti da didascalie di
+   lavoro (TESTI, più sotto, 20/12/2026), da rivedere con l'autrice.
    [19/12/2026, onboarding-narrato] Racconto della seduta: attesa,
    onboarding (scene o1–o8) e "in stampa" si raccontano qui, non più sulla
    tavola. La scena arriva dalla tavola (messaggio 'stato', scena;
@@ -32,12 +32,17 @@
   const PASSO_PX = 26;          // manopola: trascinamento per uno scatto
 
   /* ---------------- testi ---------------------------------------------- */
-  // NOTA COPY [18/12/2026]: segnaposto del Figma, da sostituire quando il copy è deciso
-  const LOREM_LUNGO = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.';
+  // [20/12/2026] didascalie al posto dei "Lorem ipsum" del Figma: proposta
+  // di Claude da rivedere con l'autrice, lunghe circa quanto i segnaposto
+  // (livelli ~125 caratteri, Presenze e Conflitti su due righe, NECESSITÀ ~95, AZIONE IN CORSO ~130)
   const TESTI = {
-    livello: { 1: LOREM_LUNGO, 2: LOREM_LUNGO, 3: LOREM_LUNGO },    // sotto TERRITORIO / PRESENZE / CONFLITTI
-    necessita: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.',
-    azioneVuota: LOREM_LUNGO,      // AZIONE IN CORSO, nessun gesto
+    livello: {   // sotto TERRITORIO / PRESENZE / CONFLITTI
+      1: 'Boschi, pascoli e praterie dell’altopiano simulato, e la rete delle strade. Le superfici cambiano a ogni azione della seduta.',
+      2: 'Nuclei sociali e spazio occupato da ciascuna specie<br>sulla mappa: stime del modello, non censimenti.',
+      3: 'L’ultimo conflitto tra le due specie nella seduta.<br>Nasce da un’azione e compare anche sulla mappa.'
+    },
+    necessita: 'Il grado di soddisfazione delle necessità di ciascuna specie. Sotto quota 30 il valore è critico.',
+    azioneVuota: 'Nessuna azione in corso. Muovendo uno slider di Homo sapiens, qui compaiono l’azione e il verso scelto, poi la risposta del sistema.',
     // AZIONE IN CORSO durante un gesto: didascalia breve di cosa avviene, per
     // slider e verso ({ allevare: { su: '…', giu: '…' } }). Vuota: si scrive
     // soltanto lo slider e il polo verso cui va (config.SLIDERS, sx / dx)
@@ -71,11 +76,11 @@
     // 9–11: "fanno delle scelte" diventa "agiscono", per non attribuire ai
     // lupi una scelta deliberata (CLAUDE.md §0.3); deciso con l'autrice
     o9: { titolo: [259, 'LE DUE SPECIE AGISCONO'] },
-    o10: { titolo: [259, 'LE DUE SPECIE AGISCONO'], sotto: [346, 'E ogni azione ha delle conseguenze sul territorio e sulle altre specie che lo abitano.'] },
+    o10: { titolo: [259, 'LE DUE SPECIE AGISCONO'], sotto: [346, 'Ogni azione ha delle conseguenze sul territorio e sulle altre specie che lo abitano.'] },
     o11: {
       titolo: [259, 'LE DUE SPECIE AGISCONO'],
-      sotto: [346, 'E ogni azione ha delle conseguenze sul territorio e sulle altre specie che lo abitano.'],
-      piede: [437, 'Ma Homo sapiens non può intervenire sulle azioni<br>dell’altra specie seduta al tavolo, Canis lupus.']
+      sotto: [346, 'Ogni azione ha delle conseguenze sul territorio e sulle altre specie che lo abitano.'],
+      piede: [437, 'Ma Homo sapiens non può intervenire sulle azioni<br>dell’altra specie presente al tavolo, Canis lupus.']
     },
     o12: { titolo: [259, 'INTERAZIONE CON IL DISPOSITIVO'], sotto: [346, 'Imposta quanto Homo sapiens va ad ALLEVARE sul territorio.'] },
     o13: { titolo: [259, 'DOPO L’AZIONE DELL’UTENTE'], sotto: [346, 'Il dispositivo elabora la risposta dell’altra specie e, dove necessario, della propria.'] },

@@ -70,23 +70,29 @@
 						<text class="voce" x="124" y="501">Strada locale</text>
 						<rect x="60" y="529" width="16" height="16" fill="#FFFFFF" />
 						<text class="voce" x="124" y="539">Malga attiva</text>
-						<path
-							transform="translate(39 575)"
-							d="M1 1H2.425M58 1H56.575M5.275 1H8.125M10.975 1H13.825M16.675 1H19.525M22.375 1H25.225M28.075 1H30.925M33.775 1H36.625M39.475 1H42.325M45.175 1H48.025M50.875 1H53.725"
-							stroke="#868686" stroke-width="2" stroke-linecap="round"
-						/>
-						<text class="voce" x="124" y="576">Corridoio</text>
+						<!-- corridoio: spento ai livelli 1 e 2 (css/style.css, .leg-corridoio) -->
+						<g class="leg-corridoio">
+							<path
+								transform="translate(39 575)"
+								d="M1 1H2.425M58 1H56.575M5.275 1H8.125M10.975 1H13.825M16.675 1H19.525M22.375 1H25.225M28.075 1H30.925M33.775 1H36.625M39.475 1H42.325M45.175 1H48.025M50.875 1H53.725"
+								stroke="#868686" stroke-width="2" stroke-linecap="round"
+							/>
+							<text class="voce" x="124" y="576">Corridoio</text>
+						</g>
 
 						<!-- elementi del territorio: stesse tinte della mappa (js/render.js, COPERTURE: i fill qui sotto li riscrive render.js),
 						     non quelle del Figma (#9c9c9c, #6c6c6c, #3a3a3a) -->
 						<path d="M40.5 644H96.5" stroke="#868686" stroke-opacity="0.34" stroke-linecap="round" />
 						<text class="voce" x="124" y="644">Isoipse</text>
-						<rect data-terra="bosco" x="43" y="670" width="52" height="20" fill="#5A5A5A" />
-						<text class="voce" x="124" y="681">Bosco</text>
-						<rect data-terra="pascolo" x="43" y="706" width="52" height="21" fill="#3E3E3E" />
-						<text class="voce" x="124" y="717">Pascolo</text>
-						<rect data-terra="prateria" data-bordo="pascolo" x="43.5" y="743.5" width="51" height="19" fill="#181818" stroke="#3E3E3E" stroke-width="1" />
-						<text class="voce" x="124" y="754">Prateria</text>
+						<!-- coperture: si vedono solo al livello 1; ai livelli 2 e 3 spente (css/style.css, .leg-coperture) -->
+						<g class="leg-coperture">
+							<rect data-terra="bosco" x="43" y="670" width="52" height="20" fill="#5A5A5A" />
+							<text class="voce" x="124" y="681">Bosco</text>
+							<rect data-terra="pascolo" x="43" y="706" width="52" height="21" fill="#3E3E3E" />
+							<text class="voce" x="124" y="717">Pascolo</text>
+							<rect data-terra="prateria" data-bordo="pascolo" x="43.5" y="743.5" width="51" height="19" fill="#181818" stroke="#3E3E3E" stroke-width="1" />
+							<text class="voce" x="124" y="754">Prateria</text>
+						</g>
 
 						<!-- conflitti: accesi solo al livello 3; ai livelli 1 e 2 spenti (css/style.css, .leg-conflitti) -->
 						<g class="leg-conflitti">

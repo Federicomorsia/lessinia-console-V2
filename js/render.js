@@ -449,11 +449,11 @@
         return best;
       };
       // schede solo sui segni dei fogli visibili
-      if (this.eventi && this.livello >= 3) {
+      if (this.eventi && this.livello >= 3 && !this.base) {
         const e = vicino(this.eventi.visibili(), 10 * this.u);
         if (e) return { tipo: 'evento', n: e };
       }
-      if (this.livello >= 3) {
+      if (this.livello >= 3 && !this.base) {
         if (vicino(T.recinti || [], 10 * this.u)) return { tipo: 'nodo', n: SCHEDA_RECINTO };
         if (vicino(T.trappole || [], 10 * this.u)) return { tipo: 'nodo', n: SCHEDA_TRAPPOLA };
         const nodo = vicino(this.Co.nodi || [], 10 * this.u);
@@ -489,7 +489,8 @@
        c'è un anello (impulsi), altrimenti una volta sola per toglierlo */
     _disegnaEvidenza() {
       // il segno del caso, se è ancora sulla mappa: altrimenti nessun anello
-      const P = this.livello >= 3 ? this.segnoDi(this.evidenza) : null, attiva = !!P;
+      // [20/12/2026] onboarding con la tavola di base (prima della scena 20): nessun anello
+      const P = this.livello >= 3 && !this.base ? this.segnoDi(this.evidenza) : null, attiva = !!P;
       const x = attiva ? this.ox + P.x * this.k : 0, y = attiva ? this.oy + P.y * this.k : 0;
       const t = performance.now() - (this._evidT0 || 0);
       const impulsi = attiva && !RIDUCI_MOTO;

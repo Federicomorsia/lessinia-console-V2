@@ -205,18 +205,15 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 #palco[data-scena]:not([data-scena="o20"]):not([data-scena="o21"]) .manopola .pomello { fill: var(--spento); stroke: var(--spento); }
 
 /* scene 17–21 [19/12/2026]: i tre livelli della mappa
-     o17–19 come prima; il pannello NECESSITÀ resta, attenuato
+     o17–21 il pannello NECESSITÀ sparisce [20/12/2026: prima restava attenuato]
      o19    i nomi dei tre livelli (js/console.js, RACCONTO.o19)
      o20–21 la fascia degli slider e la manopola tornano come in negoziazione
             e si usano (anche sullo schermo); i fader di Canis lupus restano bloccati
      o21    a sinistra la sezione del livello visualizzato; i nomi e le linee
-            delle necessità di nuovo in --spento */
-#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) .p-nec { opacity: 1 !important; }
-/* attenuato = tutto in --spento (testi, assi, poligoni, tratteggi), niente opacità */
-#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) :is(.p-nec, .p-nec *) { color: var(--spento); }
-#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) .p-nec .asse { stroke: var(--spento); }
-#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) .p-nec .specie-radar { --c: var(--spento); }
-#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) :is(#tr-lupo, #tr-umano) line { stroke: var(--spento); }
+            delle coppie in --spento */
+/* [20/12/2026] NECESSITÀ sparisce del tutto (non più attenuata): sopra
+   restano leggibili i testi del racconto; torna con la dashboard dalla 22 */
+#palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) .p-nec { opacity: 0 !important; }
 #palco:is([data-scena="o20"], [data-scena="o21"]) :is(.p-manopola, .fader) { pointer-events: auto; }   /* slider aperti (seduta.js, apri) */
 #palco[data-scena="o21"] .p-alto { opacity: 1 !important; }
 #palco[data-scena="o21"] .t-dida.p-coppie { color: var(--spento); }
@@ -252,3 +249,15 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 #palco:is([data-scena="o22"], [data-scena="o23"]) .specie-radar { --c: var(--spento); }
 #palco:is([data-scena="o22"], [data-scena="o23"]) :is(.vertice, .vertice.critico) { fill: var(--spento); }
 #palco:is([data-scena="o22"], [data-scena="o23"]) .fader :is(.binario, .cappa) { background: var(--spento); }
+/* [20/12/2026] 22–23: un velo nero copre tutta la dashboard, così nessuna
+   scritta delle scene precedenti resta visibile sotto l'avviso d'inizio;
+   sopra il velo solo il racconto e, nella 23, i fader per l'onda (poi,
+   aperta la negoziazione, il velo se ne va e compare la dashboard intera).
+   [provato anche senza velo, con la dashboard attenuata: con il velo i
+   testi di chiusura si leggono meglio, scelta dell'autrice] */
+#palco::after { content: ''; position: absolute; inset: 0; background: var(--carta); opacity: 0; pointer-events: none; transition: opacity .5s ease; z-index: 2; }
+#palco:is([data-scena="o22"], [data-scena="o23"])::after { opacity: 1; }
+#palco .racconto { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+#palco[data-scena="o23"] .fader { z-index: 3; }
+#palco[data-scena="o23"] .fader .binario { background: var(--spento); }
+#palco[data-scena="o23"] .fader .cappa { background: var(--inchiostro); }

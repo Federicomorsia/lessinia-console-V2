@@ -80,7 +80,7 @@
     // avviso dell'inizio e del tasto STAMPA (spia accesa). Nella 23 gli slider
     // tornano a 50 di scatto, poi si apre la negoziazione
     o22: { chiudi: true, stampa: true },
-    o23: { azzera: true, stampa: true }
+    o23: { azzera: true, stampa: true, onda: true }   // [20/12/2026] all'avvio della seduta, di nuovo l'onda dei fader
   };
   const SEQUENZA = Object.keys(SCENE);
   const CRITICA = 30;   // necessità critica sotto questo valore (come ui.js, CRITICA)
@@ -193,13 +193,14 @@
       if (S.azzera) { this._ferma(); this.app.reset(); }
       if (S.chiudi) { this.aperti = null; this.evidenza = []; }
       if (S.apri) { const bus = this.app.bus; this.aperti = new Set(bus.ids.filter((id) => bus.manovrabile(id))); this.evidenza = []; }
-      if (S.onda) this._onda(() => { if (this.scenaId === id) this._fila(S.fader); });
-      else if (S.fader) this._fila(S.fader);
+      const onda = S.onda ? this._onda(() => { if (this.scenaId === id && S.fader) this._fila(S.fader); }) : 0;
+      if (!S.onda && S.fader) this._fila(S.fader);
       if (S.impulso) this._impulso(S.impulso);
       this._tavola(i >= SEQUENZA.indexOf('o8'));
       document.body.dataset.scena = this.scena || '';
       this._luci();   // scene 22–23: spia di STAMPA
-      const ms = id === 'o2v' ? this.O.BINARI_VUOTI_MS : this.O.SCENE_MS[+id.slice(1)] || 3000;
+      let ms = id === 'o2v' ? this.O.BINARI_VUOTI_MS : this.O.SCENE_MS[+id.slice(1)] || 3000;
+      if (id === 'o23') ms = Math.max(ms, onda + 500);   // la seduta si apre a onda finita
       const dopo = () => (i + 1 < SEQUENZA.length ? this._scena(i + 1) : this._apri());
       // scene interattive: finiscono quando il gesto e la risposta sono finiti
       if (S.gesto) this._gesto(S.gesto, () => (S.dopoGesto ? this._quiete(ms, dopo) : dopo()));
@@ -259,6 +260,7 @@
       }, 0);
       clearTimeout(this.timerOnda);
       this.timerOnda = setTimeout(fatto, durata);
+      return durata;
     }
 
     /* impulso di una fila (umano o lupo): sale a IMPULSO_PICCO, resta, torna
