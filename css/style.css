@@ -234,10 +234,25 @@ button:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 2px
    accende (scena 8: body.tavola-accesa, seduta.js); allora compaiono la
    mappa di base (render.js, base) e la legenda, senza il livello attivo */
 #stage { transition: opacity 1.6s ease; }
+/* [20/12/2026] seduta conclusa (tasto STAMPA): la tavola si attenua e al
+   centro della mappa compare "SIMULAZIONE TERMINATA" (#fine); poi, tornati
+   in attesa, si spegne tutto in dissolvenza */
+body[data-seduta="conclusa"] #stage { opacity: 0.25; }
+.fine {
+  position: fixed; z-index: 50; left: calc(50% + 208 * var(--u)); top: calc(50% + 2.7 * var(--u));   /* centro della mappa (#map-wrap) */
+  transform: translate(-50%, -50%);
+  background: var(--carta); border: 1.3px solid var(--inchiostro);
+  padding: calc(22 * var(--u)) calc(40 * var(--u)); pointer-events: none;
+  font-family: var(--silvana); font-weight: 800; font-size: calc(48 * var(--u)); letter-spacing: 0.02em; color: var(--inchiostro); white-space: nowrap;
+  opacity: 0; transition: opacity .8s ease;
+}
+body[data-seduta="conclusa"] .fine { opacity: 1; transition-delay: .4s; }
 body[data-seduta="attesa"] #stage,
 body[data-seduta="onboarding"]:not(.tavola-accesa) #stage { opacity: 0; }
 /* [19/12/2026] da o20 (body.tavola-piena) la tavola è quella di sempre, livelli compresi */
-body[data-seduta="onboarding"]:not(.tavola-piena) #carta :is(.liv-titolo, .liv-descr, .liv-nome) { visibility: hidden; }
+/* [20/12/2026] in dissolvenza (prima visibility: comparivano di colpo) */
+#carta :is(.liv-titolo, .liv-descr) { transition: opacity .8s ease; }
+body[data-seduta="onboarding"]:not(.tavola-piena) #carta :is(.liv-titolo, .liv-descr, .liv-nome) { opacity: 0; }
 /* modalità di lavoro per staff (js/seduta.js): avviso in alto a sinistra,
    compare e dopo SEDUTA.STAFF_AVVISO_MS si dissolve */
 .staff {
@@ -253,6 +268,15 @@ body[data-seduta="onboarding"]:not(.tavola-piena) #carta :is(.liv-titolo, .liv-d
 /* #carta contiene legenda e radar: col radar acceso la legenda resta attenuata
    (opacità: sul fondo nero equivale alla luminosità) */
 #legenda { transition: opacity .6s; }
+/* [20/12/2026] onboarding: dalla scena 8 la legenda c'è ma è tutta spenta
+   (stesso stile delle voci spente fuori livello) finché non si esplorano i
+   livelli (scena 20, body.tavola-piena); poi segue il livello come sempre */
+#legenda * { transition: opacity .6s, fill .6s, stroke .6s; }
+body[data-seduta="onboarding"]:not(.tavola-piena) #legenda { opacity: 0.7; }
+body[data-seduta="onboarding"]:not(.tavola-piena) #legenda * { opacity: 1 !important; }
+body[data-seduta="onboarding"]:not(.tavola-piena) #legenda text { fill: #383838 !important; }
+body[data-seduta="onboarding"]:not(.tavola-piena) #legenda :is([fill]:not([fill="none"]):not(g), .segno-pieno) { fill: #212121 !important; }
+body[data-seduta="onboarding"]:not(.tavola-piena) #legenda :is([stroke], .segni) { stroke: #212121 !important; }
 body[data-seduta="onboarding"] #carta.onb-luce #legenda { opacity: 0.3; }
 
 /* frasi delle necessità critiche (ui.js, FRASE): nel quadrante, testo grigio

@@ -159,6 +159,7 @@
      su una tela sopra la mappa (map-evidenza). [16/12/2026: prima r 22 e
      impulsi fino a × 2,6, poi solo tre impulsi all'arrivo della notizia] */
   const ANELLO = { r: 18, tratto: 2.4, bordo: 2.6, PERIODO_MS: 1200, DURATA_MS: 1000, ALLARGA: 1.8 };
+  const DISSOLVI_MS = 900;   // [20/12/2026] dissolvenza della tavola (dissolvi)
   const RIDUCI_MOTO = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // niente impulsi, solo l'anello fermo
   const SOGLIA_SINTESI = DN.territory.SOGLIA_SINTESI;   // oltre: rosso pieno (definita in territory.js)
   const PASSO_CORRIDOIO = 1.2; // distanza tra i punti dei corridoi, in celle
@@ -387,6 +388,14 @@
       this.evid.className = 'map-evidenza';
       this.evid.setAttribute('aria-hidden', 'true');
       canvas.insertAdjacentElement('afterend', this.evid);
+      // [20/12/2026] velo di dissolvenza: una copia della tavola com'era, sopra
+      // la tela, che svanisce mentre sotto compare la nuova (dissolvi)
+      this.velo = document.createElement('canvas');
+      this.velo.className = 'map-evidenza';
+      this.velo.setAttribute('aria-hidden', 'true');
+      this.velo.style.opacity = '0';
+      canvas.insertAdjacentElement('afterend', this.velo);
+      this.dissolviLivelli = false;  // onboarding (seduta.js): anche i cambi di livello in dissolvenza
       this.evidenza = null;          // caso in evidenza (un evento di eventi.js)
       this._evidChiave = '';         // ultimo anello disegnato ('' = nessuno)
       this.resize();
@@ -413,6 +422,7 @@
       c.style.width = this.cw + 'px'; c.style.height = this.ch + 'px';
       this.evid.width = c.width; this.evid.height = c.height;
       this.evid.style.width = c.style.width; this.evid.style.height = c.style.height;
+      if (this.velo) { this.velo.style.width = c.style.width; this.velo.style.height = c.style.height; }
       this._evidChiave = null;      // da ridisegnare (la tela è stata svuotata)
       this.fogli.concat(this.fondo, this.lavoro, this.coperture, this.strIsoipse, this.strMalghe, this.strNomi).forEach((f) => { f.width = c.width; f.height = c.height; });
       this.chiavi = ['', '', ''];
@@ -521,6 +531,22 @@
       g.globalAlpha = 1;
     }
 
+    /* [20/12/2026] dissolvenza: la tavola di adesso resta sopra, ferma, e
+       svanisce in ms mentre sotto si ridisegna la nuova (cambio di base o di
+       livello nell'onboarding, reset fuori dalla negoziazione) */
+    dissolvi(ms) {
+      const v = this.velo, c = this.canvas;
+      if (v.width !== c.width || v.height !== c.height) { v.width = c.width; v.height = c.height; }
+      const g = v.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, v.width, v.height);
+      g.drawImage(c, 0, 0);
+      v.style.transition = 'none'; v.style.opacity = '1';
+      void v.offsetWidth;
+      v.style.transition = 'opacity ' + (ms || DISSOLVI_MS) + 'ms ease';
+      v.style.opacity = '0';
+    }
+
     /* ---------------------------------------------------------------- */
     draw() {
       this._disegnaEvidenza();
@@ -546,6 +572,9 @@
       else if (liv >= 3 && chiavi[2] !== this.chiavi[2]) { mis('foglio 3', () => this._disegnaConflitti()); this.chiavi[2] = chiavi[2]; cambiato = true; }
       if (this.base !== this._baseMostrata) cambiato = true;
       if (!cambiato) return;
+      // [20/12/2026] la base che si accende o si spegne, e nell'onboarding il livello: in dissolvenza
+      if ((this._baseMostrata !== undefined && this.base !== this._baseMostrata) ||
+          (this.dissolviLivelli && this._livelloMostrato && liv !== this._livelloMostrato)) this.dissolvi();
       this._livelloMostrato = liv;
       this._baseMostrata = this.base;
 

@@ -213,7 +213,7 @@
       // [19/12/2026] tutto un po' più rapido, circa −25% (era 3500, 1500, 2500,
       // 2000, 2700, 2000, 2700, 6000, 3000, 3500, 5000, 0, 4000, 4000, 2500, 6000)
       // 17–19 a tempo; 20 aspetta che giri la manopola, 21 l'esplorazione dei livelli
-      // 22 avviso d'inizio e tasto STAMPA, 23 reset e "la seduta è aperta"
+      // 22 reset, avviso d'inizio e tasto STAMPA; 23 onda dei fader e "la seduta è aperta"
       SCENE_MS: [0, 2600, 1100, 1900, 1500, 2400, 1500, 2400, 4500, 2200, 2600, 3800, 0, 2800, 2800, 1500, 4500, 3000, 4500, 4500, 0, 0, 7000, 2500],
       LIVELLO_SOSTA_MS: 2500,       // scena 21: quanto restare su un livello perché conti come esplorato
       LIVELLI_FINE_MS: 2500,        // scena 21: dopo il terzo livello esplorato, prima di andare avanti

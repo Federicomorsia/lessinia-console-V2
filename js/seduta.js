@@ -77,10 +77,12 @@
     o21: { esplora: true, apri: true },
     // [19/12/2026] prima della negoziazione (dal passo 5 del vecchio
     // onboarding, "Chiusura del protocollo"): la dashboard intera, attenuata;
-    // avviso dell'inizio e del tasto STAMPA (spia accesa). Nella 23 gli slider
-    // tornano a 50 di scatto, poi si apre la negoziazione
-    o22: { chiudi: true, stampa: true },
-    o23: { azzera: true, stampa: true, onda: true }   // [20/12/2026] all'avvio della seduta, di nuovo l'onda dei fader
+    // avviso dell'inizio e del tasto STAMPA (spia accesa), poi si apre la negoziazione.
+    // [20/12/2026] il reset all'inizio della 22 (il testo dice che gli slider
+    // tornano a 50), l'onda nella 23: così i motori hanno tutta la 22 per
+    // arrivare a 50 e l'onda non si sovrappone al ritorno
+    o22: { chiudi: true, stampa: true, azzera: true },
+    o23: { stampa: true, onda: true }
   };
   const SEQUENZA = Object.keys(SCENE);
   const CRITICA = 30;   // necessità critica sotto questo valore (come ui.js, CRITICA)
@@ -217,7 +219,8 @@
       const R = this.app.renderer;
       // [19/12/2026] da o20 la tavola è quella di sempre: livelli compresi
       const piena = this.stato !== 'onboarding' || SEQUENZA.indexOf(this.scenaId) >= SEQUENZA.indexOf('o20');
-      if (R && R.base !== !piena) { R.base = !piena; R._livelloMostrato = 0; }
+      if (R && R.base !== !piena) R.base = !piena;   // draw() se ne accorge e ridisegna in dissolvenza
+      if (R) R.dissolviLivelli = this.stato === 'onboarding';
       document.body.classList.toggle('tavola-accesa', accesa);
       document.body.classList.toggle('tavola-piena', this.stato === 'onboarding' && piena);
     }

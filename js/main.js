@@ -44,7 +44,8 @@
     app.renderer.eventi = app.eventi;
     app.reset = () => app.bus.reset();
     app.azzerati = 0;   // reset contati: la dashboard porta gli slider a 50 con una corsa rapida (console.js)
-    app.bus.on('reset', () => { app.azzerati++; });
+    // [20/12/2026] fuori dalla negoziazione (onboarding, chiusura) il reset ridisegna la tavola in dissolvenza
+    app.bus.on('reset', () => { app.azzerati++; if (app.seduta && app.seduta.stato !== 'negoziazione') app.renderer.dissolvi(); });
     // livello della tavola (1 territorio, 2 presenze, 3 conflitti): console, tasti 1/2/3, seriale
     app.setLivello = (n) => {
       n = Math.round(+n);
