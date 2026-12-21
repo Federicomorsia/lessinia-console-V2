@@ -12,7 +12,7 @@
    - in alto a sinistra la sezione del livello (1 TERRITORIO, 2 PRESENZE,
      3 CONFLITTI), in alto a destra NECESSITÀ con il radar;
    - in basso la manopola del livello, gli 8 slider con le linee fisse
-     delle coppie e AZIONE IN CORSO.
+     delle coppie e ULTIMA AZIONE.
    NOTA COPY: i "Lorem ipsum" del Figma sono sostituiti da didascalie di
    lavoro (TESTI, più sotto, 20/12/2026), da rivedere con l'autrice.
    [19/12/2026, onboarding-narrato] Racconto della seduta: attesa,
@@ -34,7 +34,7 @@
   /* ---------------- testi ---------------------------------------------- */
   // [20/12/2026] didascalie al posto dei "Lorem ipsum" del Figma: proposta
   // di Claude da rivedere con l'autrice, lunghe circa quanto i segnaposto
-  // (livelli ~125 caratteri, Presenze e Conflitti su due righe, NECESSITÀ ~95, AZIONE IN CORSO ~130)
+  // (livelli ~125 caratteri, Presenze e Conflitti su due righe, NECESSITÀ ~95, ULTIMA AZIONE ~130)
   const TESTI = {
     livello: {   // sotto TERRITORIO / PRESENZE / CONFLITTI
       1: 'Boschi, pascoli e praterie dell’altopiano simulato, e la rete delle strade. Le superfici cambiano a ogni azione della seduta.',
@@ -42,8 +42,8 @@
       3: 'L’ultimo conflitto tra le due specie nella seduta.<br>Nasce da un’azione e compare anche sulla mappa.'
     },
     necessita: 'Il grado di soddisfazione delle necessità di ciascuna specie. Sotto quota 30 il valore è critico.',
-    azioneVuota: 'Nessuna azione in corso. Muovendo uno slider di Homo sapiens, qui compaiono l’azione e il verso scelto, poi la risposta del sistema.',
-    // AZIONE IN CORSO durante un gesto: didascalia breve di cosa avviene, per
+    azioneVuota: 'Nessuna azione registrata. Muovendo uno slider di Homo sapiens, qui compaiono l’azione e il verso scelto, fino al gesto successivo.',
+    // ULTIMA AZIONE durante un gesto: didascalia breve di cosa avviene, per
     // slider e verso ({ allevare: { su: '…', giu: '…' } }). Vuota: si scrive
     // soltanto lo slider e il polo verso cui va (config.SLIDERS, sx / dx)
     azione: {}
@@ -420,9 +420,9 @@
       });
       segna(P, 'p-manopola', () => this._manopola(P));
 
-      // AZIONE IN CORSO
+      // ULTIMA AZIONE [21/12/2026: era AZIONE IN CORSO, la didascalia ora resta a gesto finito]
       segna(P, 'p-azione', () => {
-        testo(P, 't-azione', 1251.78, 659, 'AZIONE IN CORSO');
+        testo(P, 't-azione', 1251.78, 659, 'ULTIMA AZIONE');
         this.azioneEl = testo(P, 't-15', 1251.78, 705, TESTI.azioneVuota, 208.42);
       });
       this.azioneChiave = '';
@@ -655,9 +655,12 @@
         b.classList.remove('entra'); void b.offsetWidth; b.classList.add('entra');
       }
 
-      // AZIONE IN CORSO: lo slider mosso e il polo verso cui va
+      // ULTIMA AZIONE: lo slider mosso e il polo verso cui va.
+      // [21/12/2026] a gesto finito la didascalia resta, per leggerla con calma:
+      // cambia solo con il gesto dopo; torna vuota con il reset (azzerati)
       const az = (p.azione || []).filter((a) => a.verso);
-      const chiave = az.map((a) => a.id + a.verso).join(',');
+      if (this.azzerati !== this.azioneAzzerati) { this.azioneAzzerati = this.azzerati; this.azioneChiave = null; }
+      const chiave = az.length ? az.map((a) => a.id + a.verso).join(',') : this.azioneChiave === null ? '' : this.azioneChiave;
       if (chiave !== this.azioneChiave) {
         this.azioneChiave = chiave;
         this.azioneEl.innerHTML = az.length ? az.map((a) => {
