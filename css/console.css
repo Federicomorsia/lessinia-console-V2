@@ -187,12 +187,12 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 #palco[data-scena] .fader .binario, #palco[data-scena] .fader .cappa { transition: opacity .8s ease, background-color .5s ease, transform .9s ease; }
 #palco[data-scena] :is(.p-nome, .t-dida.p-coppie) { transition: opacity .8s ease, color .5s ease; }
 #palco[data-scena] :is(.tacche, .linee-coppie) path { transition: stroke .5s ease; }
-#palco:is([data-scena="o8"], [data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"], [data-scena="o17"], [data-scena="o18"], [data-scena="o19"]) :is(.fader .binario, .fader .cappa) { background: var(--spento); }
-#palco:is([data-scena="o8"], [data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"], [data-scena="o17"], [data-scena="o18"], [data-scena="o19"]) :is(.p-nome, .t-dida.p-coppie) { color: var(--spento); }
-#palco:is([data-scena="o8"], [data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"], [data-scena="o17"], [data-scena="o18"], [data-scena="o19"]) :is(.tacche, .linee-coppie) path { stroke: var(--spento); }
+#palco:is([data-scena="o8"], [data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"], [data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) :is(.fader .binario, .fader .cappa) { background: var(--spento); }
+#palco:is([data-scena="o8"], [data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"], [data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) :is(.p-nome, .t-dida.p-coppie) { color: var(--spento); }
+#palco:is([data-scena="o8"], [data-scena="o9"], [data-scena="o10"], [data-scena="o11"], [data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"], [data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) :is(.tacche, .linee-coppie) path { stroke: var(--spento); }
 /* 12–16: fader aperto e fader che rispondono, in bianco */
-#palco:is([data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) .fader:is(.evidenza, .risponde) :is(.binario, .cappa) { background: var(--inchiostro); }
-#palco:is([data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) .p-nome.acceso { color: var(--inchiostro); }
+#palco:is([data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"], [data-scena="o21"]) .fader:is(.evidenza, .risponde) :is(.binario, .cappa) { background: var(--inchiostro); }
+#palco:is([data-scena="o12"], [data-scena="o13"], [data-scena="o14"], [data-scena="o15"], [data-scena="o16"], [data-scena="o21"]) .p-nome.acceso { color: var(--inchiostro); }
 /* 14–16: con il pannello NECESSITÀ i nomi delle necessità in bianco */
 #palco:is([data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) .t-dida.p-coppie { color: var(--inchiostro); }
 #palco:is([data-scena="o14"], [data-scena="o15"], [data-scena="o16"]) .p-nec { opacity: 1 !important; }
@@ -232,8 +232,9 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 /* scene 17–21 [19/12/2026]: i tre livelli della mappa
      o17–21 il pannello NECESSITÀ sparisce [20/12/2026: prima restava attenuato]
      o19    i nomi dei tre livelli (js/console.js, RACCONTO.o19)
-     o20–21 la fascia degli slider e la manopola tornano come in negoziazione
-            e si usano (anche sullo schermo); i fader di Canis lupus restano bloccati
+     o20–21 la manopola si usa (anche sullo schermo). [21/12/2026] percorso
+            guidato: gli slider in --spento, in o21 si accende solo quello
+            del livello (evidenza) e quelli che rispondono, come in 12–16
      o21    a sinistra la sezione del livello visualizzato; i nomi e le linee
             delle coppie in --spento */
 /* [20/12/2026] NECESSITÀ sparisce del tutto (non più attenuata): sopra
@@ -241,8 +242,6 @@ body:has(.fader.evidenza) .fader:not(.evidenza) { opacity: .35; }
 #palco:is([data-scena="o17"], [data-scena="o18"], [data-scena="o19"], [data-scena="o20"], [data-scena="o21"]) .p-nec { opacity: 0 !important; }
 #palco:is([data-scena="o20"], [data-scena="o21"]) :is(.p-manopola, .fader) { pointer-events: auto; }   /* slider aperti (seduta.js, apri) */
 #palco[data-scena="o21"] .p-alto { opacity: 1 !important; }
-#palco[data-scena="o21"] .t-dida.p-coppie { color: var(--spento); }
-#palco[data-scena="o21"] .linee-coppie path { stroke: var(--spento); }
 
 /* =====================================================================
    Onboarding: solo due colori [19/12/2026]. Un elemento visibile è

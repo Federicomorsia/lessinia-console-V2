@@ -71,16 +71,16 @@
     o15: { gesto: 'abitare', dopoGesto: true },   // gesto su ABITARE, poi si guarda il radar [19/12/2026: era PRESIDIARE]
     o16: { critica: true },          // una necessità critica: se non c'è, la provoca il motore
     // [19/12/2026] frame 17–21: i tre livelli della mappa. Da o20 la tavola è
-    // tutta accesa (non più solo la base); o20 aspetta che la manopola giri,
-    // o21 è l'esplorazione: un livello conta come esplorato se ci si resta
-    // LIVELLO_SOSTA_MS; con tutti e tre, dopo LIVELLI_FINE_MS, si va avanti
+    // tutta accesa (non più solo la base). [21/12/2026] percorso guidato:
+    // o20 porta la manopola sul livello 1, o21 passa i tre livelli uno alla
+    // volta, con un gesto su uno slider per livello (_ruota, _livelli)
     o17: { azzera: true },           // gli slider tornano a 50 di scatto (reset): la mappa si esplora da lì
     o18: {},
     o19: {},
-    // 20–21: gli slider di Homo sapiens sono aperti, la mappa risponde mentre
-    // si esplorano i livelli; all'apertura della negoziazione tutto torna a 50 (_apri)
-    o20: { ruota: true, apri: true },
-    o21: { esplora: true, apri: true },
+    // 20–21: di Homo sapiens si apre solo lo slider del livello (_gesto); la
+    // mappa tiene le risposte fino alla 22, che riporta tutto a 50
+    o20: { ruota: 1 },
+    o21: { livelli: true },
     // [19/12/2026] prima della negoziazione (dal passo 5 del vecchio
     // onboarding, "Chiusura del protocollo"): la dashboard intera, attenuata;
     // avviso dell'inizio e del tasto STAMPA (spia accesa), poi si apre la negoziazione.
@@ -101,7 +101,8 @@
         ONDA_CICLI: 1, APPELLO_PICCO: 75, APPELLO_FILA_MS: 2000, APPELLO_PAUSA_MS: 500, APPELLO_SCATTO_MS: 400,
         GESTO_MIN: 15, DEMO_VALORE: 75, DEMO_MS: 900,
         SCENE_MS: [0, 3500, 1500, 2500, 2000, 2700, 2000, 2700, 6000, 3000, 3500, 5000, 0, 4000, 4000, 2500, 6000], FADER_SU: 100, FADER_CORSA_MS: 900,
-        IMPULSO_PICCO: 100, IMPULSO_SCATTO_MS: 700, IMPULSO_MS: 2200, BINARI_VUOTI_MS: 900, NECESSITA_MS: 5500, LIVELLO_SOSTA_MS: 2500, LIVELLI_FINE_MS: 2500, ATTESA_LIVELLO_MS: 10000 }, cfg.ONBOARDING || {});
+        IMPULSO_PICCO: 100, IMPULSO_SCATTO_MS: 700, IMPULSO_MS: 2200, BINARI_VUOTI_MS: 900, NECESSITA_MS: 5500, LIVELLO_FERMO_MS: 1000, LIVELLO_FATTO_MS: 2500, LIVELLI_FINE_MS: 3000, ATTESA_LIVELLO_MS: 10000,
+        LIVELLI_SLIDER: { 1: 'allevare', 2: 'abitare', 3: 'presidiare' } }, cfg.ONBOARDING || {});
       this.el = document.getElementById('seduta');
       this.titolo = this.el.querySelector('.seduta-t');
       this.righe = this.el.querySelectorAll('.seduta-r');
@@ -111,7 +112,9 @@
       this.timerPasso = null;   // passo 2: controllo del gesto e della cascata
       this.timerDemo = null;    // passi 2 e 3: il motore muove ALLEVARE
       this.demoIds = [];        // gli slider che il motore sta muovendo (_motori)
-      this.esplorati = [];      // scena 21: livelli della mappa esplorati (1–3)
+      this.esplorati = [];      // scena 21: livelli della mappa già passati (1–3)
+      this.guida = null;        // scene 20–21: { meta, fase, ora } per la dashboard (_ruota, _livelli)
+      this.timerLivello = null; // scena 21: controllo della manopola durante il gesto
       this.gestoFatto = null;   // ultimo gesto delle scene interattive: { id, v }
       this.aperti = null;       // onboarding: fader di Homo sapiens che entrano nel sistema
       this.evidenza = [];       // onboarding: fader evidenziati sulla console a schermo
@@ -215,8 +218,8 @@
       else if (S.quiete && S.torna) this._quiete(ms, () => { this._ferma(); this.app.reset(); this._quiete(0, dopo); });   // ritorno a 50 di scatto
       else if (S.quiete) this._quiete(ms, dopo);
       else if (S.critica) this._critica(ms, dopo);
-      else if (S.ruota) this._ruota(dopo);
-      else if (S.esplora) this._esplora(dopo);
+      else if (S.ruota) { this.esplorati = []; this._ruota(S.ruota, dopo); }
+      else if (S.livelli) this._livelli(1, dopo);
       else this._dopo(ms, dopo);
     }
 
@@ -393,46 +396,69 @@
     }
 
     /* ---- livelli della mappa (scene 20–21) ----------------------------------
-       _ruota: aspetta che il livello cambi (encoder, dashboard, tastiera).
-       _esplora: un livello è esplorato se resta quello visualizzato per
-       LIVELLO_SOSTA_MS (la manopola è morbida: passarci sopra non conta).
-       esplorati va alla dashboard (main.js), che scrive "n/3 livelli esplorati" */
+       [21/12/2026] percorso guidato, un livello alla volta (prima l'esplorazione
+       era libera e non si capiva). guida va alla dashboard (main.js), che ne
+       ricava i testi (console.js, _testiLivelli):
+         { meta, fase, ora }  meta = livello da raggiungere o in lettura;
+         fase 'ruota' (portare la manopola su meta), 'gesto' (muovere lo
+         slider del livello, ONBOARDING.LIVELLI_SLIDER), 'fatto' (azione
+         registrata, si invita al livello dopo), 'sbagliato' (manopola ferma
+         su un livello che non è sulla strada verso meta: riprovare); ora =
+         livello visualizzato.
+       o20: 'ruota' verso il livello 1. o21: per ogni livello 'gesto', poi
+       'ruota' verso il successivo; dopo il gesto sul 3 si va alla 22.
+       La manopola fisica è sensibile: un livello conta solo se resta fermo
+       LIVELLO_FERMO_MS; passarci sopra non conta. Senza la mano per
+       ATTESA_LIVELLO_MS il livello lo porta il sistema; lo slider, se nessuno
+       lo tocca per ATTESA_GESTO_MS, lo muove il motore (come in o12) */
     _livelloOra() { return (this.app.renderer && this.app.renderer.livello) || 3; }
-    // [19/12/2026] attesa massima ATTESA_LIVELLO_MS: senza la mano, il livello lo cambia il sistema
     _cambiaLivello(n) { if (this.app.setLivello) this.app.setLivello(n); }
-    _ruota(fatto) {
-      const da = this._livelloOra(), t0 = performance.now();
-      this.esplorati = [];
+    /* aspetta che la manopola resti ferma su meta; i livelli tra la partenza e
+       meta sono di passaggio, gli altri sono sbagliati */
+    _ruota(meta, fatto) {
+      const O = this.O, da = this._livelloOra();
+      let liv = da, t0 = performance.now(), cambio = t0;
+      const strada = (n) => n >= Math.min(da, meta) && n <= Math.max(da, meta);
+      this.guida = { meta, fase: 'ruota', ora: liv };
       clearInterval(this.timerPasso);
       this.timerPasso = setInterval(() => {
-        if (this._livelloOra() === da) {
-          if (performance.now() - t0 >= this.O.ATTESA_LIVELLO_MS) this._cambiaLivello(da % 3 + 1);
+        const ora = performance.now(), n = this._livelloOra();
+        if (n !== liv) { liv = n; cambio = ora; t0 = ora; this.guida = { meta, fase: strada(n) ? 'ruota' : this.guida.fase, ora: n }; return; }
+        const fermo = ora - cambio >= O.LIVELLO_FERMO_MS;
+        if (fermo && n === meta) {
+          clearInterval(this.timerPasso); this.timerPasso = null;
+          this.guida = { meta, fase: 'gesto', ora: n };
+          fatto();
           return;
         }
-        clearInterval(this.timerPasso); this.timerPasso = null; clearTimeout(this.timerOnda);
-        fatto();
+        if (fermo) this.guida = { meta, fase: strada(n) ? 'ruota' : 'sbagliato', ora: n };
+        // nessun cambio da ATTESA_LIVELLO_MS: il livello lo porta il sistema
+        if (ora - t0 >= O.ATTESA_LIVELLO_MS) { t0 = ora; this._cambiaLivello(meta); }
       }, 100);
     }
-    _esplora(fatto) {
-      const O = this.O;
-      let n = this._livelloOra(), t0 = performance.now(), fine = null;
-      clearInterval(this.timerPasso);
-      this.timerPasso = setInterval(() => {
-        const ora = performance.now(), liv = this._livelloOra();
-        if (liv !== n) { n = liv; t0 = ora; return; }
-        // fermi su un livello già esplorato da ATTESA_LIVELLO_MS: il sistema va al primo che manca
-        if (fine === null && this.esplorati.includes(n) && ora - t0 >= O.ATTESA_LIVELLO_MS) {
-          const manca = [1, 2, 3].find((k) => !this.esplorati.includes(k));
-          if (manca) { this._cambiaLivello(manca); return; }
-        }
-        if (!this.esplorati.includes(n) && ora - t0 >= O.LIVELLO_SOSTA_MS) {
-          this.esplorati = this.esplorati.concat(n).sort();
-          if (this.esplorati.length >= 3) fine = ora;
-        }
-        if (fine !== null && ora - fine >= O.LIVELLI_FINE_MS) {
-          clearInterval(this.timerPasso); this.timerPasso = null; clearTimeout(this.timerOnda);
-          fatto();
-        }
+    /* o21: sul livello n, gesto sullo slider del livello; poi verso n + 1 */
+    _livelli(n, fatto) {
+      const O = this.O, id = (O.LIVELLI_SLIDER || {})[n] || 'allevare';
+      this.esplorati = this.esplorati.filter((k) => k < n);
+      this.guida = { meta: n, fase: 'gesto', ora: this._livelloOra(), slider: id };
+      // gesto fatto: il testo cambia subito; si aspetta la risposta del sistema
+      // (almeno LIVELLO_FATTO_MS, o LIVELLI_FINE_MS dopo il terzo), poi il livello dopo
+      this._gesto(id, () => {
+        this.esplorati = this.esplorati.concat(n);
+        this.guida = { meta: n, fase: 'fatto', ora: this._livelloOra(), slider: id };
+        this._quiete(n >= 3 ? O.LIVELLI_FINE_MS : O.LIVELLO_FATTO_MS, () => (n >= 3 ? fatto() : this._ruota(n + 1, () => this._livelli(n + 1, fatto))));
+      });
+      // durante il gesto la manopola può scivolare: se resta su un altro
+      // livello si invita a tornare (e dopo ATTESA_LIVELLO_MS ci torna il sistema)
+      let liv = this.guida.ora, cambio = performance.now();
+      clearInterval(this.timerLivello);
+      this.timerLivello = setInterval(() => {
+        if (this.scenaId !== 'o21' || !this.guida || this.guida.meta !== n || this.guida.fase !== 'gesto' && this.guida.fase !== 'sbagliato') return;
+        const ora = performance.now(), k = this._livelloOra();
+        if (k !== liv) { liv = k; cambio = ora; this.guida = Object.assign({}, this.guida, { ora: k }, k === n ? { fase: 'gesto' } : {}); }
+        if (ora - cambio < O.LIVELLO_FERMO_MS) return;
+        this.guida = Object.assign({}, this.guida, { fase: k === n ? 'gesto' : 'sbagliato', ora: k });
+        if (k !== n && ora - cambio >= O.ATTESA_LIVELLO_MS) { cambio = ora; this._cambiaLivello(n); }
       }, 100);
     }
 
@@ -471,6 +497,7 @@
     /* passo 2 interrotto (DEBUG, fine): niente più ascolto né motore */
     _ferma() {
       clearInterval(this.timerPasso); this.timerPasso = null; clearTimeout(this.timerOnda);
+      clearInterval(this.timerLivello); this.timerLivello = null; this.guida = null;
       if (this.timerDemo) { clearInterval(this.timerDemo); this.timerDemo = null; (this.demoIds || []).forEach((id) => this.app.bus.release(id, 'seduta')); this.demoIds = []; }
       this._ascolta = null; this.aperti = null; this.evidenza = []; this.esplorati = [];
     }

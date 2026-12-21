@@ -113,7 +113,7 @@
       const contributi = [];
       ids.forEach((j) => (app.sim.contributi[j] || []).forEach((o) => { if (Math.abs(o.c) >= 1) contributi.push([o.da, j, +o.c.toFixed(2)]); }));
       canale.send({ t: 'stato', values: app.bus.values, targets: app.sim.targets, mete: app.sim.mete, held, motion: app.sim.motion, gesti: eta, contributi, livello: app.renderer.livello, midi: app.midi.status, seduta: app.seduta.stato,
-        scena: app.seduta.scena, forzati: app.seduta.forzati(), chiusi: app.seduta.chiusi(), evidenza: app.seduta.evidenza, azzerati: app.azzerati, esplorati: app.seduta.esplorati,   // onboarding (seduta.js)
+        scena: app.seduta.scena, forzati: app.seduta.forzati(), chiusi: app.seduta.chiusi(), evidenza: app.seduta.evidenza, azzerati: app.azzerati, esplorati: app.seduta.esplorati, guida: app.seduta.guida,   // onboarding (seduta.js)
         pannello: app.ui.pacchetto(now) });   // dati della dashboard (ui.js, pacchetto): ramo Doppia-interfaccia
     };
 

@@ -115,7 +115,7 @@
       piede: [500, 'Per concludere la seduta, premere STAMPA sulla console.<br>Le scelte della seduta sono consegnate in un verbale stampato.']
     },
     o23: { titolo: [398, 'LA SEDUTA È APERTA'] },
-    o20: { titolo: [259, 'TRE LIVELLI DI LETTURA'], sotto: [346, 'Sulla console, ruotare la manopola per iniziare<br>a esplorare i tre livelli della mappa.'] },
+    o20: { titolo: [259, 'TRE LIVELLI DI LETTURA'], sotto: [346, 'Sulla console, ruotare la manopola verso sinistra<br>fino al LIVELLO 1: TERRITORIO.'] },   // [21/12/2026] di solito i testi vengono da testiLivelli
     conclusa: {
       titolo: [398, 'IN STAMPA'],
       sotto: [446, 'La negoziazione è chiusa ed è in stato di stampa.<br>Grazie per aver partecipato alla seduta.']
@@ -127,7 +127,7 @@
   }, RACCONTO.o18);
   /* scena 21 (Figma ONBOARDING 21, modello): scheda del livello visualizzato,
      a destra sopra il radar (centro 1082); a sinistra compare la sua sezione
-     della dashboard. Sotto, quanti livelli sono esplorati (seduta.js, esplorati).
+     della dashboard. [21/12/2026] sotto, l'istruzione del percorso guidato (testiLivelli).
      [19/12/2026] testi dalle indicazioni dell'autrice, accorciati */
   const LIVELLI_X = 1082;
   const LIVELLI = {
@@ -135,6 +135,33 @@
     2: { titolo: 'LIVELLO 2: PRESENZE', testo: 'Quanta area occupano le due specie, secondo<br>territorio, spostamenti e riproduzione. Le presenze<br>possono essere più o meno diffuse e frammentate.' },
     3: { titolo: 'LIVELLO 3: CONFLITTI', testo: 'I conflitti tra le due specie: aree di sovrapposizione<br>e di attrito, e singoli eventi di crisi<br>divisi in quattro categorie.' }
   };
+  /* [21/12/2026] scene 20–21, percorso guidato (seduta.js, guida =
+     { meta, fase, ora }): i testi dicono dove portare la manopola, quale
+     slider muovere, e se la manopola è ferma sul livello sbagliato.
+     Testi di Claude da rivedere con l'autrice */
+  const nomeLiv = (n) => 'LIVELLO ' + n + ': ' + NOMI_LIVELLO[n].toUpperCase();
+  const verso = (da, a) => (a < da ? 'verso sinistra' : 'verso destra');
+  function testiLivelli(scena, g, nomeSlider) {
+    if (!g) return {};
+    const { meta, fase, ora } = g, X = LIVELLI_X;
+    if (fase === 'sbagliato') return {
+      titolo: [259, 'LIVELLO NON CORRETTO', scena === 'o20' ? RACCONTO_X : X],
+      sotto: [346, 'La manopola è sul ' + nomeLiv(ora) + '.<br>Riprovare ruotandola ' + verso(ora, meta) + ', un livello<br>alla volta, fino al ' + nomeLiv(meta) + '.', scena === 'o20' ? RACCONTO_X : X]
+    };
+    if (scena === 'o20') return {
+      titolo: [259, 'TRE LIVELLI DI LETTURA'],
+      sotto: [346, ora === meta ? 'Sulla console, tenere la manopola sul ' + nomeLiv(meta) + '.'
+        : 'Sulla console, ruotare la manopola ' + verso(ora, meta) + '<br>fino al ' + nomeLiv(meta) + '.']
+    };
+    // o21: la scheda del livello in lettura (meta; nella fase 'ruota', quello lasciato)
+    const n = fase === 'ruota' ? Math.min(ora, 3) : meta, L = LIVELLI[n] || LIVELLI[3];
+    const piede = {
+      gesto: 'Spostare ' + (nomeSlider || 'lo slider aperto') + ' e osservare<br>come cambia la mappa.',
+      fatto: meta >= 3 ? 'Azione registrata sulla mappa.<br>I tre livelli sono stati letti.' : 'Azione registrata sulla mappa.',
+      ruota: 'Ora ruotare la manopola ' + verso(ora, meta) + '<br>fino al ' + nomeLiv(meta) + '.'
+    }[fase];
+    return { titolo: [259, L.titolo, X], sotto: [346, L.testo, X], piede: [470, piede || '', X] };
+  }
   // scene 14.1–14.4: la necessità evidenziata; per la dashboard sono la scena 14
   const NEC_SCENA = { 'o14.1': 'risorse', 'o14.2': 'spazi', 'o14.3': 'limiti', 'o14.4': 'continuita' };
   RACCONTO.o2v = RACCONTO.o3 = RACCONTO.o2; RACCONTO.o5 = RACCONTO.o4; RACCONTO.o7 = RACCONTO.o6;   // stesso testo, si muovono i fader
@@ -252,6 +279,7 @@
       this.chiusi = new Set(m.chiusi || []);    // onboarding: fader di Homo sapiens che non entrano nel sistema
       this.evidenza = new Set(m.evidenza || []); // onboarding: fader evidenziati
       this.esplorati = m.esplorati || [];        // onboarding, scena 21: livelli esplorati
+      this.guida = m.guida || null;              // onboarding, scene 20–21: percorso dei livelli (seduta.js)
       // [19/12/2026] reset della tavola (bus.reset, contato in main.js): gli
       // slider della dashboard vanno a 50 di scatto, senza corsa
       if (m.azzerati !== undefined && m.azzerati !== this.azzerati) { if (this.azzerati !== undefined) this._scatta = true; this.azzerati = m.azzerati; }
@@ -439,9 +467,9 @@
       });
     }
     _racconto(scena) {
-      // scena 21: i testi dipendono dal livello e dai livelli esplorati
-      const n = this.esplorati ? this.esplorati.length : 0;
-      const chiave = scena === 'o21' ? scena + '|' + this.livello + '|' + n : scena;
+      // scene 20–21: i testi dipendono dal percorso dei livelli (guida)
+      const guidata = scena === 'o20' || scena === 'o21';
+      const chiave = guidata ? scena + '|' + JSON.stringify(this.guida) : scena;
       if (chiave === this.chiaveRacconto) return;
       this.chiaveRacconto = chiave;
       if (scena !== this.scenaMostrata) {
@@ -451,12 +479,7 @@
         if (vista) this.palco.dataset.scena = vista; else delete this.palco.dataset.scena;
         if (NEC_SCENA[scena]) this.palco.dataset.nec = NEC_SCENA[scena]; else delete this.palco.dataset.nec;
       }
-      const L = LIVELLI[this.livello] || LIVELLI[3];
-      const testi = scena === 'o21' ? {
-        titolo: [259, L.titolo, LIVELLI_X],
-        sotto: [346, L.testo, LIVELLI_X],
-        piede: [470, n + '/3 livelli esplorati', LIVELLI_X]   // sotto le tre righe del testo
-      } : RACCONTO[scena] || {};
+      const testi = guidata && this.guida ? testiLivelli(scena, this.guida, this.guida.slider && this.slider[this.guida.slider] ? this.slider[this.guida.slider].nome : '') : RACCONTO[scena] || {};
       for (const nome in this.righeRacconto) {
         const r = this.righeRacconto[nome], t = testi[nome], chiave = t ? t.join('|') : '';
         if (chiave === r.chiave) continue;

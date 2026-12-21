@@ -216,9 +216,12 @@
       // 22 reset, avviso d'inizio e tasto STAMPA; 23 onda dei fader e "la seduta è aperta"
       SCENE_MS: [0, 2600, 1100, 1900, 1500, 2400, 1500, 2400, 4500, 2200, 2600, 3800, 0, 2800, 2800, 1500, 4500, 3000, 4500, 4500, 0, 0, 7000, 2500],
       NECESSITA_MS: 5500,           // [20/12/2026] scene 14.1–14.4: quanto resta ciascuna necessità con la sua didascalia
-      LIVELLO_SOSTA_MS: 2500,       // scena 21: quanto restare su un livello perché conti come esplorato
-      LIVELLI_FINE_MS: 2500,        // scena 21: dopo il terzo livello esplorato, prima di andare avanti
-      ATTESA_LIVELLO_MS: 10000,     // scene 20–21: senza cambi di livello per questo tempo il livello lo cambia il sistema (20: il successivo; 21: il primo non esplorato)
+      // [21/12/2026] scene 20–21, percorso guidato dei livelli (seduta.js, _ruota e _livelli)
+      LIVELLO_FERMO_MS: 1000,       // la manopola è sensibile: un livello conta solo se resta fermo per questo tempo
+      LIVELLO_FATTO_MS: 2500,       // dopo il gesto sul livello: "azione registrata", poi l'invito al livello dopo (minimo: si aspetta anche la risposta)
+      LIVELLI_FINE_MS: 3000,        // dopo il gesto sul terzo livello, prima della scena 22
+      ATTESA_LIVELLO_MS: 10000,     // senza cambi di livello per questo tempo, il livello giusto lo porta il sistema
+      LIVELLI_SLIDER: { 1: 'allevare', 2: 'abitare', 3: 'presidiare' },   // lo slider da muovere su ciascun livello
       BINARI_VUOTI_MS: 700,         // prima della scena 2: titolo e binari vuoti, poi le cappe (4 + 4)
       // scene 5 e 7: la fila della specie convocata sale, resta e torna a 50.
       // I motori ricevono solo la meta e ci arrivano con la loro corsa; la
